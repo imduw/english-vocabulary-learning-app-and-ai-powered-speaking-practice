@@ -18,6 +18,8 @@ class VocabCardItem {
     required this.example,
     required this.status,
     required this.createdAt,
+    this.isDirty = true,
+    this.syncedAt,
   });
 
   final String id;
@@ -28,6 +30,8 @@ class VocabCardItem {
   final String example;
   final String status; // 'Mới' | 'Đến hạn' | 'Đã học'
   final String createdAt;
+  final bool isDirty;
+  final String? syncedAt;
 
   LexiTagTone get statusTone => switch (status) {
         'Đến hạn' => LexiTagTone.warning,
@@ -55,6 +59,8 @@ class VocabCardItem {
           '',
       status: status,
       createdAt: (data['created_at'] as String?) ?? '',
+      isDirty: record.isDirty,
+      syncedAt: record.syncedAt,
     );
   }
 }
@@ -80,6 +86,7 @@ class VocabularyState {
   int get newCount => items.where((e) => e.status == 'Mới').length;
   int get dueCount => items.where((e) => e.status == 'Đến hạn').length;
   int get learnedCount => items.where((e) => e.status == 'Đã học').length;
+  int get pendingSyncCount => items.where((e) => e.isDirty).length;
 
   List<VocabCardItem> get filteredItems {
     final q = searchQuery.trim().toLowerCase();

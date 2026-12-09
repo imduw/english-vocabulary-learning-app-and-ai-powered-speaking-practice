@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
-import '../application/profile_controller.dart';
+import '../../vocabulary/application/vocabulary_controller.dart';
+import '../application/sync_controller.dart';
 
 /// 17 · Settings Screen (Offline & Cloud Sync + Permissions)
 class SettingsScreen extends ConsumerWidget {
@@ -12,8 +13,9 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(profileControllerProvider);
-    final controller = ref.read(profileControllerProvider.notifier);
+    final sync = ref.watch(syncControllerProvider);
+    final syncCtrl = ref.read(syncControllerProvider.notifier);
+    final pendingCount = ref.watch(vocabularyControllerProvider).pendingSyncCount;
 
     return Scaffold(
       body: SafeArea(
@@ -77,28 +79,39 @@ class SettingsScreen extends ConsumerWidget {
                                 style: AppTypography.sectionTitle,
                               ),
                               Text(
-                                'Đồng bộ gần nhất: ${profile.lastSyncLabel}',
+                                'Đồng bộ gần nhất: ${sync.lastSyncedLabel}',
                                 style: AppTypography.kicker,
                               ),
                             ],
                           ),
                         ),
-                        const LexiTag(
-                          label: 'Đã đồng bộ',
-                          tone: LexiTagTone.info,
+                        LexiTag(
+                          label: pendingCount > 0
+                              ? '$pendingCount chờ đồng bộ'
+                              : 'Đã đồng bộ',
+                          tone: pendingCount > 0
+                              ? LexiTagTone.warning
+                              : LexiTagTone.info,
                         ),
                       ],
                     ),
+                    if (sync.errorMessage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        sync.errorMessage!,
+                        style: AppTypography.note,
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     LexiButton(
                       label: 'Đồng bộ ngay',
                       icon: Icons.sync_rounded,
                       variant: LexiButtonVariant.soft,
                       fullWidth: true,
-                      isLoading: profile.isSyncing,
+                      isLoading: sync.isSyncing,
                       onPressed: () async {
-                        await controller.syncNow();
-                        if (context.mounted) {
+                        final ok = await syncCtrl.syncNow();
+                        if (context.mounted && ok) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Đã hoàn tất đồng bộ đám mây.'),

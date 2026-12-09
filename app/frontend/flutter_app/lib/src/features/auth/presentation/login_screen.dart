@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../app/route_paths.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/validators.dart';
+import '../../../core/widgets/widgets.dart';
+import '../application/auth_controller.dart';
+
+/// 03 · Login Screen
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  String? _emailError;
+  String? _passwordError;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final emailErr = AppValidators.email(_emailController.text);
+    final passErr = AppValidators.password(_passwordController.text);
+    setState(() {
+      _emailError = emailErr;
+      _passwordError = passErr;
+    });
+    if (emailErr != null || passErr != null) return;
+
+    final ok = await ref.read(authControllerProvider.notifier).login(
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
+    if (ok && mounted) {
+      context.go(AppRoutes.home);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(authControllerProvider);
+
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: AppSpacing.screenPadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const LexiAppBar(
+                title: 'Welcome back',
+                subtitle: 'Đăng nhập để đồng bộ tiến độ',
+              ),
+              LexiCard(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LexiTextField(
+                      label: 'Email',
+                      controller: _emailController,
+                      hintText: 'you@example.com',
+                      keyboardType: TextInputType.emailAddress,
+                      errorText: _emailError,
+                      onChanged: (_) {
+                        if (_emailError != null) {
+                          setState(() => _emailError = null);
+                        }
+                      },
+                    ),
+                    LexiTextField(
+                      label: 'Password',
+                      controller: _passwordController,
+                      hintText: '••••••••',
+                      obscureText: true,
+                      errorText: _passwordError,
+                      onChanged: (_) {
+                        if (_passwordError != null) {
+                          setState(() => _passwordError = null);
+                        }
+                      },
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => context.push(AppRoutes.forgotPassword),
+                        child: Text('Quên mật khẩu?', style: AppTypography.link),
+                      ),
+                    ),
+                    LexiButton(
+                      label: 'Đăng nhập',
+                      fullWidth: true,
+                      isLoading: auth.isLoading,
+                      onPressed: _submit,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Text(
+                        'hoặc',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.note.copyWith(
+                          color: AppColors.tabInactive,
+                        ),
+                      ),
+                    ),
+                    LexiButton(
+                      label: 'Tạo tài khoản',
+                      variant: LexiButtonVariant.outline,
+                      fullWidth: true,
+                      onPressed: () => context.push(AppRoutes.register),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Bạn có thể tiếp tục ở chế độ local để trải nghiệm MVP.',
+                style: AppTypography.note,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              LexiButton(
+                label: 'Tiếp tục không cần tài khoản',
+                variant: LexiButtonVariant.soft,
+                fullWidth: true,
+                onPressed: () {
+                  ref.read(authControllerProvider.notifier).continueAsGuest();
+                  context.go(AppRoutes.home);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+

@@ -1,30 +1,54 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:flutter_app/main.dart';
+import 'package:flutter_app/src/app/app.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Splash navigates to 3-page Onboarding, Login, Guest, and Home', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: LexiApp()));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // Splash visible initially
+    expect(find.text('Học từ vựng qua ngữ cảnh.'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    // Wait for splash timer (900ms) -> Onboarding page 1
+    await tester.pump(const Duration(milliseconds: 950));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('01 / 03'), findsOneWidget);
+    expect(find.text('Học từ thế giới quanh bạn'), findsOneWidget);
+
+    // Next -> page 2
+    await tester.tap(find.text('Tiếp tục'));
+    await tester.pumpAndSettle();
+    expect(find.text('02 / 03'), findsOneWidget);
+
+    // Next -> page 3
+    await tester.tap(find.text('Tiếp tục'));
+    await tester.pumpAndSettle();
+    expect(find.text('03 / 03'), findsOneWidget);
+
+    // Start -> Login
+    await tester.tap(find.text('Bắt đầu ngay'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+
+    // Open Register & go back via LexiAppBar back button
+    await tester.tap(find.text('Tạo tài khoản'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đăng ký tài khoản'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+
+    // Continue as Guest -> Home
+    await tester.tap(find.text('Tiếp tục không cần tài khoản'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sẵn sàng học hôm nay?'), findsOneWidget);
+
+    // Navigate to Learning Plan
+    await tester.tap(find.text('Xem kế hoạch học'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kế hoạch học tập'), findsOneWidget);
   });
 }

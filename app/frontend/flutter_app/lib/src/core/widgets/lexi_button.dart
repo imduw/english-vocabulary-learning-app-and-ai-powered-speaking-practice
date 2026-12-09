@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_typography.dart';
+
+enum LexiButtonVariant { primary, light, outline, soft, danger }
+
+/// Reusable button supporting all Lexi Design System variants.
+class LexiButton extends StatelessWidget {
+  const LexiButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.variant = LexiButtonVariant.primary,
+    this.icon,
+    this.fullWidth = false,
+    this.small = false,
+    this.isLoading = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final LexiButtonVariant variant;
+  final IconData? icon;
+  final bool fullWidth;
+  final bool small;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg, border) = switch (variant) {
+      LexiButtonVariant.primary => (AppColors.primary, Colors.white, null),
+      LexiButtonVariant.light => (AppColors.surface, AppColors.primary, null),
+      LexiButtonVariant.outline => (
+          AppColors.surface,
+          AppColors.ink,
+          const BorderSide(color: AppColors.line),
+        ),
+      LexiButtonVariant.soft => (AppColors.primarySoft, AppColors.primary, null),
+      LexiButtonVariant.danger => (AppColors.red, Colors.white, null),
+    };
+
+    final effectiveOnPressed = isLoading ? null : onPressed;
+    final minHeight = small ? 36.0 : AppSpacing.minTouchTarget;
+    final padding = small
+        ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+        : const EdgeInsets.symmetric(horizontal: 15, vertical: 11);
+
+    final child = isLoading
+        ? SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation<Color>(fg),
+            ),
+          )
+        : Row(
+            mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: small ? 16 : 18, color: fg),
+                const SizedBox(width: 7),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.button.copyWith(
+                    color: fg,
+                    fontSize: small ? 11 : 12,
+                  ),
+                ),
+              ),
+            ],
+          );
+
+    return SizedBox(
+      width: fullWidth ? double.infinity : null,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minHeight),
+        child: TextButton(
+          onPressed: effectiveOnPressed,
+          style: TextButton.styleFrom(
+            backgroundColor: effectiveOnPressed == null
+                ? bg.withValues(alpha: 0.45)
+                : bg,
+            foregroundColor: fg,
+            padding: padding,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              side: border ?? BorderSide.none,
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+

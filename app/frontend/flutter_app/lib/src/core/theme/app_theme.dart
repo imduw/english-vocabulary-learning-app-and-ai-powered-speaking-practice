@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 
@@ -25,7 +24,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: baseScheme,
       scaffoldBackgroundColor: AppColors.screenBackground,
-      fontFamily: GoogleFonts.inter().fontFamily,
+      fontFamily: 'Inter',
       textTheme: ThemeData.light().textTheme.apply(
         bodyColor: AppColors.ink,
         displayColor: AppColors.ink,

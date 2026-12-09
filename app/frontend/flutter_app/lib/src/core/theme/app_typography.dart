@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
 /// Typography tokens matching the Lexi Design System.
 abstract final class AppTypography {
-  static TextStyle get _base => GoogleFonts.inter(color: AppColors.ink);
+  static const TextStyle _base = TextStyle(
+    fontFamily: 'Inter',
+    fontFamilyFallback: ['Roboto', 'SF Pro Text', 'sans-serif'],
+    color: AppColors.ink,
+  );
 
   static TextStyle get brandSplash => _base.copyWith(
         fontSize: 34,

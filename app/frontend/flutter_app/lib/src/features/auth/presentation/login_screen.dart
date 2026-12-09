@@ -99,6 +99,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         child: Text('Quên mật khẩu?', style: AppTypography.link),
                       ),
                     ),
+                    if (auth.errorMessage != null) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          auth.errorMessage!,
+                          style: AppTypography.note.copyWith(
+                            color: AppColors.red,
+                          ),
+                        ),
+                      ),
+                    ],
                     LexiButton(
                       label: 'Đăng nhập',
                       fullWidth: true,

@@ -1,4 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../data/ocr_capture_service.dart';
+
+final ocrCaptureServiceProvider = Provider<OcrCaptureService>((ref) {
+  final service = DeviceOcrCaptureService();
+  ref.onDispose(service.dispose);
+  return service;
+});
 
 class OcrWordCandidate {
   const OcrWordCandidate({
@@ -25,6 +32,8 @@ class OcrState {
     this.confidencePercent = 98,
     this.flashOn = false,
     this.isEditing = false,
+    this.isProcessing = false,
+    this.errorMessage,
     this.selectedWords = const {'opportunity'},
   });
 
@@ -32,6 +41,8 @@ class OcrState {
   final int confidencePercent;
   final bool flashOn;
   final bool isEditing;
+  final bool isProcessing;
+  final String? errorMessage;
   final Set<String> selectedWords;
 
   OcrState copyWith({
@@ -39,6 +50,9 @@ class OcrState {
     int? confidencePercent,
     bool? flashOn,
     bool? isEditing,
+    bool? isProcessing,
+    String? errorMessage,
+    bool clearError = false,
     Set<String>? selectedWords,
   }) {
     return OcrState(
@@ -46,6 +60,8 @@ class OcrState {
       confidencePercent: confidencePercent ?? this.confidencePercent,
       flashOn: flashOn ?? this.flashOn,
       isEditing: isEditing ?? this.isEditing,
+      isProcessing: isProcessing ?? this.isProcessing,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       selectedWords: selectedWords ?? this.selectedWords,
     );
   }
@@ -84,6 +100,63 @@ class OcrController extends Notifier<OcrState> {
 
   void toggleFlash() {
     state = state.copyWith(flashOn: !state.flashOn);
+  }
+
+  Future<bool> processImagePath(String filePath) async {
+    state = state.copyWith(isProcessing: true, clearError: true);
+    try {
+      final text =
+          await ref.read(ocrCaptureServiceProvider).recognizeFromFile(filePath);
+      if (text.isEmpty) {
+        state = state.copyWith(
+          isProcessing: false,
+          errorMessage: 'Không phát hiện chữ trong ảnh. Hãy thử chụp rõ hơn.',
+        );
+        return false;
+      }
+      state = state.copyWith(
+        recognizedText: text,
+        isProcessing: false,
+      );
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        isProcessing: false,
+        errorMessage: 'Lỗi nhận diện văn bản: $e',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> pickFromGallery() async {
+    state = state.copyWith(isProcessing: true, clearError: true);
+    try {
+      final text = await ref
+          .read(ocrCaptureServiceProvider)
+          .pickAndRecognizeFromGallery();
+      if (text == null) {
+        state = state.copyWith(isProcessing: false);
+        return false;
+      }
+      if (text.isEmpty) {
+        state = state.copyWith(
+          isProcessing: false,
+          errorMessage: 'Không phát hiện chữ trong ảnh đã chọn.',
+        );
+        return false;
+      }
+      state = state.copyWith(
+        recognizedText: text,
+        isProcessing: false,
+      );
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        isProcessing: false,
+        errorMessage: 'Không thể đọc ảnh từ thư viện: $e',
+      );
+      return false;
+    }
   }
 
   void startEditing() {

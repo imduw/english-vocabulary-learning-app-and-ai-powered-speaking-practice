@@ -1,10 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/network/api_config.dart';
+import '../../../core/network/token_storage.dart';
+import '../../../data/sync/sync_api_client.dart';
+import '../data/auth_api_client.dart';
+
+final tokenStorageProvider = Provider<TokenStorage>(
+  (_) => SecureTokenStorage(),
+);
+
+final authApiClientProvider = Provider<AuthApiClient>(
+  (_) => AuthApiClient(baseUri: ApiConfig.baseUri),
+);
 
 class AuthState {
   const AuthState({
     this.hasSeenOnboarding = false,
     this.isAuthenticated = false,
     this.isGuest = false,
+    this.userId = '00000000-0000-4000-8000-000000000001',
     this.userName = 'Alex Morgan',
     this.userEmail = '',
     this.isLoading = false,
@@ -14,6 +27,7 @@ class AuthState {
   final bool hasSeenOnboarding;
   final bool isAuthenticated;
   final bool isGuest;
+  final String userId;
   final String userName;
   final String userEmail;
   final bool isLoading;
@@ -25,6 +39,7 @@ class AuthState {
     bool? hasSeenOnboarding,
     bool? isAuthenticated,
     bool? isGuest,
+    String? userId,
     String? userName,
     String? userEmail,
     bool? isLoading,
@@ -35,6 +50,7 @@ class AuthState {
       hasSeenOnboarding: hasSeenOnboarding ?? this.hasSeenOnboarding,
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
       isGuest: isGuest ?? this.isGuest,
+      userId: userId ?? this.userId,
       userName: userName ?? this.userName,
       userEmail: userEmail ?? this.userEmail,
       isLoading: isLoading ?? this.isLoading,
@@ -51,20 +67,51 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(hasSeenOnboarding: true);
   }
 
+  Future<void> restoreSession() async {
+    final stored = await ref.read(tokenStorageProvider).read();
+    if (stored != null) {
+      state = state.copyWith(
+        hasSeenOnboarding: true,
+        isAuthenticated: true,
+        isGuest: false,
+        userId: stored.userId,
+        userName: stored.name,
+        userEmail: stored.email,
+      );
+    }
+  }
+
+  Future<AccessSession?> getValidAccessSession() async {
+    final storage = ref.read(tokenStorageProvider);
+    final stored = await storage.read();
+    if (stored == null) return null;
+    return ref.read(authApiClientProvider).toAccessSession(stored);
+  }
+
   Future<bool> login({
     required String email,
     required String password,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    state = state.copyWith(
-      isLoading: false,
-      isAuthenticated: true,
-      isGuest: false,
-      userEmail: email.trim(),
-      userName: email.trim().split('@').first,
-    );
-    return true;
+    try {
+      final session = await ref.read(authApiClientProvider).login(
+            email: email,
+            password: password,
+          );
+      await ref.read(tokenStorageProvider).write(session);
+      state = state.copyWith(
+        isLoading: false,
+        isAuthenticated: true,
+        isGuest: false,
+        userId: session.userId,
+        userEmail: session.email,
+        userName: session.name,
+      );
+      return true;
+    } on AuthApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    }
   }
 
   Future<bool> register({
@@ -73,22 +120,38 @@ class AuthController extends Notifier<AuthState> {
     required String password,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    state = state.copyWith(
-      isLoading: false,
-      isAuthenticated: true,
-      isGuest: false,
-      userName: name.trim(),
-      userEmail: email.trim(),
-    );
-    return true;
+    try {
+      final session = await ref.read(authApiClientProvider).register(
+            name: name,
+            email: email,
+            password: password,
+          );
+      await ref.read(tokenStorageProvider).write(session);
+      state = state.copyWith(
+        isLoading: false,
+        isAuthenticated: true,
+        isGuest: false,
+        userId: session.userId,
+        userName: session.name,
+        userEmail: session.email,
+      );
+      return true;
+    } on AuthApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    }
   }
 
   Future<bool> sendPasswordReset(String email) async {
     state = state.copyWith(isLoading: true, clearError: true);
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    state = state.copyWith(isLoading: false);
-    return true;
+    try {
+      await ref.read(authApiClientProvider).sendPasswordReset(email);
+      state = state.copyWith(isLoading: false);
+      return true;
+    } on AuthApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    }
   }
 
   void continueAsGuest() {
@@ -99,9 +162,13 @@ class AuthController extends Notifier<AuthState> {
       clearError: true,
     );
   }
+
+  Future<void> logout() async {
+    await ref.read(tokenStorageProvider).clear();
+    state = const AuthState(hasSeenOnboarding: true);
+  }
 }
 
 final authControllerProvider = NotifierProvider<AuthController, AuthState>(
   AuthController.new,
 );
-

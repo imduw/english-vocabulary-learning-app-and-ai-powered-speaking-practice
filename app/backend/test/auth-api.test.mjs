@@ -8,6 +8,7 @@ import {Test} from '@nestjs/testing';
 import {AuthController} from '../dist/src/auth/auth.controller.js';
 import {AuthSessionService} from '../dist/src/auth/auth-session.service.js';
 import {AuthRateGuard} from '../dist/src/auth/auth-rate.guard.js';
+import {AuthGuard} from '../dist/src/auth/auth.guard.js';
 import {SupabaseAuthService} from '../dist/src/auth/supabase-auth.service.js';
 import {APP_CONFIG} from '../dist/src/database/database.service.js';
 import {configureHttp} from '../dist/src/common/http.js';
@@ -19,7 +20,7 @@ test('Auth routes delegate to a fixed upstream and real JWKS verification withou
   const upstream=createServer(async(req,res)=>{
     if(req.url.endsWith('/.well-known/jwks.json')){res.setHeader('content-type','application/json');res.end(JSON.stringify({keys:[jwk]}));return;}
     let raw='';for await(const chunk of req)raw+=chunk;
-    observed.push({url:req.url,body:JSON.parse(raw),key:req.headers.apikey});
+    observed.push({url:req.url,body:raw?JSON.parse(raw):null,key:req.headers.apikey,authorization:req.headers.authorization});
     if(reply.hang)return;
     res.statusCode=reply.status??200;
     if(reply.redirect)res.setHeader('location',reply.redirect);
@@ -30,12 +31,12 @@ test('Auth routes delegate to a fixed upstream and real JWKS verification withou
   const access=await new SignJWT({role:'authenticated'}).setSubject(user).setIssuer(issuer).setAudience('authenticated').setIssuedAt().setExpirationTime('5m').setProtectedHeader({alg:'ES256',kid:jwk.kid}).sign(pair.privateKey);
   const valid={access_token:access,refresh_token:'fixture-refresh',token_type:'bearer',expires_in:300,user:{id:user,email:'cam@example.com',encrypted_password:'must-not-leak',app_metadata:{role:'private'},identities:[{secret:'hidden'}]}};
   const config={port:3000,database:{},auth:{issuer,jwksUrl:issuer+'/.well-known/jwks.json',publishableKey:'sb_publishable_fixture'}};
-  const module=await Test.createTestingModule({controllers:[AuthController],providers:[AuthSessionService,AuthRateGuard,SupabaseAuthService,{provide:APP_CONFIG,useValue:config}]}).compile();
+  const module=await Test.createTestingModule({controllers:[AuthController],providers:[AuthSessionService,AuthRateGuard,AuthGuard,SupabaseAuthService,{provide:APP_CONFIG,useValue:config}]}).compile();
   const app=module.createNestApplication({logger:false});configureHttp(app);await app.listen(0,'127.0.0.1');const origin=await app.getUrl();
   const guard=app.get(AuthRateGuard),service=app.get(AuthSessionService);
   const credentials={email:'cam@example.com',password:'  fixture-password  '};
-  const call=async(action,body,query='')=>{
-    const r=await fetch(origin+'/api/v1/auth/'+action+query,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const call=async(action,body,query='',token)=>{
+    const r=await fetch(origin+'/api/v1/auth/'+action+query,{method:'POST',headers:{...(body===undefined?{}:{'content-type':'application/json'}),...(token?{authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
     return {status:r.status,body:await r.json(),headers:r.headers};
   };
   t.beforeEach(()=>{guard.windows.clear();observed=[];reply={body:valid};});
@@ -55,8 +56,44 @@ test('Auth routes delegate to a fixed upstream and real JWKS verification withou
         reply=response;const r=await call('register',credentials);assert.equal(r.status,200);assert.deepEqual(r.body.data,{user:null,session:null,requires_email_confirmation:true});
       }
     });
+    await t.test('password recovery always gives a generic response and never forwards redirects',async()=>{
+      const request={email:'cam@example.com'};
+      const known=await call('forgot-password',request);
+      assert.equal(known.status,200);
+      assert.equal(known.body.data.message,'If an account exists for this email, password recovery instructions will be sent.');
+      assert.equal(observed.at(-1).url,'/auth/v1/recover');
+      assert.deepEqual(observed.at(-1).body,request);
+      assert.equal(observed.at(-1).key,config.auth.publishableKey);
+      reply={status:404,body:{msg:'user not found; must-not-leak'}};
+      const unknown=await call('forgot-password',request);
+      assert.equal(unknown.status,200);
+      assert.deepEqual(unknown.body,known.body);
+      assert.ok(!JSON.stringify(unknown.body).includes('must-not-leak'));
+      reply={status:400,body:{code:'captcha_required',msg:'must-not-leak'}};
+      const challenged=await call('forgot-password',request);
+      assert.equal(challenged.status,403);
+      assert.ok(!JSON.stringify(challenged.body).includes('must-not-leak'));
+      assert.equal((await call('forgot-password',{email:'bad'})).status,422);
+      assert.equal((await call('forgot-password',{...request,redirect_to:'https://attacker.example'})).status,422);
+      reply={status:429,body:{msg:'must-not-leak'}};
+      const limited=await call('forgot-password',request);
+      assert.equal(limited.status,429);
+      assert.ok(!JSON.stringify(limited.body).includes('must-not-leak'));
+    });
+    await t.test('logout requires a verified access token and revokes only the local provider session',async()=>{
+      assert.equal((await call('logout',undefined)).status,401);
+      assert.equal((await call('logout',undefined,'?scope=global',access)).status,422);
+      const before=observed.length;
+      const result=await call('logout',undefined,'',access);
+      assert.equal(result.status,200);
+      assert.deepEqual(result.body,{status:'ok',data:null,error:null,metadata:{}});
+      assert.equal(observed.length,before+1);
+      assert.equal(observed.at(-1).url,'/auth/v1/logout?scope=local');
+      assert.equal(observed.at(-1).body,null);
+      assert.equal(observed.at(-1).authorization,'Bearer '+access);
+    });
     await t.test('rejects owner/provider/redirect injection, malformed credentials and oversized UTF-8 secrets before upstream',async()=>{
-      for(const action of ['login','register','refresh'])for(const body of [null,[],{},...(action==='refresh'?[{refresh_token:''},{refresh_token:'a b'},{refresh_token:'x'.repeat(8193)},{refresh_token:1}]:[
+      for(const action of ['login','register','refresh','forgot-password'])for(const body of [null,[],{},...(action==='refresh'?[{refresh_token:''},{refresh_token:'a b'},{refresh_token:'x'.repeat(8193)},{refresh_token:1}]:[
         {email:1,password:'test-password'},{...credentials,email:'bad'},{...credentials,password:''},{...credentials,password:'é'.repeat(37)},
         {...credentials,role:'admin'},{...credentials,redirect_to:'https://attacker.example'},{...credentials,captcha_token:''},{...credentials,captcha_token:'a\n'},
       ])]){guard.windows.clear();assert.equal((await call(action,body)).status,body===null?400:422);}

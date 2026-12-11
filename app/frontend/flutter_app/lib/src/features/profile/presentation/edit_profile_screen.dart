@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -46,6 +47,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   Future<void> _handleBack() async {
+    if (ref.read(profileControllerProvider).isSaving) return;
     if (!_isDirty) {
       if (mounted) context.pop();
       return;
@@ -60,30 +62,52 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (confirm && mounted) context.pop();
   }
 
-  void _save() {
-    final err = AppValidators.requiredField(_nameController.text, 'Tên hiển thị');
-    setState(() => _nameError = err);
-    if (err != null) return;
+  Future<void> _save() async {
+    final err = AppValidators.requiredField(
+      _nameController.text,
+      'Tên hiển thị',
+    );
+    final name = _nameController.text.trim();
+    final nameError =
+        err ?? (name.length > 120 ? 'Tên hiển thị tối đa 120 ký tự.' : null);
+    setState(() => _nameError = nameError);
+    if (nameError != null) return;
 
-    ref.read(profileControllerProvider.notifier).updateProfile(
+    final saved = await ref
+        .read(profileControllerProvider.notifier)
+        .updateProfile(
           displayName: _nameController.text,
           avatarBg: _selectedBg,
           avatarColor: _selectedFg,
         );
+    if (!mounted || !saved) return;
     _isDirty = false;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đã lưu thay đổi hồ sơ!')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Đã lưu thay đổi hồ sơ!')));
     context.pop();
+  }
+
+  Future<void> _reloadProfile() async {
+    await ref.read(profileControllerProvider.notifier).load();
+    if (!mounted) return;
+    final profile = ref.read(profileControllerProvider);
+    if (profile.errorMessage == null && !profile.isLoading) {
+      setState(() {
+        _nameController.text = profile.displayName;
+        _isDirty = false;
+        _nameError = null;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final profile = ref.watch(profileControllerProvider);
     final trimmed = _nameController.text.trim();
     final initial = trimmed.isEmpty ? 'A' : trimmed[0].toUpperCase();
 
     return PopScope(
-      canPop: !_isDirty,
+      canPop: !_isDirty && !profile.isSaving,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _handleBack();
       },
@@ -165,16 +189,32 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   label: 'TÊN HIỂN THỊ',
                   controller: _nameController,
                   errorText: _nameError,
+                  enabled: !profile.isSaving,
                   onChanged: (_) => setState(() {
                     _isDirty = true;
                     _nameError = null;
                   }),
                 ),
+                if (profile.errorMessage != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    profile.errorMessage!,
+                    style: AppTypography.kicker.copyWith(color: AppColors.red),
+                    textAlign: TextAlign.center,
+                  ),
+                  TextButton(
+                    onPressed: profile.isLoading || profile.isSaving
+                        ? null
+                        : _reloadProfile,
+                    child: const Text('Tải lại hồ sơ'),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 LexiButton(
                   label: 'Lưu thay đổi',
                   fullWidth: true,
                   onPressed: _save,
+                  isLoading: profile.isSaving,
                 ),
               ],
             ),
@@ -184,4 +224,3 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     );
   }
 }
-

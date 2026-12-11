@@ -1,15 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_config.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../auth/application/auth_controller.dart';
+import '../../auth/data/auth_api_client.dart';
+import '../data/profile_api_client.dart';
+
+final profileApiClientProvider = Provider<ProfileApiClient>((ref) {
+  final client = ProfileApiClient(baseUri: ApiConfig.baseUri);
+  ref.onDispose(client.close);
+  return client;
+});
 
 class ProfileState {
   const ProfileState({
-    this.displayName = 'Alex Morgan',
+    this.displayName = 'Khách',
     this.avatarBg = AppColors.primarySoft,
     this.avatarColor = AppColors.primary,
-    this.joinedLabel = 'Bắt đầu học tiếng Anh từ tháng 12/2026',
-    this.lastSyncLabel = '09/12/2026 · 10:42',
-    this.isSyncing = false,
+    this.joinedLabel = 'Hành trình học từ vựng',
+    this.lastSyncLabel = 'Chưa đồng bộ',
+    this.timezone = 'Asia/Ho_Chi_Minh',
+    this.version,
+    this.isLoading = false,
+    this.isSaving = false,
+    this.errorMessage,
   });
 
   final String displayName;
@@ -17,7 +32,11 @@ class ProfileState {
   final Color avatarColor;
   final String joinedLabel;
   final String lastSyncLabel;
-  final bool isSyncing;
+  final String timezone;
+  final String? version;
+  final bool isLoading;
+  final bool isSaving;
+  final String? errorMessage;
 
   String get initial {
     final trimmed = displayName.trim();
@@ -29,7 +48,13 @@ class ProfileState {
     Color? avatarBg,
     Color? avatarColor,
     String? lastSyncLabel,
-    bool? isSyncing,
+    String? timezone,
+    String? version,
+    bool clearVersion = false,
+    bool? isLoading,
+    bool? isSaving,
+    String? errorMessage,
+    bool clearError = false,
   }) {
     return ProfileState(
       displayName: displayName ?? this.displayName,
@@ -37,42 +62,226 @@ class ProfileState {
       avatarColor: avatarColor ?? this.avatarColor,
       joinedLabel: joinedLabel,
       lastSyncLabel: lastSyncLabel ?? this.lastSyncLabel,
-      isSyncing: isSyncing ?? this.isSyncing,
+      timezone: timezone ?? this.timezone,
+      version: clearVersion ? null : (version ?? this.version),
+      isLoading: isLoading ?? this.isLoading,
+      isSaving: isSaving ?? this.isSaving,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
 
 class ProfileController extends Notifier<ProfileState> {
-  @override
-  ProfileState build() => const ProfileState();
+  int _requestGeneration = 0;
+  String? _owner;
 
-  void updateProfile({
+  @override
+  ProfileState build() {
+    ref.listen<AuthState>(authControllerProvider, (previous, next) {
+      final previousOwner = previous?.isAuthenticated == true
+          ? previous!.userId.toLowerCase()
+          : null;
+      final nextOwner = next.isAuthenticated ? next.userId.toLowerCase() : null;
+      if (previousOwner != nextOwner) _loadForAuth(next);
+    });
+    final auth = ref.read(authControllerProvider);
+    _owner = auth.isAuthenticated ? auth.userId.toLowerCase() : null;
+    if (auth.isAuthenticated) {
+      Future<void>.microtask(() => load());
+    }
+    return ProfileState(displayName: _fallbackName(auth));
+  }
+
+  Future<void> load() async {
+    final auth = ref.read(authControllerProvider);
+    if (!auth.isAuthenticated) {
+      _requestGeneration++;
+      _owner = null;
+      state = state.copyWith(
+        displayName: _fallbackName(auth),
+        clearVersion: true,
+        isLoading: false,
+        isSaving: false,
+        clearError: true,
+      );
+      return;
+    }
+    await _loadForAuth(auth);
+  }
+
+  Future<void> _loadForAuth(AuthState auth) async {
+    if (!auth.isAuthenticated) {
+      _requestGeneration++;
+      _owner = null;
+      state = ProfileState(
+        displayName: _fallbackName(auth),
+        avatarBg: state.avatarBg,
+        avatarColor: state.avatarColor,
+      );
+      return;
+    }
+
+    final owner = auth.userId.toLowerCase();
+    _owner = owner;
+    final generation = ++_requestGeneration;
+    state = state.copyWith(
+      displayName: _fallbackName(auth),
+      clearVersion: true,
+      isLoading: true,
+      isSaving: false,
+      clearError: true,
+    );
+    try {
+      final session = await ref
+          .read(authControllerProvider.notifier)
+          .getValidAccessSession();
+      if (!_isCurrent(generation, owner)) return;
+      if (session == null || session.owner.toLowerCase() != owner) {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: 'Phiên đăng nhập không hợp lệ. Hãy đăng nhập lại.',
+        );
+        return;
+      }
+      final profile = await ref
+          .read(profileApiClientProvider)
+          .getProfile(session.accessToken);
+      if (!_isCurrent(generation, owner)) return;
+      if (profile.userId != owner) {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: 'Hồ sơ nhận được không thuộc tài khoản hiện tại.',
+        );
+        return;
+      }
+      state = state.copyWith(
+        displayName: profile.displayName?.trim().isNotEmpty == true
+            ? profile.displayName!.trim()
+            : _fallbackName(ref.read(authControllerProvider)),
+        timezone: profile.timezone,
+        version: profile.version,
+        isLoading: false,
+        clearError: true,
+      );
+    } on ProfileApiException catch (error) {
+      if (!_isCurrent(generation, owner)) return;
+      state = state.copyWith(isLoading: false, errorMessage: error.message);
+    } on AuthApiException catch (error) {
+      if (!_isCurrent(generation, owner)) return;
+      state = state.copyWith(isLoading: false, errorMessage: error.message);
+    } on FormatException {
+      if (!_isCurrent(generation, owner)) return;
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Máy chủ trả về dữ liệu hồ sơ không hợp lệ.',
+      );
+    }
+  }
+
+  Future<bool> updateProfile({
     required String displayName,
     required Color avatarBg,
     required Color avatarColor,
-  }) {
-    state = state.copyWith(
-      displayName: displayName.trim(),
-      avatarBg: avatarBg,
-      avatarColor: avatarColor,
-    );
+  }) async {
+    final name = displayName.trim();
+    final auth = ref.read(authControllerProvider);
+    if (!auth.isAuthenticated) {
+      state = state.copyWith(
+        displayName: name,
+        avatarBg: avatarBg,
+        avatarColor: avatarColor,
+        clearError: true,
+      );
+      return true;
+    }
+    final owner = auth.userId.toLowerCase();
+    final baseVersion = state.version;
+    if (baseVersion == null || state.isLoading || state.isSaving) {
+      state = state.copyWith(
+        errorMessage: 'Hồ sơ chưa sẵn sàng. Hãy tải lại rồi thử lại.',
+      );
+      return false;
+    }
+
+    final generation = _requestGeneration;
+    state = state.copyWith(isSaving: true, clearError: true);
+    try {
+      final session = await ref
+          .read(authControllerProvider.notifier)
+          .getValidAccessSession();
+      if (session == null ||
+          session.owner.toLowerCase() != owner ||
+          !_isCurrent(generation, owner)) {
+        throw const ProfileApiException(
+          'Phiên đăng nhập đã thay đổi. Hãy thử lại.',
+          statusCode: 401,
+        );
+      }
+      final profile = await ref
+          .read(profileApiClientProvider)
+          .updateProfile(
+            accessToken: session.accessToken,
+            baseVersion: baseVersion,
+            displayName: name,
+          );
+      if (profile.userId != owner || !_isCurrent(generation, owner)) {
+        throw const ProfileApiException(
+          'Phiên đăng nhập đã thay đổi. Hãy tải lại hồ sơ.',
+          statusCode: 401,
+        );
+      }
+      state = state.copyWith(
+        displayName: profile.displayName ?? name,
+        avatarBg: avatarBg,
+        avatarColor: avatarColor,
+        timezone: profile.timezone,
+        version: profile.version,
+        isSaving: false,
+        clearError: true,
+      );
+      return true;
+    } on ProfileApiException catch (error) {
+      if (_isCurrent(generation, owner)) {
+        state = state.copyWith(
+          isSaving: false,
+          errorMessage: error.statusCode == 409
+              ? 'Hồ sơ đã được cập nhật ở nơi khác. Tải lại trước khi lưu.'
+              : error.message,
+        );
+      }
+      return false;
+    } on AuthApiException catch (error) {
+      if (_isCurrent(generation, owner)) {
+        state = state.copyWith(isSaving: false, errorMessage: error.message);
+      }
+      return false;
+    } on FormatException {
+      if (_isCurrent(generation, owner)) {
+        state = state.copyWith(
+          isSaving: false,
+          errorMessage: 'Máy chủ trả về dữ liệu hồ sơ không hợp lệ.',
+        );
+      }
+      return false;
+    }
   }
 
-  Future<void> syncNow() async {
-    state = state.copyWith(isSyncing: true);
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    final now = DateTime.now();
-    final hh = now.hour.toString().padLeft(2, '0');
-    final mm = now.minute.toString().padLeft(2, '0');
-    state = state.copyWith(
-      isSyncing: false,
-      lastSyncLabel: 'Hôm nay · $hh:$mm',
-    );
+  bool _isCurrent(int generation, String owner) {
+    final auth = ref.read(authControllerProvider);
+    return generation == _requestGeneration &&
+        _owner == owner &&
+        auth.isAuthenticated &&
+        auth.userId.toLowerCase() == owner;
+  }
+
+  String _fallbackName(AuthState auth) {
+    if (!auth.isAuthenticated) return 'Khách';
+    if (auth.userName.trim().isNotEmpty) return auth.userName.trim();
+    final email = auth.userEmail.trim();
+    if (email.contains('@')) return email.split('@').first;
+    return 'Người học';
   }
 }
 
 final profileControllerProvider =
-    NotifierProvider<ProfileController, ProfileState>(
-  ProfileController.new,
-);
-
+    NotifierProvider<ProfileController, ProfileState>(ProfileController.new);

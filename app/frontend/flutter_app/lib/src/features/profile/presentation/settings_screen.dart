@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
@@ -15,7 +16,9 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncControllerProvider);
     final syncCtrl = ref.read(syncControllerProvider.notifier);
-    final pendingCount = ref.watch(vocabularyControllerProvider).pendingSyncCount;
+    final pendingCount = ref
+        .watch(vocabularyControllerProvider)
+        .pendingSyncCount;
 
     return Scaffold(
       body: SafeArea(
@@ -97,10 +100,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     if (sync.errorMessage != null) ...[
                       const SizedBox(height: 8),
-                      Text(
-                        sync.errorMessage!,
-                        style: AppTypography.note,
-                      ),
+                      Text(sync.errorMessage!, style: AppTypography.note),
                     ],
                     const SizedBox(height: 14),
                     LexiButton(
@@ -181,4 +181,3 @@ class _PermissionRow extends StatelessWidget {
     );
   }
 }
-

@@ -2,36 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/src/app/app.dart';
+import 'package:flutter_app/src/core/network/token_storage.dart';
+import 'package:flutter_app/src/features/auth/application/auth_controller.dart';
 
 void main() {
-  testWidgets('Splash navigates to 3-page Onboarding, Login, Guest, and Home', (
+  testWidgets('Splash opens Login first, then allows Guest and Home', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LexiApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          tokenStorageProvider.overrideWithValue(InMemoryTokenStorage()),
+        ],
+        child: const LexiApp(),
+      ),
+    );
 
     // Splash visible initially
     expect(find.text('Học từ vựng qua ngữ cảnh.'), findsOneWidget);
 
-    // Wait for splash timer (900ms) -> Onboarding page 1
+    // Wait for splash timer (900ms) -> Login
     await tester.pump(const Duration(milliseconds: 950));
     await tester.pumpAndSettle();
 
-    expect(find.text('01 / 03'), findsOneWidget);
-    expect(find.text('Học từ thế giới quanh bạn'), findsOneWidget);
-
-    // Next -> page 2
-    await tester.tap(find.text('Tiếp tục'));
-    await tester.pumpAndSettle();
-    expect(find.text('02 / 03'), findsOneWidget);
-
-    // Next -> page 3
-    await tester.tap(find.text('Tiếp tục'));
-    await tester.pumpAndSettle();
-    expect(find.text('03 / 03'), findsOneWidget);
-
-    // Start -> Login
-    await tester.tap(find.text('Bắt đầu ngay'));
-    await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
 
     // Open Register & go back via LexiAppBar back button
@@ -50,5 +43,56 @@ void main() {
     await tester.tap(find.text('Xem kế hoạch học'));
     await tester.pumpAndSettle();
     expect(find.text('Kế hoạch học tập'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cá nhân'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Đăng ký tài khoản'));
+    expect(find.text('Đăng nhập tài khoản'), findsOneWidget);
+    expect(find.text('Đăng ký tài khoản'), findsOneWidget);
+
+    await tester.tap(find.text('Đăng ký tài khoản'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tạo tài khoản'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Đăng nhập tài khoản'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Cài đặt'));
+    await tester.tap(find.text('Cài đặt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đăng nhập tài khoản'), findsNothing);
+    expect(find.text('Đăng ký tài khoản'), findsNothing);
+  });
+
+  testWidgets('Profile exposes logout for a restored account', (
+    WidgetTester tester,
+  ) async {
+    final storage = InMemoryTokenStorage();
+    await storage.write(
+      StoredAuthSession(
+        userId: '12345678-1234-1234-1234-123456789abc',
+        accessToken: 'test-access-token',
+        refreshToken: 'test-refresh-token',
+        email: 'learner@example.com',
+        name: 'Learner',
+        expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [tokenStorageProvider.overrideWithValue(storage)],
+        child: const LexiApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 950));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cá nhân'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đăng xuất'), findsOneWidget);
+    expect(find.text('learner@example.com'), findsOneWidget);
   });
 }

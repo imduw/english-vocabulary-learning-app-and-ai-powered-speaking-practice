@@ -142,6 +142,16 @@ void main() {
   });
 
   test(
+    'owner database names preserve the legacy guest file and isolate accounts',
+    () {
+      expect(localDatabaseName(kGuestLocalOwnerId), 'learning_v2.db');
+      expect(localDatabaseName(a), 'learning_v2_$a.db');
+      expect(localDatabaseName(a.toUpperCase()), 'learning_v2_$a.db');
+      expect(() => localDatabaseName('not-a-uuid'), throwsArgumentError);
+    },
+  );
+
+  test(
     'local CRUD/search/index metadata and FIFO are atomic and owner scoped',
     () async {
       await f.repo.create('deck', {'name': 'A'}, id: deck);

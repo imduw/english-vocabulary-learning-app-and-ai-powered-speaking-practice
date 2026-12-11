@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -18,7 +19,7 @@ class HomeScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final vocab = ref.watch(vocabularyControllerProvider);
     final firstName = auth.userName.trim().isEmpty
-        ? 'Alex'
+        ? 'bạn'
         : auth.userName.trim().split(' ').first;
     final initial = firstName[0].toUpperCase();
     final recentWord = vocab.items.isNotEmpty ? vocab.items.first : null;
@@ -179,4 +180,3 @@ class _ActionCard extends StatelessWidget {
     );
   }
 }
-

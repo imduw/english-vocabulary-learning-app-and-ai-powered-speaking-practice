@@ -563,6 +563,52 @@
         }
       },
       "response": []
+    },
+    {
+      "name": "[implemented] recoverAuth",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/auth/forgot-password",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "description": "Public request. The generic success response does not reveal whether the email has an account. Uses the recovery redirect configured in Supabase; never provide a redirect URL from the client.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"learner@example.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "[implemented] logoutAuth",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/auth/logout",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{access_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Revokes the current local refresh-token session. The access JWT may remain valid until expiry under offline verification."
+      },
+      "response": []
     }
   ]
 }

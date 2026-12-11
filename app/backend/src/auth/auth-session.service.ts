@@ -7,6 +7,7 @@ import {SupabaseAuthService} from './supabase-auth.service';
 
 const unavailable=()=>new ApiError(503,'SERVICE_UNAVAILABLE','Authentication service unavailable');
 const pending=()=>({user:null,session:null,requires_email_confirmation:true});
+const recoveryMessage='If an account exists for this email, password recovery instructions will be sent.';
 async function jsonLimited(response:globalThis.Response):Promise<Record<string,any>>{
   const reader=response.body?.getReader();if(!reader)throw unavailable();
   const chunks:Uint8Array[]=[];let size=0;
@@ -19,6 +20,42 @@ async function jsonLimited(response:globalThis.Response):Promise<Record<string,a
 @Injectable()
 export class AuthSessionService {
   constructor(@Inject(APP_CONFIG) private readonly config:AppConfig,private readonly verifier:SupabaseAuthService){}
+  async recover(body:unknown,query:unknown){
+    const input=authInput('recover',body,query),auth=this.config.auth;
+    if(!auth?.publishableKey)throw unavailable();
+    let response:globalThis.Response;
+    try{
+      response=await fetch(new URL('/auth/v1/recover',new URL(auth.issuer).origin),{
+        method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{apikey:auth.publishableKey,'content-type':'application/json',accept:'application/json'},body:JSON.stringify(input),
+      });
+    }catch{throw unavailable();}
+    if(response.status===429){await response.body?.cancel().catch(()=>{});throw new ApiError(429,'RATE_LIMITED','Authentication rate limit reached');}
+    if(response.status>=400){
+      let data:Record<string,any>;
+      try{data=await jsonLimited(response);}catch{throw unavailable();}
+      const code=data.code??data.error_code;
+      if(response.status===403||['captcha_failed','captcha_required'].includes(code))throw new ApiError(403,'AUTH_CHALLENGE_REQUIRED','Authentication challenge required');
+      if([400,404,422].includes(response.status))return this.ok({message:recoveryMessage});
+      throw unavailable();
+    }
+    await response.body?.cancel().catch(()=>{});
+    return this.ok({message:recoveryMessage});
+  }
+  async revoke(accessToken:string){
+    const auth=this.config.auth;
+    if(!auth?.publishableKey)throw unavailable();
+    let response:globalThis.Response;
+    try{
+      response=await fetch(new URL('/auth/v1/logout?scope=local',new URL(auth.issuer).origin),{
+        method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{apikey:auth.publishableKey,authorization:`Bearer ${accessToken}`,accept:'application/json'},
+      });
+    }catch{throw unavailable();}
+    await response.body?.cancel().catch(()=>{});
+    if(response.status===429)throw new ApiError(429,'RATE_LIMITED','Authentication rate limit reached');
+    if(response.status===401||response.status===403)throw new ApiError(401,'UNAUTHORIZED','Authentication session is no longer valid');
+    if(!response.ok)throw unavailable();
+    return this.ok(null);
+  }
   async exchange(action:AuthAction,body:unknown,query:unknown){
     const input=authInput(action,body,query),auth=this.config.auth;
     if(!auth?.publishableKey)throw unavailable();

@@ -1,10 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/widgets/lexi_tag.dart';
 import '../../../data/local/app_database.dart';
 import '../../../data/local/platform_database.dart';
 import '../../../data/repositories/learning_repository.dart';
+import '../../../data/sync/sync_queue.dart';
+import '../../auth/application/auth_controller.dart';
 
-const String kDefaultLocalOwnerId = '00000000-0000-4000-8000-000000000001';
+const String kDefaultLocalOwnerId = kGuestLocalOwnerId;
+
+String localOwnerIdForAuth(AuthState auth) =>
+    auth.isAuthenticated ? checkedId(auth.userId) : kGuestLocalOwnerId;
 
 enum VocabFilter { all, newWord, due, learned }
 
@@ -34,10 +40,10 @@ class VocabCardItem {
   final String? syncedAt;
 
   LexiTagTone get statusTone => switch (status) {
-        'Đến hạn' => LexiTagTone.warning,
-        'Đã học' => LexiTagTone.info,
-        _ => LexiTagTone.success,
-      };
+    'Đến hạn' => LexiTagTone.warning,
+    'Đã học' => LexiTagTone.info,
+    _ => LexiTagTone.success,
+  };
 
   factory VocabCardItem.fromRecord(LocalRecord record) {
     final data = record.data;
@@ -54,7 +60,8 @@ class VocabCardItem {
       word: (data['word'] as String?) ?? '',
       meaning: (data['meaning'] as String?) ?? '',
       phonetic: (data['phonetic'] as String?) ?? '',
-      example: (data['source_sentence'] as String?) ??
+      example:
+          (data['source_sentence'] as String?) ??
           (data['ai_example'] as String?) ??
           '',
       status: status,
@@ -73,6 +80,7 @@ class VocabularyState {
     this.searchQuery = '',
     this.isLoading = false,
     this.errorMessage,
+    this.pendingMutationCount,
   });
 
   final List<VocabCardItem> items;
@@ -81,12 +89,14 @@ class VocabularyState {
   final String searchQuery;
   final bool isLoading;
   final String? errorMessage;
+  final int? pendingMutationCount;
 
   int get totalCount => items.length;
   int get newCount => items.where((e) => e.status == 'Mới').length;
   int get dueCount => items.where((e) => e.status == 'Đến hạn').length;
   int get learnedCount => items.where((e) => e.status == 'Đã học').length;
-  int get pendingSyncCount => items.where((e) => e.isDirty).length;
+  int get pendingSyncCount =>
+      pendingMutationCount ?? items.where((e) => e.isDirty).length;
 
   List<VocabCardItem> get filteredItems {
     final q = searchQuery.trim().toLowerCase();
@@ -97,7 +107,8 @@ class VocabularyState {
         VocabFilter.due => item.status == 'Đến hạn',
         VocabFilter.learned => item.status == 'Đã học',
       };
-      final matchesSearch = q.isEmpty ||
+      final matchesSearch =
+          q.isEmpty ||
           item.word.toLowerCase().contains(q) ||
           item.meaning.toLowerCase().contains(q);
       return matchesFilter && matchesSearch;
@@ -118,6 +129,7 @@ class VocabularyState {
     String? searchQuery,
     bool? isLoading,
     String? errorMessage,
+    int? pendingMutationCount,
     bool clearError = false,
   }) {
     return VocabularyState(
@@ -127,12 +139,22 @@ class VocabularyState {
       searchQuery: searchQuery ?? this.searchQuery,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      pendingMutationCount: pendingMutationCount ?? this.pendingMutationCount,
     );
   }
 }
 
+final localDatabaseOwnerProvider = Provider<String>((ref) {
+  return localOwnerIdForAuth(ref.watch(authControllerProvider));
+});
+
 final learningDatabaseProvider = FutureProvider<AppDatabase>((ref) async {
-  final db = await openLearningDatabase(kDefaultLocalOwnerId);
+  final owner = ref.watch(localDatabaseOwnerProvider);
+  final db = await openLearningDatabase(owner);
+  if (db.owner != owner) {
+    await db.close();
+    throw StateError('Opened database owner mismatch');
+  }
   ref.onDispose(db.close);
   return db;
 });
@@ -145,8 +167,20 @@ final learningRepositoryProvider = FutureProvider<LearningRepository>((
 });
 
 class VocabularyController extends Notifier<VocabularyState> {
+  String? _ownerId;
+  int _loadGeneration = 0;
+
   @override
   VocabularyState build() {
+    _ownerId = localOwnerIdForAuth(ref.read(authControllerProvider));
+    ref.listen<AuthState>(authControllerProvider, (previous, next) {
+      final nextOwner = localOwnerIdForAuth(next);
+      if (nextOwner == _ownerId) return;
+      _ownerId = nextOwner;
+      _loadGeneration++;
+      state = const VocabularyState(isLoading: true);
+      Future.microtask(load);
+    });
     Future.microtask(load);
     return const VocabularyState(isLoading: true);
   }
@@ -167,23 +201,32 @@ class VocabularyController extends Notifier<VocabularyState> {
   }
 
   Future<void> load() async {
+    final generation = _loadGeneration;
+    final owner = _ownerId;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final repo = await _repo();
       final deckId = await _ensureDefaultDeck(repo);
       final records = await repo.list('card', limit: 500);
+      final pendingMutationCount = await SyncQueue(repo.store).length;
+      if (!_isCurrentLoad(generation, owner)) return;
       state = state.copyWith(
         items: records.map(VocabCardItem.fromRecord).toList(),
         defaultDeckId: deckId,
+        pendingMutationCount: pendingMutationCount,
         isLoading: false,
       );
     } catch (e) {
+      if (!_isCurrentLoad(generation, owner)) return;
       state = state.copyWith(
         isLoading: false,
         errorMessage: 'Không thể tải kho từ vựng: $e',
       );
     }
   }
+
+  bool _isCurrentLoad(int generation, String? owner) =>
+      generation == _loadGeneration && owner == _ownerId;
 
   void setFilter(VocabFilter filter) {
     state = state.copyWith(filter: filter);
@@ -239,6 +282,5 @@ class VocabularyController extends Notifier<VocabularyState> {
 
 final vocabularyControllerProvider =
     NotifierProvider<VocabularyController, VocabularyState>(
-  VocabularyController.new,
-);
-
+      VocabularyController.new,
+    );

@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "CAM — Vocabulary Backend API contract",
-    "version": "0.9.0-draft",
-    "description": "Supabase-backed register/login/refresh, profile, vocabulary/tags, sync, SM-2 and OCR. Auth passwords/rotation remain managed by Supabase; draft awaits team review."
+    "version": "0.10.0-draft",
+    "description": "Supabase-backed register/login/refresh/recovery/logout, profile, vocabulary/tags, sync, SM-2 and OCR. Auth passwords/rotation remain managed by Supabase; draft awaits team review."
   },
   "servers": [
     {
@@ -2688,6 +2688,82 @@
           }
         }
       }
+    },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "operationId": "recoverAuth",
+        "tags": ["Auth"],
+        "summary": "request password recovery through Supabase Auth",
+        "security": [],
+        "x-implementation-status": "implemented",
+        "description": "Public request; accepts only email and optional captcha_token. Uses the Supabase project's configured recovery redirect. For a valid email request, response is identical whether or not an account exists. Does not accept redirect URLs or expose provider responses.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/AuthRecovery"},
+              "example": {"email": "learner@example.com"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generic acknowledgement; does not confirm whether the email has an account.",
+            "headers": {
+              "Cache-Control": {"schema": {"type": "string", "enum": ["no-store"]}},
+              "Pragma": {"schema": {"type": "string", "enum": ["no-cache"]}}
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AuthNoticeResponse"},
+                "example": {
+                  "status": "ok",
+                  "data": {"message": "If an account exists for this email, password recovery instructions will be sent."},
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "403": {"$ref": "#/components/responses/403"},
+          "413": {"$ref": "#/components/responses/413"},
+          "422": {"$ref": "#/components/responses/422"},
+          "429": {"$ref": "#/components/responses/429"},
+          "500": {"$ref": "#/components/responses/500"},
+          "503": {"$ref": "#/components/responses/503"}
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logoutAuth",
+        "tags": ["Auth"],
+        "summary": "revoke the current Supabase Auth session",
+        "security": [{"SupabaseBearer": []}],
+        "x-implementation-status": "implemented",
+        "description": "Requires the current Supabase access token. Revokes the local refresh-token session through Supabase Auth; the already-issued access JWT may remain valid until expiry under offline JWT verification. No refresh token is accepted or stored by the backend.",
+        "responses": {
+          "200": {
+            "description": "Current refresh-token session revoked.",
+            "headers": {
+              "Cache-Control": {"schema": {"type": "string", "enum": ["no-store"]}},
+              "Pragma": {"schema": {"type": "string", "enum": ["no-cache"]}}
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AuthLogoutResponse"},
+                "example": {"status": "ok", "data": null, "error": null, "metadata": {}}
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/401"},
+          "422": {"$ref": "#/components/responses/422"},
+          "429": {"$ref": "#/components/responses/429"},
+          "500": {"$ref": "#/components/responses/500"},
+          "503": {"$ref": "#/components/responses/503"}
+        }
+      }
     }
   },
   "components": {
@@ -5084,6 +5160,53 @@
         "required": [
           "refresh_token"
         ]
+      },
+      "AuthRecovery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "captcha_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "writeOnly": true
+          }
+        }
+      },
+      "AuthNoticeResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {"type": "string", "enum": ["ok"]},
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "message": {"type": "string"}
+            },
+            "required": ["message"]
+          },
+          "error": {"type": "object", "nullable": true, "enum": [null]},
+          "metadata": {"$ref": "#/components/schemas/Metadata"}
+        },
+        "required": ["status", "data", "error", "metadata"]
+      },
+      "AuthLogoutResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {"type": "string", "enum": ["ok"]},
+          "data": {"type": "object", "nullable": true, "enum": [null]},
+          "error": {"type": "object", "nullable": true, "enum": [null]},
+          "metadata": {"$ref": "#/components/schemas/Metadata"}
+        },
+        "required": ["status", "data", "error", "metadata"]
       }
     },
     "responses": {

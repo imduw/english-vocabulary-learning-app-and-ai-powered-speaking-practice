@@ -12,7 +12,7 @@ Supabase development đã kết nối tại .env.supabase.local, Backend Docker 
 - JSON log theo request ID; không ghi body, header, URL query hay connection string; global error handler lọc thông tin nội bộ.
 - Migration SQL có lịch sử/checksum, transaction và khóa chống hai runner cùng chạy.
 - 13 bảng: profiles, decks, media_assets, source_documents, cards, tags, card_tags, sync_heads, sync_changes, sync_receipts, review_events, review_states, review_heads. RLS theo owner; media chưa mở.
-- Swagger ở /docs/, OpenAPI ở /openapi.json, Postman trong api/. 25 operation có tag/sort/OCR; contract 0.9.0-draft chờ review nhóm.
+- Swagger ở /docs/, OpenAPI ở /openapi.json, Postman trong api/. 27 operation có Auth recovery/logout, tag/sort/OCR; contract 0.10.0-draft chờ review nhóm.
 
 CAM-03 đã bổ sung kiểm thử mất kết nối idle và giữa transaction trong `npm.cmd run test:postgres`: health 200→503→200, rollback nội dung/version và giữ RLS sau reconnect. Đã sửa lỗi socket của client đang checkout có thể làm Node thoát. Compose cũng đã build/chạy lại với bản sửa, DB/Backend healthy và migration exit 0. Xem [checklist nghiệm thu](../../docs/cam/issue-checklist.md); issue còn chờ PR/reviewer.
 
@@ -147,4 +147,3 @@ Sau khi migration được dùng ở môi trường chia sẻ, thêm file `002_.
 Xem [tiến độ](../../docs/cam/implementation-status.md) và [từ điển schema](../../docs/cam/database-core.md). Backend đã kiểm chứng PostgreSQL local/Supabase thật; còn review, schema/module bổ sung và các kiểm tra nêu trong tiến độ trước khi đóng issue.
 
 Tài liệu đã đối chiếu: [NestJS](https://docs.nestjs.com/first-steps), [pg pooling](https://node-postgres.com/features/pooling), [pg SSL](https://node-postgres.com/features/ssl), [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [PGlite](https://pglite.dev/docs/).
-

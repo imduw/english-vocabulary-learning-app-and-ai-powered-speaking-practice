@@ -1,6 +1,6 @@
 # CAM-08/09/10 — dữ liệu offline và đồng bộ client
 
-Cập nhật 19/11/2026. Sau khi Cảm yêu cầu làm phần còn thiếu theo issue, đã bổ sung tầng dữ liệu Dart trong `app/frontend/flutter_app/lib/src/data/`. Không thêm màn hình hoặc sửa `lib/main.dart`/widget test mẫu. Đây là phần dữ liệu client mà CAM-08/09/10 yêu cầu; không thay đổi phân công UI của nhóm. Chưa push, tạo PR, có reviewer hoặc đóng issue.
+Cập nhật 11/12/2026. Tầng dữ liệu Dart ban đầu được bổ sung trong `app/frontend/flutter_app/lib/src/data/`; Phase 1/2 nối Auth owner và local database lifecycle vào ứng dụng mà không sửa `lib/main.dart`. Đây là triển khai client cho CAM-08/09/10; chưa push, tạo PR, có reviewer hoặc đóng issue.
 
 ## File bàn giao
 
@@ -31,11 +31,21 @@ SQLite schema v2 có 6 bảng: `records`, `outbox`, `sync_state`, `conflicts`, `
 
 ## Nối với ứng dụng
 
-Thành viên phụ trách UI/Auth gọi `openLearningDatabase(userId)`, tạo `SyncApiClient` với origin backend và callback trả `AccessSession(owner: userId, accessToken: currentAccessToken)`, rồi tạo `OfflineLearningSession(database: db, api: api)` và gọi `start()`. Màn hình dùng `session.repository`, không gọi SQLite trực tiếp. Có thể truyền stream thông báo có mạng; worker vẫn chạy định kỳ 30 giây và khi app resume.
+`learningDatabaseProvider` lấy UUID của Auth user hiện tại làm owner; guest và trạng thái chưa đăng nhập dùng `kGuestLocalOwnerId`. Tên SQLite được tách theo owner: guest tiếp tục dùng `learning_v2.db` hiện có, còn mỗi tài khoản dùng file `learning_v2_<user UUID>.db`. Nhờ đó dữ liệu, outbox, cursor và lease của tài khoản không bị chia sẻ; khi Auth đổi owner, provider/repository được tạo lại và kho từ vựng reload, bỏ kết quả load cũ nếu phiên đã đổi giữa chừng. Sync client dùng cùng owner của database và chỉ nhận token có owner khớp.
 
-Đổi tài khoản/đăng xuất phải `await session.close()` trước khi tạo phiên mới. Callback Auth phải trả token hiện tại; client kiểm tra owner trước mỗi request và không lưu token/mật khẩu trong SQLite. Lớp này không tự đăng nhập hoặc tự lưu refresh token. UI mẫu chưa được nối vào lớp mới; chưa có demo luồng giao diện offline hoàn chỉnh. Local cache/queue review events không nằm trong đợt deck/card này; review API phía server giữ nguyên.
+Không tự chuyển dữ liệu trong file legacy sang tài khoản vừa đăng nhập: dữ liệu cũ không lưu thông tin đủ tin cậy để xác định thuộc Auth user nào. File đó được giữ nguyên trong phân vùng Guest; người dùng có thể tiếp tục xem bằng Guest. Việc chuyển/nhập dữ liệu cần một hành động xác nhận rõ ràng ở phase khác, không được ngầm gán dữ liệu guest cho tài khoản.
 
-Android/iOS/macOS dùng đường dẫn database của sqflite; Windows/Linux dùng application support directory và FFI. Native dùng WAL với SQLite synchronous FULL. Web yêu cầu SharedWorker: nếu trình duyệt không hỗ trợ thì báo unsupported, không fallback sang chế độ thiếu khóa nhiều tab. Kết nối Web thuộc SharedWorker: đóng session chỉ dừng worker/network của phiên, không đóng SQLite dùng chung của các tab. Browser quản lý vòng đời SharedWorker; dữ liệu đã commit nằm trong IndexedDB. Không chạy song song nhiều phiên Auth trong cùng một tab. Owner scope tránh đọc nhầm trong app; không thay thế API/RLS hoặc quyền truy cập thiết bị.
+Nút đồng bộ dùng database hiện hành để tạo `SyncApiClient(owner: db.owner)`; callback Auth cấp access token hiện tại và client xác minh owner trùng trước request. Luồng sync một lần đóng HTTP client sau khi worker hoàn tất. `OfflineLearningSession` vẫn cung cấp lifecycle cho worker chạy định kỳ/khi app resume. Local cache/queue review events không nằm trong đợt deck/card này; review API phía server giữ nguyên.
+
+## Phase 4 — nối Cloud Sync vào UI
+
+`SyncController` chỉ báo thành công khi worker hoàn tất push, ACK và pull/cursor; trạng thái `busy`, `deferred`, `blocked`, `authRequired`, `protocolError` và `stopped` đều hiển thị thông báo riêng, không đổi nhãn lần đồng bộ gần nhất thành công. Nếu đổi account trong lúc chạy, generation fence ngăn tác vụ cũ cập nhật trạng thái account mới; database owner phải khớp Auth owner trước khi tạo request, đồng thời `SyncApiClient` tiếp tục xác minh owner và lấy access session mới cho từng request.
+
+Thao tác **Đồng bộ ngay** chạy worker nhưng vẫn tuân thủ backoff/`Retry-After`; khi tới thời điểm hợp lệ, worker gửi lại đúng prepared batch cùng operation IDs. Không tự gỡ mutation bị lỗi vĩnh viễn hoặc thay payload của batch. Tự đồng bộ khi mạng vừa kết nối lại cũng tuân thủ backoff/`Retry-After`. Badge trong Cài đặt đọc số mutation thực tế còn trong outbox, gồm cả thay đổi deck, thay vì chỉ đếm thẻ từ vựng đang dirty. `retryNow()` vẫn là thao tác data-layer dành cho luồng phục hồi sau khi nguyên nhân lỗi đã được xử lý, không được UI dùng để vượt `Retry-After`.
+
+`test/sync_controller_test.dart` kiểm tra bearer token, owner-scoped cursor commit, báo lỗi khi 503, giữ nguyên queue/prepared request khi retry và chỉ báo thành công sau ACK/pull. `test/data/sync_http_test.dart` và `test/data/offline_data_test.dart` bao phủ thêm identity/session, timeout, lost response, replay, lease, backoff, cursor, tombstone và conflict. Người dùng đã chạy `node scripts/verify-local.mjs --offline-client` thành công: tất cả bước CRUD/progress/sync protocol/load/DB recovery báo passed; Flutter/Dart HTTP↔SQLite↔PostgreSQL có 5/5 check đạt — restart/lost response/exact replay, two-device disjoint merge, overlapping edit audit/recovery, owner isolation và remote delete/no orphan. Báo cáo máy sinh tự động ở [offline-client-http.json](benchmarks/offline-client-http.json), môi trường ghi nhận là Dart SQLite file stores + Nest HTTP + local PostgreSQL + ES256/JWKS fixture. Phase 4 đã qua cổng tích hợp local; chưa dùng Supabase credentials và không tuyên bố kết quả này là production test.
+
+Android/iOS/macOS dùng đường dẫn database của sqflite; Windows/Linux dùng application support directory và FFI. Native dùng WAL với SQLite synchronous FULL. Web yêu cầu SharedWorker; nếu trình duyệt không hỗ trợ thì báo unsupported, không fallback sang chế độ thiếu khóa nhiều tab. Mỗi owner dùng tên database riêng trong IndexedDB; đóng session không đóng SQLite dùng chung của các tab. Browser quản lý vòng đời SharedWorker; dữ liệu đã commit nằm trong IndexedDB. Không chạy song song nhiều phiên Auth trong cùng một tab. Owner scope tránh đọc nhầm trong app; không thay thế API/RLS hoặc quyền truy cập thiết bị.
 
 Dependencies đã thêm và khóa trong pubspec.lock: sqflite, sqflite_common, sqflite_common_ffi, sqflite_common_ffi_web, http/http_parser, path/path_provider, unorm_dart. SDK tối thiểu điều chỉnh từ Dart ^3.13.3 thành ^3.13.2 phù hợp Flutter 3.47.2 hiện có. Không thêm Auth SDK hoặc giao diện đăng nhập.
 
@@ -66,10 +76,10 @@ Lệnh tích hợp dùng Dart native, JWT fixture qua stdin và PostgreSQL local
 
 ## Bằng chứng và giới hạn
 
-- Flutter analyzer: không lỗi; **28/28 test đạt**, gồm widget test gốc. Kiểm tra SQLite thật bao phủ rollback, migration, FIFO, ACK sai/thiếu, retry sau restart, isolation, lease, tombstone, audit/recovery, batch budget và stop khi request đang chạy.
+- Flutter analyzer: không lỗi; **41/41 test đạt**, gồm account switching giữa guest và Auth user cùng kiểm tra owner-specific DB name. Kiểm tra SQLite thật bao phủ rollback, migration, FIFO, ACK sai/thiếu, retry sau restart, isolation, lease, tombstone, audit/recovery, batch budget và stop khi request đang chạy.
 - `flutter build web --no-pub` đã thành công với worker/WASM được tạo trong web/. Build giao diện mẫu không thay thế kiểm tra module; Web harness phía dưới gọi adapter dữ liệu trực tiếp.
-- Backend: **95/95 test đạt**, coverage gate 16 Service/Repository/helper >85% cả bốn metrics; thêm kiểm tra HTTP JSON >100 KiB/413, exact CORS và audit không lộ payload.
-- [Dart ↔ HTTP ↔ PostgreSQL](benchmarks/offline-client-http.json): 5 nhóm đạt — lost ACK/restart/replay, hai thiết bị merge độc lập, trùng field giữ bản phục hồi, owner isolation và delete-vs-edit. Kiểm thử tải/reconnect backend cũng đạt sau đợt bổ sung.
+- Backend: **97/97 test đạt**, coverage gate 16 Service/Repository/helper >85% cả bốn metrics; thêm kiểm tra HTTP JSON >100 KiB/413, exact CORS và audit không lộ payload.
+- [Dart ↔ HTTP ↔ PostgreSQL](benchmarks/offline-client-http.json): 5 nhóm đạt — lost ACK/restart/replay, hai thiết bị merge độc lập, trùng field giữ bản phục hồi, owner isolation và delete-vs-edit. Kiểm thử tải/reconnect backend cũng đạt sau đợt bổ sung. Đây là local Docker/PostgreSQL với fixture JWT/JWKS, không phải Supabase/production.
 - [Web](benchmarks/offline-web.json): 5 nhóm trên trình duyệt thật — queue, hai tab/lease, persistence, owner isolation và migration. Đây là kiểm tra chức năng, chưa phải benchmark hiệu năng Web hoặc chứng nhận mọi trình duyệt. sqflite_common_ffi_web còn experimental.
 - [Benchmark Windows](benchmarks/offline-local-crud.json): 5.000 thẻ, 10 warmup + 50 mẫu/thao tác, FFI isolate/WAL/FULL; p95 create **4,630 ms**, read **0,515 ms**, update **4,573 ms**, delete **4,256 ms**, search **4,021 ms**. Số đo máy hiện tại đáp ứng ngưỡng CRUD <10 ms theo p95; không chứng minh mọi lần gọi hoặc mọi thiết bị đều dưới 10 ms. Chưa đo Android/iOS/Web latency.
 

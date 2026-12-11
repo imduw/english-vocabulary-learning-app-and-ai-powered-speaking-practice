@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../auth/application/auth_controller.dart';
 import '../../vocabulary/application/vocabulary_controller.dart';
 import '../application/profile_controller.dart';
 
@@ -15,6 +17,7 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authControllerProvider);
     final profile = ref.watch(profileControllerProvider);
     final vocab = ref.watch(vocabularyControllerProvider);
 
@@ -57,8 +60,35 @@ class ProfileScreen extends ConsumerWidget {
                       icon: Icons.edit_rounded,
                       variant: LexiButtonVariant.soft,
                       small: true,
-                      onPressed: () => context.push(AppRoutes.editProfile),
+                      onPressed:
+                          profile.isLoading ||
+                              profile.isSaving ||
+                              (auth.isAuthenticated && profile.version == null)
+                          ? null
+                          : () => context.push(AppRoutes.editProfile),
                     ),
+                    if (profile.isLoading) ...[
+                      const SizedBox(height: 12),
+                      const LinearProgressIndicator(),
+                    ],
+                    if (profile.errorMessage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        profile.errorMessage!,
+                        style: AppTypography.kicker.copyWith(
+                          color: AppColors.red,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      TextButton(
+                        onPressed: profile.isLoading
+                            ? null
+                            : () => ref
+                                  .read(profileControllerProvider.notifier)
+                                  .load(),
+                        child: const Text('Tải lại hồ sơ'),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -70,6 +100,67 @@ class ProfileScreen extends ConsumerWidget {
                 ],
               ),
               const LexiSectionTitle(title: 'Tài khoản'),
+              LexiCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      auth.isAuthenticated
+                          ? auth.userEmail
+                          : 'Bạn đang sử dụng ứng dụng ở chế độ khách.',
+                      style: AppTypography.kicker,
+                    ),
+                    const SizedBox(height: 12),
+                    if (auth.isAuthenticated)
+                      LexiButton(
+                        label: 'Đăng xuất',
+                        icon: Icons.logout_rounded,
+                        variant: LexiButtonVariant.danger,
+                        fullWidth: true,
+                        onPressed: () async {
+                          final confirmed = await LexiConfirmDialog.show(
+                            context,
+                            title: 'Đăng xuất?',
+                            message: 'Phiên đăng nhập trên thiết bị này sẽ được xóa.',
+                            confirmLabel: 'Đăng xuất',
+                          );
+                          if (!confirmed || !context.mounted) return;
+                          final revoked = await ref
+                              .read(authControllerProvider.notifier)
+                              .logout();
+                          if (!context.mounted) return;
+                          context.go(AppRoutes.login);
+                          if (!revoked) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Đã xóa phiên trên thiết bị, nhưng máy chủ chưa xác nhận thu hồi phiên.',
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                      )
+                    else ...[
+                      LexiButton(
+                        label: 'Đăng nhập tài khoản',
+                        icon: Icons.login_rounded,
+                        variant: LexiButtonVariant.soft,
+                        fullWidth: true,
+                        onPressed: () => context.go(AppRoutes.login),
+                      ),
+                      const SizedBox(height: 8),
+                      LexiButton(
+                        label: 'Đăng ký tài khoản',
+                        icon: Icons.person_add_alt_1_rounded,
+                        variant: LexiButtonVariant.outline,
+                        fullWidth: true,
+                        onPressed: () => context.push(AppRoutes.register),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
               LexiCard(
                 onTap: () => context.push(AppRoutes.settings),
                 child: Row(
@@ -98,4 +189,3 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 }
-

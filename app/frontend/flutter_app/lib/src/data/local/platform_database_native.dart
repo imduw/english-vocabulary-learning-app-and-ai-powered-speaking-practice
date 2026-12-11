@@ -14,7 +14,7 @@ Future<AppDatabase> openLearningDatabase(String owner) async {
   ].contains(defaultTargetPlatform)) {
     return AppDatabase.open(
       factory: mobile.databaseFactory,
-      path: p.join(await mobile.getDatabasesPath(), 'learning_v2.db'),
+      path: p.join(await mobile.getDatabasesPath(), localDatabaseName(owner)),
       owner: owner,
       wal: true,
     );
@@ -24,7 +24,7 @@ Future<AppDatabase> openLearningDatabase(String owner) async {
   await directory.create(recursive: true);
   return AppDatabase.open(
     factory: ffi.databaseFactoryFfi,
-    path: p.join(directory.path, 'learning_v2.db'),
+    path: p.join(directory.path, localDatabaseName(owner)),
     owner: owner,
     wal: true,
   );

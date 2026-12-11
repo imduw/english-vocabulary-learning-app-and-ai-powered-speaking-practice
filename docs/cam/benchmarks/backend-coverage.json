@@ -1,33 +1,33 @@
 {
-  "generated_at": "2026-11-19T17:33:00.535Z",
-  "node": "v24.19.0",
+  "generated_at": "2026-12-11T10:31:56.365Z",
+  "node": "v24.21.0",
   "tool": "c8 9.1.0 / V8, TypeScript source maps",
   "rule": "Every Service/Repository file: lines, statements, functions and branches strictly >85%",
   "scope": "All src files reported; gate includes service/repository classes, OCR adapters/helpers and SM-2. Native transport fault tests use subprocess doubles; real OCR accuracy has separate evidence.",
   "overall": {
     "lines": {
-      "total": 1658,
-      "covered": 1630,
+      "total": 1715,
+      "covered": 1682,
       "skipped": 0,
-      "pct": 98.31
+      "pct": 98.07
     },
     "statements": {
-      "total": 1658,
-      "covered": 1630,
+      "total": 1715,
+      "covered": 1682,
       "skipped": 0,
-      "pct": 98.31
+      "pct": 98.07
     },
     "functions": {
-      "total": 186,
-      "covered": 181,
+      "total": 190,
+      "covered": 185,
       "skipped": 0,
-      "pct": 97.31
+      "pct": 97.36
     },
     "branches": {
-      "total": 1054,
-      "covered": 988,
+      "total": 1088,
+      "covered": 1010,
       "skipped": 0,
-      "pct": 93.73
+      "pct": 92.83
     },
     "branchesTrue": {
       "total": 0,
@@ -39,24 +39,24 @@
   "layers": {
     "Service": {
       "lines": {
-        "total": 806,
-        "covered": 806,
-        "pct": 100
+        "total": 843,
+        "covered": 841,
+        "pct": 99.76
       },
       "statements": {
-        "total": 806,
-        "covered": 806,
-        "pct": 100
+        "total": 843,
+        "covered": 841,
+        "pct": 99.76
       },
       "functions": {
-        "total": 76,
-        "covered": 75,
-        "pct": 98.68
+        "total": 78,
+        "covered": 77,
+        "pct": 98.72
       },
       "branches": {
-        "total": 461,
-        "covered": 429,
-        "pct": 93.06
+        "total": 482,
+        "covered": 441,
+        "pct": 91.49
       }
     },
     "Repository": {
@@ -86,31 +86,31 @@
     {
       "path": "src/auth/auth-session.service.ts",
       "layer": "Service",
-      "sha256": "fce556b9587241332e3717eb1b7dcb2a0ae2233bda84475c21041aa04f185741",
+      "sha256": "fabb6e6f12f0bf0742154de5b43d39b8afa9f995dd77d744984b840c491b3c49",
       "metrics": {
         "lines": {
-          "total": 53,
-          "covered": 53,
+          "total": 90,
+          "covered": 88,
           "skipped": 0,
-          "pct": 100
+          "pct": 97.77
         },
         "functions": {
-          "total": 7,
-          "covered": 7,
+          "total": 9,
+          "covered": 9,
           "skipped": 0,
           "pct": 100
         },
         "statements": {
-          "total": 53,
-          "covered": 53,
+          "total": 90,
+          "covered": 88,
           "skipped": 0,
-          "pct": 100
+          "pct": 97.77
         },
         "branches": {
-          "total": 71,
-          "covered": 70,
+          "total": 92,
+          "covered": 82,
           "skipped": 0,
-          "pct": 98.59
+          "pct": 89.13
         }
       },
       "passed": true
@@ -118,7 +118,7 @@
     {
       "path": "src/auth/supabase-auth.service.ts",
       "layer": "Service",
-      "sha256": "5bfa377c5ff5c62c3a6b2b5179ee3cb9fc8e1c3f9fa0bfb2200c5711546988f6",
+      "sha256": "64da615a3dceeb4668b846ce356fac62375105d594fd7710404f7b1c98b35714",
       "metrics": {
         "lines": {
           "total": 36,
@@ -150,7 +150,7 @@
     {
       "path": "src/database/database.service.ts",
       "layer": "Service",
-      "sha256": "001bea571d4541ce9867092a06351823f7a86fa36242b5dff9ef351ffa8b2735",
+      "sha256": "511c4cccdadfafdf863987132ac19d6c965ba9522fb04a2c767c7ea86c737e74",
       "metrics": {
         "lines": {
           "total": 61,
@@ -182,7 +182,7 @@
     {
       "path": "src/health/health.service.ts",
       "layer": "Service",
-      "sha256": "b23352a79ea7328566e43a828020adb749178668138cb2d1dc219d034711ea24",
+      "sha256": "8b76a734bd042561f3e4576b58353aa5e1d746fc69fad044b8f35e8eef743a0d",
       "metrics": {
         "lines": {
           "total": 16,
@@ -214,7 +214,7 @@
     {
       "path": "src/learning/learning.repository.ts",
       "layer": "Repository",
-      "sha256": "4cbb540a7c26f83d0dd44572f9c427e2d2e9066059e308afd67e650b3fb952ee",
+      "sha256": "383af377737ba915e64781577bbef4211f1534479dd19843b1f70b5000dec28f",
       "metrics": {
         "lines": {
           "total": 122,
@@ -246,7 +246,7 @@
     {
       "path": "src/learning/learning.service.ts",
       "layer": "Service",
-      "sha256": "215cf174ac0c98629ee36d6df638a92556a12f3fa209c760de6c89f3f8c6656f",
+      "sha256": "568b3af562d24706cdac6fe4226aabdec8e08686f0ec9c7f05d4b815e3b1a32b",
       "metrics": {
         "lines": {
           "total": 36,
@@ -278,7 +278,7 @@
     {
       "path": "src/ocr/ocr-budget.ts",
       "layer": "Service",
-      "sha256": "43e80b8c382a795acac557df96b5c6fe5ce41311ecbb18c8f3f1422c3dcba341",
+      "sha256": "efbf464543736df01c0ef32676c5dcd031039b89bddd2ce0ed4f8f29059c2c46",
       "metrics": {
         "lines": {
           "total": 66,
@@ -310,7 +310,7 @@
     {
       "path": "src/ocr/ocr-engine.ts",
       "layer": "Service",
-      "sha256": "6c0c4a7c4bfc876413cf2c9b8cd69068517c87e6124f6448e6e82e2f85d2fa53",
+      "sha256": "d0e92c93046c4242036cae314d23e0c373ee4e55221e2dcdfd7eb05bab9de202",
       "metrics": {
         "lines": {
           "total": 82,
@@ -342,7 +342,7 @@
     {
       "path": "src/ocr/ocr-image.ts",
       "layer": "Service",
-      "sha256": "988bafaf329d83fb031794c948c617f2af19bf2b8ece3264c31a93e164ccc985",
+      "sha256": "cab3e868faa0f8f5bc90c07775cbe402c2eefba4d4334337a833bf382b582361",
       "metrics": {
         "lines": {
           "total": 35,
@@ -374,7 +374,7 @@
     {
       "path": "src/ocr/ocr-native.ts",
       "layer": "Service",
-      "sha256": "90eefd832c95a2f78d2bfcf7e1b9439e2e1e40991d3fcff67f5b60ea7c89a02a",
+      "sha256": "c0a9a330eac4018d9a38767cf2a7a6d7e4da9a48b7e594ae6416e903e25671f5",
       "metrics": {
         "lines": {
           "total": 101,
@@ -406,7 +406,7 @@
     {
       "path": "src/ocr/ocr-result.ts",
       "layer": "Service",
-      "sha256": "349aefd7fda4c2633a34fb355a79c773a847786790076bf3ec6de1a1d4ccfe2e",
+      "sha256": "e74bd65baab19d0978bff584773769df456f75adc8ba9b0c10d9049e28049547",
       "metrics": {
         "lines": {
           "total": 52,
@@ -438,7 +438,7 @@
     {
       "path": "src/ocr/ocr.service.ts",
       "layer": "Service",
-      "sha256": "6c1c1d52ad8473637fe9981e8449e3756531e16cc4e1d5aa7d5680416c001c5a",
+      "sha256": "5bf74df3d585a7c06cacc3d4955a98e84d9d14d7258540b07cfb5860c56c6ed7",
       "metrics": {
         "lines": {
           "total": 20,
@@ -470,7 +470,7 @@
     {
       "path": "src/profiles/profiles.repository.ts",
       "layer": "Repository",
-      "sha256": "614b1c2eed42e6aeed7ed74423acfb7962e68c75bf1623b6d20fcd6ecd4f9df5",
+      "sha256": "2eb6df642ec03d2e05858859f88ad810ce2139a541c59f014202008141e1ff96",
       "metrics": {
         "lines": {
           "total": 44,
@@ -502,7 +502,7 @@
     {
       "path": "src/progress/progress.service.ts",
       "layer": "Service",
-      "sha256": "9018bee805dd6ca3eb5e30908c4e4089e7974041b73012039af0af4bcbbfb318",
+      "sha256": "790ef8eb3d2d870a884229fcacce17f9a21ddc12331956bb0111d6acb7b326ea",
       "metrics": {
         "lines": {
           "total": 120,
@@ -534,7 +534,7 @@
     {
       "path": "src/progress/sm2.ts",
       "layer": "Service",
-      "sha256": "ce27554b1c965a93017b597f94ffcafa8b54f4e41687d81d1538265e6d626c42",
+      "sha256": "1d8588cea76b81e8216bb0ddb296cefe0f475a4722e3504ae09d63187b59a10d",
       "metrics": {
         "lines": {
           "total": 43,
@@ -566,7 +566,7 @@
     {
       "path": "src/sync/sync.service.ts",
       "layer": "Service",
-      "sha256": "2f24ac70af8bbea557e914f0766ab14dcd54fc40a2259cfff63c13c732844fda",
+      "sha256": "10ccbc53ad727e94a92123b1c7f954634c1c0bd53021f77e3e779e950cd329af",
       "metrics": {
         "lines": {
           "total": 85,

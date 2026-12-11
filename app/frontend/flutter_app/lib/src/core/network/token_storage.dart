@@ -7,6 +7,7 @@ class StoredAuthSession {
     required this.refreshToken,
     required this.email,
     required this.name,
+    required this.expiresAt,
   });
 
   final String userId;
@@ -14,6 +15,7 @@ class StoredAuthSession {
   final String refreshToken;
   final String email;
   final String name;
+  final DateTime expiresAt;
 }
 
 abstract interface class TokenStorage {
@@ -24,7 +26,7 @@ abstract interface class TokenStorage {
 
 class SecureTokenStorage implements TokenStorage {
   SecureTokenStorage([FlutterSecureStorage? storage])
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
 
@@ -33,18 +35,31 @@ class SecureTokenStorage implements TokenStorage {
   static const _kRefresh = 'lexi_refresh_token';
   static const _kEmail = 'lexi_user_email';
   static const _kName = 'lexi_user_name';
+  static const _kExpiresAt = 'lexi_session_expires_at';
 
   @override
   Future<StoredAuthSession?> read() async {
     final userId = await _storage.read(key: _kUserId);
     final access = await _storage.read(key: _kAccess);
     if (userId == null || access == null) return null;
+    if (!RegExp(
+          r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+        ).hasMatch(userId) ||
+        access.isEmpty) {
+      throw const FormatException('Stored authentication session is invalid');
+    }
+    final expiresAtMillis = int.tryParse(
+      (await _storage.read(key: _kExpiresAt)) ?? '',
+    );
     return StoredAuthSession(
       userId: userId,
       accessToken: access,
       refreshToken: (await _storage.read(key: _kRefresh)) ?? '',
       email: (await _storage.read(key: _kEmail)) ?? '',
-      name: (await _storage.read(key: _kName)) ?? 'Alex Morgan',
+      name: (await _storage.read(key: _kName)) ?? '',
+      expiresAt: expiresAtMillis == null
+          ? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
+          : DateTime.fromMillisecondsSinceEpoch(expiresAtMillis, isUtc: true),
     );
   }
 
@@ -55,11 +70,24 @@ class SecureTokenStorage implements TokenStorage {
     await _storage.write(key: _kRefresh, value: session.refreshToken);
     await _storage.write(key: _kEmail, value: session.email);
     await _storage.write(key: _kName, value: session.name);
+    await _storage.write(
+      key: _kExpiresAt,
+      value: session.expiresAt.millisecondsSinceEpoch.toString(),
+    );
   }
 
   @override
   Future<void> clear() async {
-    await _storage.deleteAll();
+    for (final key in [
+      _kUserId,
+      _kAccess,
+      _kRefresh,
+      _kEmail,
+      _kName,
+      _kExpiresAt,
+    ]) {
+      await _storage.delete(key: key);
+    }
   }
 }
 
@@ -79,4 +107,3 @@ class InMemoryTokenStorage implements TokenStorage {
     _session = null;
   }
 }
-

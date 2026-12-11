@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -19,19 +21,23 @@ class SplashScreen extends ConsumerStatefulWidget {
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
   Timer? _timer;
+  late Future<void> _restoreFuture;
 
   @override
   void initState() {
     super.initState();
+    _restoreFuture = Future<void>.delayed(
+      Duration.zero,
+      () => ref.read(authControllerProvider.notifier).restoreSession(),
+    );
     _timer = Timer(const Duration(milliseconds: 900), _navigateNext);
   }
 
-  void _navigateNext() {
+  Future<void> _navigateNext() async {
+    await _restoreFuture;
     if (!mounted) return;
     final auth = ref.read(authControllerProvider);
-    if (!auth.hasSeenOnboarding) {
-      context.go(AppRoutes.onboarding);
-    } else if (auth.canAccessApp) {
+    if (auth.canAccessApp) {
       context.go(AppRoutes.home);
     } else {
       context.go(AppRoutes.login);
@@ -84,10 +90,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Học từ vựng qua ngữ cảnh.',
-                style: AppTypography.kicker,
-              ),
+              Text('Học từ vựng qua ngữ cảnh.', style: AppTypography.kicker),
               const SizedBox(height: 72),
               const LexiProgressBar(value: 0.72),
               const SizedBox(height: 10),
@@ -103,4 +106,3 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     );
   }
 }
-

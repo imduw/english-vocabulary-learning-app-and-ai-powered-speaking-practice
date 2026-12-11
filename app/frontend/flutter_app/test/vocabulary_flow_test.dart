@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:flutter_app/src/app/app.dart';
+import 'package:flutter_app/src/core/network/token_storage.dart';
 import 'package:flutter_app/src/core/widgets/lexi_stat_grid.dart';
 import 'package:flutter_app/src/data/local/app_database.dart';
+import 'package:flutter_app/src/features/auth/application/auth_controller.dart';
 import 'package:flutter_app/src/features/vocabulary/application/vocabulary_controller.dart';
 
 void main() {
@@ -40,15 +42,16 @@ void main() {
       ProviderScope(
         overrides: [
           learningDatabaseProvider.overrideWith((ref) async => db),
+          tokenStorageProvider.overrideWithValue(InMemoryTokenStorage()),
         ],
         child: const LexiApp(),
       ),
     );
 
-    // Wait for splash -> onboarding -> Skip to Home
+    // Wait for splash -> login -> continue as guest
     await tester.pump(const Duration(milliseconds: 950));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip'));
+    await tester.tap(find.text('Tiếp tục không cần tài khoản'));
     await tester.pumpAndSettle();
 
     // Navigate to Vocabulary tab (09)

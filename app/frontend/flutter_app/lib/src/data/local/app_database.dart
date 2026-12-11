@@ -11,9 +11,16 @@ final _uuid = RegExp(
   r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
   caseSensitive: false,
 );
+const String kGuestLocalOwnerId = '00000000-0000-4000-8000-000000000001';
+
 String checkedId(String id) {
   if (!_uuid.hasMatch(id)) throw ArgumentError('A UUID is required');
   return id.toLowerCase();
+}
+
+String localDatabaseName(String owner) {
+  final user = checkedId(owner);
+  return user == kGuestLocalOwnerId ? 'learning_v2.db' : 'learning_v2_$user.db';
 }
 
 String newId() {

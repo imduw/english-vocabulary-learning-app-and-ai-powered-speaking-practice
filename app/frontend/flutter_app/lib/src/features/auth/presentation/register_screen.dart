@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -37,9 +40,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Future<void> _submit() async {
-    final nameErr = AppValidators.requiredField(_nameController.text, 'Họ và tên');
+    final nameErr = AppValidators.requiredField(
+      _nameController.text,
+      'Họ và tên',
+    );
     final emailErr = AppValidators.email(_emailController.text);
-    final passErr = AppValidators.password(_passwordController.text);
+    final passErr =
+        AppValidators.password(_passwordController.text) ??
+        (_passwordController.text.length < 8
+            ? 'Mật khẩu phải có ít nhất 8 ký tự.'
+            : utf8.encode(_passwordController.text).length > 72
+            ? 'Mật khẩu không được dài quá 72 byte.'
+            : null);
     final confirmErr = _confirmController.text != _passwordController.text
         ? 'Mật khẩu xác nhận không khớp.'
         : null;
@@ -58,7 +70,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       return;
     }
 
-    final ok = await ref.read(authControllerProvider.notifier).register(
+    final ok = await ref
+        .read(authControllerProvider.notifier)
+        .register(
           name: _nameController.text,
           email: _emailController.text,
           password: _passwordController.text,
@@ -93,7 +107,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     LexiTextField(
                       label: 'Họ và tên',
                       controller: _nameController,
-                      hintText: 'Alex Morgan',
+                      hintText: 'Tên của bạn',
                       errorText: _nameError,
                     ),
                     LexiTextField(
@@ -106,7 +120,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     LexiTextField(
                       label: 'Mật khẩu',
                       controller: _passwordController,
-                      hintText: 'Tối thiểu 6 ký tự',
+                      hintText: 'Tối thiểu 8 ký tự',
                       obscureText: true,
                       errorText: _passwordError,
                     ),
@@ -118,6 +132,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       errorText: _confirmError,
                     ),
                     const SizedBox(height: 18),
+                    if (auth.errorMessage != null) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          auth.errorMessage!,
+                          style: AppTypography.note,
+                        ),
+                      ),
+                    ],
                     LexiButton(
                       label: 'Đăng ký tài khoản',
                       fullWidth: true,
@@ -144,4 +167,3 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
   }
 }
-

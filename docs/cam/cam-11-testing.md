@@ -1,6 +1,6 @@
 # CAM-11 — Kiểm thử backend, coverage và tính nhất quán
 
-Cập nhật 19/11/2026, đối chiếu [issue #27](https://github.com/imduw/english-vocabulary-learning-app-and-ai-powered-speaking-practice/issues/27). Báo cáo này đo backend/API; kiểm tra tầng dữ liệu Dart bổ sung nằm ở [CAM-08/09/10](cam-08-10-offline.md). Chưa push/PR, chưa có lần chạy GitHub Actions để chứng nhận CI ổn định.
+Cập nhật 11/12/2026, đối chiếu [issue #27](https://github.com/imduw/english-vocabulary-learning-app-and-ai-powered-speaking-practice/issues/27). Báo cáo này đo backend/API; kiểm tra tầng dữ liệu Dart bổ sung nằm ở [CAM-08/09/10](cam-08-10-offline.md). Chưa push/PR, chưa có lần chạy GitHub Actions để chứng nhận CI ổn định.
 
 ## Chạy kiểm tra
 
@@ -20,14 +20,14 @@ Kiểm chứng OCR native thật riêng bằng `docker compose exec -T backend n
 
 ## Coverage trên TypeScript
 
-Bộ **95/95 test đạt**. c8 9.1.0 dùng V8 và source maps để quy coverage từ dist về src TypeScript, gồm tất cả file src kể cả file chưa được chạy. Không dùng ignore pragma để nâng số đo. [Gate](../../app/backend/scripts/check-coverage.mjs) tự duyệt source và yêu cầu **từng file Service/Repository >85% ở cả lines, statements, functions và branches**; có cả engine/adapters/helpers OCR và thuật toán SM-2, không chỉ file mang tên .service.
+Bộ **97/97 test đạt**. c8 9.1.0 dùng V8 và source maps để quy coverage từ dist về src TypeScript, gồm tất cả file src kể cả file chưa được chạy. Không dùng ignore pragma để nâng số đo. [Gate](../../app/backend/scripts/check-coverage.mjs) tự duyệt source và yêu cầu **từng file Service/Repository >85% ở cả lines, statements, functions và branches**; có cả engine/adapters/helpers OCR và thuật toán SM-2, không chỉ file mang tên .service.
 
 | Tầng | Lines / statements | Functions | Branches |
 | --- | --- | --- | --- |
-| Service và helper được gate | 100% | 98,68% | 93,06% |
+| Service và helper được gate | 99,76% | 98,72% | 91,49% |
 | Repository | 100% | 100% | 94,06% |
 
-[JSON kết quả](benchmarks/backend-coverage.json) có danh sách 16 file, metrics và SHA-256 source. Tổng toàn src: 98,31% lines/statements, 97,31% functions, 93,53% branches. Đây là độ bao phủ thực thi, không bảo đảm mọi tình huống nghiệp vụ đều đúng. Raw lcov/JSON nằm trong app/backend/coverage (ignored), CI xuất artifact.
+[JSON kết quả](benchmarks/backend-coverage.json) có danh sách 16 file, metrics và SHA-256 source. Tổng toàn src: 98,07% lines/statements, 97,36% functions, 92,83% branches. Đây là độ bao phủ thực thi, không bảo đảm mọi tình huống nghiệp vụ đều đúng. Raw lcov/JSON nằm trong app/backend/coverage (ignored), CI xuất artifact.
 
 Các ca bổ sung kiểm tra: pool connect/role không an toàn/commit/rollback/socket lỗi; không log chi tiết driver; profile bị xóa hoặc Auth user không còn; sync gặp constraint không query tiếp transaction đã abort; native OCR timeout/kill/output giới hạn/cleanup; WASM OCR thật, worker lỗi và khởi tạo lại. Native subprocess doubles chỉ chứng minh giao thức/lifecycle/error handling; độ chính xác native dùng bằng chứng engine thật của CAM-13.
 

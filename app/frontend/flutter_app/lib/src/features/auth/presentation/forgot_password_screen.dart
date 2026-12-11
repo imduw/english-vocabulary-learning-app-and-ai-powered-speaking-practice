@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/validators.dart';
@@ -39,7 +40,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Đã gửi liên kết đặt lại mật khẩu tới ${_emailController.text.trim()}',
+          'Nếu email này có tài khoản, hướng dẫn đặt lại mật khẩu sẽ được gửi.',
         ),
       ),
     );
@@ -75,6 +76,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                       keyboardType: TextInputType.emailAddress,
                       errorText: _emailError,
                     ),
+                    if (auth.errorMessage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(auth.errorMessage!, style: AppTypography.note),
+                    ],
                     const SizedBox(height: 18),
                     LexiButton(
                       label: 'Gửi yêu cầu đặt lại mật khẩu',
@@ -96,4 +101,3 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     );
   }
 }
-

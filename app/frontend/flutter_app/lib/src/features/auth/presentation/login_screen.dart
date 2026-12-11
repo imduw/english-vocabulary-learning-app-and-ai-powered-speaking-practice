@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -32,14 +33,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     final emailErr = AppValidators.email(_emailController.text);
-    final passErr = AppValidators.password(_passwordController.text);
+    final passErr = AppValidators.loginPassword(_passwordController.text);
     setState(() {
       _emailError = emailErr;
       _passwordError = passErr;
     });
     if (emailErr != null || passErr != null) return;
 
-    final ok = await ref.read(authControllerProvider.notifier).login(
+    final ok = await ref
+        .read(authControllerProvider.notifier)
+        .login(
           email: _emailController.text,
           password: _passwordController.text,
         );
@@ -96,7 +99,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       alignment: Alignment.centerRight,
                       child: TextButton(
                         onPressed: () => context.push(AppRoutes.forgotPassword),
-                        child: Text('Quên mật khẩu?', style: AppTypography.link),
+                        child: Text(
+                          'Quên mật khẩu?',
+                          style: AppTypography.link,
+                        ),
                       ),
                     ),
                     if (auth.errorMessage != null) ...[
@@ -146,9 +152,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 label: 'Tiếp tục không cần tài khoản',
                 variant: LexiButtonVariant.soft,
                 fullWidth: true,
-                onPressed: () {
-                  ref.read(authControllerProvider.notifier).continueAsGuest();
-                  context.go(AppRoutes.home);
+                onPressed: () async {
+                  await ref
+                      .read(authControllerProvider.notifier)
+                      .continueAsGuest();
+                  if (context.mounted) context.go(AppRoutes.home);
                 },
               ),
             ],
@@ -158,4 +166,3 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 }
-

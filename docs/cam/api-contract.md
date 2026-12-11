@@ -1,4 +1,4 @@
-# CAM-04 — Hợp đồng API cốt lõi, bản nháp 0.9.0
+# CAM-04 — Hợp đồng API cốt lõi, bản nháp 0.10.0
 
 Nguồn máy đọc: [OpenAPI 3.0.3](../../app/backend/api/openapi.json). Bộ request: [Postman collection](../../app/backend/api/postman.collection.json). Đây là đề xuất chờ Đức và Nguyên review, chưa phải toàn bộ CAM-04.
 
@@ -6,7 +6,7 @@ Nguồn máy đọc: [OpenAPI 3.0.3](../../app/backend/api/openapi.json). Bộ r
 
 Trong app/backend: `npm.cmd run api:validate` để kiểm tra OpenAPI và ví dụ theo JSON schema. Khi Backend đang chạy, mở `http://localhost:3000/docs/`; file gốc được phục vụ ở `/openapi.json`. Swagger dùng asset local, không cần CDN hoặc gửi spec đến validator công cộng. Không lưu token qua các lần tải lại UI.
 
-Import Postman collection, đặt base_url cho môi trường của mình. access_token để trống mặc định. Chỉ đặt access token Supabase thật trên máy khi CAM-07 đã có; không export token vào Git. Cảm đã chọn Supabase Auth với ba route register/login/refresh tại NestJS làm lớp tích hợp; logout vẫn qua Supabase. Xem [CAM-07](cam-07-auth.md).
+Import Postman collection, đặt base_url cho môi trường của mình. access_token để trống mặc định. Chỉ đặt access token Supabase thật trên máy; không export token vào Git. NestJS proxy Supabase Auth cho register/login/refresh/recovery và logout theo session hiện tại. Xem [CAM-07](cam-07-auth.md).
 
 Đã có environment [local 3000](../../app/backend/api/postman.local.environment.json) và [Supabase development 3001](../../app/backend/api/postman.supabase-dev.environment.json), token để trống/type secret. Mọi raw body Postman được kiểm tra theo request schema; xem [CAM-12](cam-12-operations.md) để import/gửi từng request và thay ID/version fixture.
 
@@ -15,7 +15,8 @@ Import Postman collection, đặt base_url cho môi trường của mình. acces
 | Nhóm | Endpoint | Trạng thái |
 | --- | --- | --- |
 | Sức khỏe | GET /health, GET /health/live | Đã triển khai |
-| Auth công khai | POST /api/v1/auth/register, /login, /refresh | Đã triển khai proxy Supabase; [CAM-07](cam-07-auth.md) |
+| Auth công khai | POST /api/v1/auth/register, /login, /refresh, /forgot-password | Đã triển khai proxy Supabase; reset phản hồi chung để tránh dò email |
+| Auth có xác thực | POST /api/v1/auth/logout | Thu hồi refresh session hiện tại (scope local); access JWT còn hiệu lực đến expiry |
 | Hồ sơ | GET, PATCH /api/v1/user/profile | Đã triển khai và kiểm thử Supabase thật |
 | Bộ thẻ | GET, POST /api/v1/decks | Đã triển khai |
 | Bộ thẻ theo ID | GET, PATCH, DELETE /api/v1/decks/{id} | Đã triển khai |
@@ -27,9 +28,9 @@ Import Postman collection, đặt base_url cho môi trường của mình. acces
 | Tiến độ | POST /api/v1/progress/review, GET /api/v1/progress/summary, GET /api/v1/progress/history | Đã triển khai, Supabase thật đạt; Cảm xác nhận SM-2 0–5 |
 | Đồng bộ lượt ôn | GET /api/v1/progress/changes | Cursor riêng, commit order; hỗ trợ replay lịch offline |
 
-Cả 25 operation phía server đã triển khai; xem [CAM-05](cam-05-crud.md), [CAM-09/10](cam-09-10-sync.md), [CAM-06](cam-06-progress.md) và báo cáo Supabase. Ví dụ Swagger/Postman là fixture; thay UUID khi tạo dữ liệu thật. API nghiệp vụ không token trả 401; ba route Auth công khai không yêu cầu Bearer. Resource ngoài quyền/đã xóa trả 404; receipt đã commit có thể replay sau xóa.
+OpenAPI/Postman hiện mô tả 27 operation; kiểm thử contract đạt. Xem [CAM-05](cam-05-crud.md), [CAM-09/10](cam-09-10-sync.md), [CAM-06](cam-06-progress.md) và [CAM-07](cam-07-auth.md). Ví dụ Swagger/Postman là fixture; thay UUID khi tạo dữ liệu thật. API nghiệp vụ cần Bearer; bốn route Auth công khai không yêu cầu Bearer, logout yêu cầu access token.
 
-0.9.0-draft thêm ba route Auth public; mật khẩu/rotation do Supabase quản lý, no-store, whitelist/rate limit và session được xác minh JWKS. Parent/reuse exception vẫn áp dụng; không phải strict immediate old-token invalidation.
+0.10.0-draft bổ sung Auth recovery/logout. Mật khẩu/rotation do Supabase quản lý, no-store, whitelist/rate limit; session login/refresh được xác minh JWKS. Password recovery không nhận redirect do client gửi và luôn trả acknowledgement chung cho email hợp lệ. Logout scope local thu hồi refresh session; JWT đã cấp không bị vô hiệu ngay vì Backend xác minh JWT offline. Parent/reuse exception vẫn áp dụng; không phải strict immediate old-token invalidation.
 
 0.8.0-draft thêm OCR multipart với JPEG/PNG/WebP ≤10 MiB, xác minh JWT, lỗi 400/413/422/429/503 và Retry-After cho quota/capacity. Response có text/words/bbox/context/sentences/language và image geometry trên ảnh gốc đã auto-orient. OCR không tạo DB record/version/receipt; xem [hợp đồng OCR](cam-13-ocr.md).
 
@@ -72,3 +73,40 @@ Media upload và AI streaming chưa có trong OpenAPI đợt này; cần thống
 Checklist review: chốt soft-delete deck; xác nhận PUT partial semantics/version chuỗi và hợp đồng pagination/search/tag/sort; xác nhận tên trường với bên tích hợp và quy tắc lỗi. Auth guard/validation/Repository, OCR và API tests đã có; các module còn thiếu cần bổ sung tiếp.
 
 Đặc tả dựa trên [OpenAPI 3.0.3](https://spec.openapis.org/oas/v3.0.3.html); Swagger dùng [Swagger UI](https://swagger.io/docs/open-source-tools/swagger-ui/usage/installation/).
+
+## Phase 0 — baseline tích hợp đã kiểm chứng
+
+Đối chiếu source Backend, OpenAPI và cấu hình Flutter ngày 11/12/2026. Đây là baseline kỹ thuật, **không thay thế phê duyệt contract của nhóm**:
+
+| Chủ đề | Điều đã xác minh |
+| --- | --- |
+| API origin | NestJS mặc định cổng `3000`; cấu hình Supabase development hiện dùng `3001`. Flutter nhận origin qua `LEXI_API_BASE_URL`, mặc định `http://10.0.2.2:3000` (Android emulator). Web và thiết bị thật cần origin phù hợp với môi trường; base URL là origin, không kèm `/api/v1`. |
+| CORS | Tắt nếu `CORS_ORIGINS` rỗng; nếu bật, Backend chỉ cho phép các origin chính xác, không credentials. Web phải cấu hình origin của frontend tại Backend; production dùng HTTPS. |
+| Envelope/lỗi | API trả envelope `status/data/error/metadata`; lỗi dùng `error.code` và `error.message`, kèm `metadata.requestId`. Business API cần Bearer access token. `version`/`base_version` là chuỗi bigint thập phân. |
+| Auth | Runtime dùng `/api/v1/auth/{register,login,refresh}`; đăng ký chờ xác nhận có thể trả session null. Flutter Auth client hiện còn gọi path thiếu `/api`, gửi `name`, đọc token sai cấp envelope và gọi forgot-password chưa có route Backend. |
+| Contract validation | `npm.cmd run api:validate` đạt 4/4 test tại snapshot kiểm tra; OpenAPI hợp lệ, có 25 operation và ví dụ khớp schema. Bộ này kiểm tra tài liệu/schema/Postman, không chứng minh mọi response runtime khớp OpenAPI. |
+| OCR/AI | Backend OCR có `POST /api/v1/ocr/process`; chưa có API AI, Speaking, Roleplay hoặc reset mật khẩu trong Backend/OpenAPI. Đã chọn kết hợp ML Kit và Backend OCR theo lựa chọn của người dùng, không tự động upload ảnh. |
+
+### Quyết định và điểm cần chốt tiếp
+
+- **Môi trường kiểm thử:** đã chốt kiểm thử cả local Docker (`localhost:3000`) và Supabase development (`localhost:3001`).
+- **Quên mật khẩu:** đã chốt và triển khai public `POST /api/v1/auth/forgot-password`; email hợp lệ nhận acknowledgement chung để không tiết lộ tài khoản có tồn tại. Backend gọi Supabase Auth theo recovery redirect cấu hình ở project; client không thể truyền redirect URL. Không gửi credential provider xuống Flutter.
+- **Review offline:** đã chốt lưu review events bền vững ở client và đồng bộ lại khi online; cần thiết kế schema/migration SQLite mới, không sửa migration cũ.
+- **OCR:** đã chốt kết hợp ML Kit và Backend OCR theo lựa chọn rõ ràng của người dùng, không tự động upload ảnh. Cần xác định UX/consent và cách hiển thị engine/kết quả trong phase OCR.
+- Contract còn cần nhóm review/duyệt; các điểm đang chờ nêu trong tài liệu này không được coi là đã được phê duyệt chỉ vì OpenAPI validation thành công.
+
+### Phase 1 — Auth contract
+
+OpenAPI 0.10.0-draft và Postman đã thêm recovery cùng `POST /api/v1/auth/logout`; logout yêu cầu access JWT và thu hồi refresh session hiện tại qua Supabase scope=local. Flutter client đọc envelope, hỗ trợ đăng ký pending email confirmation, khôi phục session ở Splash, refresh token sắp/hết hạn và lưu expiry trong secure storage. Logout luôn xóa credential cục bộ; UI báo rõ nếu chưa xác nhận thu hồi phía server. Backend/Postman fixtures và Flutter tests đã được cập nhật; kiểm thử fixtures không thay cho provider thật. Xem [CAM-07](cam-07-auth.md).
+
+### Phase 2 — owner-scoped local data
+
+Flutter chọn SQLite owner từ Auth UUID; guest dùng phân vùng riêng giữ nguyên file `learning_v2.db`, còn mỗi Auth account có file `learning_v2_<user UUID>.db`. Repository reload khi đổi owner; sync dùng cùng owner database và access session. Không tự chuyển dữ liệu legacy sang tài khoản vì không thể xác định chủ sở hữu; dữ liệu cũ vẫn truy cập được ở chế độ Guest. Xem [CAM-08/09/10](cam-08-10-offline.md).
+
+### Phase 3 — Profile API và local-first CRUD
+
+Flutter Profile gọi `GET/PATCH /api/v1/user/profile` bằng access token của Auth owner, kiểm tra `user_id`, dùng `version`/`base_version` dạng chuỗi và chỉ cập nhật UI sau PATCH thành công. Guest không gọi Profile API và vẫn chỉnh sửa tên cục bộ. Lỗi mạng, 401 và stale-version 409 được hiển thị; có thể tải lại hồ sơ để lấy version mới. Avatar chưa có field trong API nên chỉ tồn tại trong state hiện tại. Vocabulary CRUD tiếp tục ghi SQLite/outbox theo owner; không gọi trực tiếp CRUD REST để tránh bỏ qua idempotency và sync queue. Chưa chạy kiểm thử Supabase thật. Xem `profile_api_client.dart`, `profile_controller.dart` và Flutter profile tests.
+
+### Phase 4 — Cloud Sync end-to-end
+
+Đã nối nút Sync vào worker, phản ánh các trạng thái retry/bị chặn/xác thực thay vì báo thành công sai, giữ nguyên prepared batch khi thử lại và không vượt `Retry-After`, fencing khi đổi account và hiển thị chính xác tổng outbox. **Kiểm chứng local end-to-end đạt** qua `node scripts/verify-local.mjs --offline-client`: tổng thể backend/PostgreSQL PASS, riêng Flutter/Dart HTTP↔SQLite↔PostgreSQL có 5/5 check đạt — restart/lost response/exact replay, merge hai thiết bị không xung đột field, audit/recovery khi xung đột cùng field, tách biệt server/local theo owner và remote delete không hồi sinh dữ liệu/xuất hiện orphan. Kết quả được lưu tại `docs/cam/benchmarks/offline-client-http.json`; các bước khác trong lệnh cũng xác nhận CRUD, progress, sync protocol, tải đồng thời và phục hồi kết nối DB. **Phase 4 hoàn tất cho local Docker/PostgreSQL**. Đây không phải kiểm chứng Supabase thật, môi trường production, hoặc email/provider behavior.

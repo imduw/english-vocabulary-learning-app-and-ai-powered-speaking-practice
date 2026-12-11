@@ -20,7 +20,16 @@ test('OpenAPI 3 contract is valid, planned routes are explicit and operation IDs
       count++;
       if (path.startsWith('/api/')) {
         assert.equal(operation['x-implementation-status'], 'implemented');
-        if(path.startsWith('/api/v1/auth/')){assert.deepEqual(operation.security,[]);for(const code of ['400','422','429','503'])assert.ok(operation.responses[code]);continue;}
+        if(path.startsWith('/api/v1/auth/')){
+          if(path.endsWith('/logout')){
+            assert.deepEqual(operation.security,[{SupabaseBearer:[]}]);
+            assert.ok(operation.responses['401']);
+          }else{
+            assert.deepEqual(operation.security,[]);
+            for(const code of ['400','422','429','503'])assert.ok(operation.responses[code]);
+          }
+          continue;
+        }
         assert.ok(operation.responses['401']);
         if(path!=='/api/v1/ocr/process')assert.ok(operation.responses['409']);
         else for(const code of ['400','413','429','503'])assert.ok(operation.responses[code]);
@@ -30,7 +39,7 @@ test('OpenAPI 3 contract is valid, planned routes are explicit and operation IDs
       }
     }
   }
-  assert.equal(count, 25);
+  assert.equal(count, 27);
   assert.equal(spec.components.securitySchemes.SupabaseBearer.scheme, 'bearer');
 });
 
@@ -79,6 +88,9 @@ test('input schemas reject owner injection, missing fields and malformed version
   const profile = ajv.compile(schemas.ProfileUpdate);
   assert.ok(profile({ base_version: '1', display_name: null }));
   assert.equal(profile({ base_version: '1', display_name: '' }), false);
+  const recovery=ajv.compile(schemas.AuthRecovery);
+  assert.ok(recovery({email:'learner@example.com'}));
+  assert.equal(recovery({email:'learner@example.com',redirect_to:'https://attacker.example'}),false);
 });
 
 test('Postman collection covers the contract without embedding a token', async () => {

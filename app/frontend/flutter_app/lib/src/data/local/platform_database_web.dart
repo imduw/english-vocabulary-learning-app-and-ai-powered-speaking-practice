@@ -15,7 +15,7 @@ Future<AppDatabase> openLearningDatabase(String owner) {
   }
   return AppDatabase.open(
     factory: databaseFactoryFfiWeb,
-    path: 'learning_v2.db',
+    path: localDatabaseName(owner),
     owner: owner,
     singleInstance: true,
     closeConnection: false,

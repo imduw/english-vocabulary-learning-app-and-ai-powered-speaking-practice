@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-19T21:40:01.478Z",
+  "generated_at": "2026-12-11T14:27:42.118Z",
   "environment": "local Compose PostgreSQL, loopback Nest HTTP, ES256 JWT fixture, two owners, one API process",
   "concurrency_limit": 32,
   "max_in_flight": 32,
@@ -8,22 +8,22 @@
     {
       "name": "64_same_version_writes",
       "requests": 64,
-      "elapsed_ms": 647.46
+      "elapsed_ms": 1088.6
     },
     {
       "name": "63_writes_with_128_reads",
       "requests": 191,
-      "elapsed_ms": 2140.99
+      "elapsed_ms": 3269.06
     },
     {
       "name": "64_reviews_each_replayed_once",
       "requests": 128,
-      "elapsed_ms": 6250.92
+      "elapsed_ms": 8099.12
     },
     {
       "name": "64_sync_receipt_replays",
       "requests": 64,
-      "elapsed_ms": 614.62
+      "elapsed_ms": 1048.58
     }
   ],
   "deadlocks_delta": 0,

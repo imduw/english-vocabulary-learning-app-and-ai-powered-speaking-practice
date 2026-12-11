@@ -164,22 +164,22 @@ Không tìm thấy Gemini provider/AI module, vocabulary explanation/example end
 - `app/frontend/flutter_app/lib/src/data/repositories/learning_repository.dart`: CRUD deck/card cục bộ, validation, tags, outbox, tombstone behavior và khôi phục conflict thành bản sao.
 - `app/frontend/flutter_app/lib/src/data/sync/sync_api_client.dart`: HTTP client sync dùng origin và `AccessSession` callback; xác thực token mỗi request và yêu cầu session owner khớp owner DB.
 - `app/frontend/flutter_app/lib/src/data/sync/sync_queue.dart`, `app/frontend/flutter_app/lib/src/data/sync/sync_worker.dart`, `app/frontend/flutter_app/lib/src/data/sync/conflict_resolver.dart`, `app/frontend/flutter_app/lib/src/data/sync/retry_policy.dart`: batching, lease fencing, ACK/pull/cursor, retry và conflict handling.
-- `app/frontend/flutter_app/lib/src/data/offline_learning_session.dart`: sync session được gọi từ `SyncController`, nhưng user owner wiring chưa đúng.
-- `lib/src/features/auth/application/auth_controller.dart`: state mặc định chứa UUID `00000000-0000-4000-8000-000000000001` và tên `Alex Morgan`; không được dùng làm authenticated identity.
-- `lib/src/features/vocabulary/application/vocabulary_controller.dart`: `kDefaultLocalOwnerId` cùng UUID được dùng để mở SQLite cho mọi user/guest. Đây là fallback owner, cần thay bằng owner scope an toàn trước khi tích hợp multi-account.
-- Profile `Alex Morgan`, joined/last-sync labels, Home streak `5`, OCR sample text/known-word dictionary, Speaking transcript và Roleplay messages đều là demo/hardcoded data. Một số flow tests kiểm tra các demo này.
-- Flutter tests tại snapshot gồm `test/auth_sync_test.dart`, `test/ocr_flow_test.dart`, `test/review_flow_test.dart`, `test/speaking_profile_flow_test.dart`, `test/vocabulary_flow_test.dart`, `test/widget_test.dart` và các tests data layer. Auth HTTP tests dùng `MockClient` với payload không theo envelope thực của backend; không phải full-stack integration test.
+- `app/frontend/flutter_app/lib/src/data/offline_learning_session.dart`: sync session lấy owner database và access session từ Auth; backend end-to-end chưa được kiểm chứng.
+- `lib/src/features/auth/application/auth_controller.dart`: Auth identity được tạo từ session đã xác thực; không dùng owner Guest làm authenticated identity.
+- `lib/src/features/vocabulary/application/vocabulary_controller.dart`: Guest dùng `kDefaultLocalOwnerId`; mỗi account mở SQLite theo UUID owner riêng.
+- Profile đã lấy display name từ Backend cho Auth user; Guest có tên mặc định cục bộ. Joined/last-sync labels, Home streak `5`, OCR sample text/known-word dictionary, Speaking transcript và Roleplay messages vẫn là demo/hardcoded data.
+- Flutter tests có API/client/controller mocks theo envelope Backend, nhưng không phải full-stack integration tests và không xác nhận Supabase provider behavior thật.
 
 ## E. Kiểm toán tích hợp
 
 | Feature | Frontend | Backend | Integration Status | Issues |
 |---|---|---|---|---|
-| Authentication | UI/controller, secure storage và HTTP client đã có; Auth contract không khớp | Supabase Auth register/login/refresh proxy và JWT guard đã triển khai | Partially Implemented | Client gọi sai prefix, request/response sai; fallback user UUID/name; startup không restore session; password reset API không có. |
-| Profile | UI có; state chỉ local/in-memory, không có API client | GET/PATCH xác định owner từ token, version check, tự tạo profile | Partially Implemented | Profile không fetch/save Backend; tên mặc định Alex Morgan. |
-| Vocabulary | CRUD UI dùng local SQLite/outbox | CRUD có auth, batch, tag/search/pagination, soft deletion | Partially Implemented | Không dùng CRUD API trực tiếp; DB owner UUID hardcoded, Sync session owner mismatch; server ACK không hiển thị đúng end-to-end. |
+| Authentication | UI/controller, secure storage, session restore/refresh/logout và HTTP client đã nối | Supabase Auth register/login/refresh/recovery/logout proxy và JWT guard đã triển khai | Integrated (mock-tested) | Chưa xác minh email delivery/provider behavior với Supabase thật. |
+| Profile | Flutter GET/PATCH client, auth-owner lifecycle, versioned save và lỗi/conflict UI đã nối | GET/PATCH xác định owner từ token, version check, tự tạo profile | Integrated (mock-tested) | Chưa xác minh với Supabase thật; avatar chỉ lưu trong state hiện tại, backend chưa có avatar field. |
+| Vocabulary | CRUD UI dùng local SQLite/outbox theo owner | CRUD có auth, batch, tag/search/pagination, soft deletion | Local-first + Sync validated | Cloud propagation đi qua outbox/ACK; local HTTP/PostgreSQL integration đã đạt. Không gọi REST CRUD trực tiếp để tránh bypass outbox/idempotency. |
 | Progress / SM-2 | Review UI đổi tag local; không lưu review event | Immutable review API, SM-2, summary/history/review feed | Partially Implemented | Không gọi API/không chạy SM-2; accuracy/session result tính demo. |
-| Offline Database | SQLite v1→v2, repository và owner-scoped tables/outbox đã có | Không áp dụng | Partially Implemented | App dùng chung constant owner ID; account isolation/lifecycle chưa hoàn thiện. Giữ migration và dữ liệu hiện có. |
-| Offline Sync | Queue/worker/API wiring và settings action có; owner validation chặn user thật hiện tại | Batch receipts, delta feed, tombstone, server version đã triển khai | Partially Implemented | Owner mismatch; test chưa chứng minh backend thật; giữ nguyên idempotency/version/cursor/tombstones. |
+| Offline Database | SQLite v1→v2, repository và owner-scoped tables/outbox đã có | Không áp dụng | Integrated | Guest giữ dữ liệu legacy; account có DB riêng. Không tự chuyển dữ liệu Guest sang account. |
+| Offline Sync | Outbox/worker nối Settings; trạng thái success/retry/block/auth rõ, prepared replay và badge đếm toàn queue; owner-fenced | Batch receipts, delta feed, tombstone, server version đã triển khai | Integrated (local end-to-end) | `verify-local.mjs --offline-client` PASS; 5/5 Flutter/Dart HTTP↔SQLite↔PostgreSQL sync checks đạt. Chưa xác minh với Supabase thật/production. Giữ nguyên idempotency/version/cursor/tombstones. |
 | OCR | Camera/image picker và Google ML Kit chạy trên thiết bị mobile; desktop/test có sample fallback | Authenticated Tesseract OCR endpoint đã triển khai | Partially Implemented | Chưa có Backend OCR client; candidates/dictionary hardcoded; xác định rõ offline vs server strategy và response mapping. |
 | AI vocabulary explanation | OCR result có hardcoded dictionary/placeholder definition; không có AI client | Chưa có API/module | Mocked | Candidate/meaning không do AI tạo; `ai_example` chỉ là field lưu text. |
 | AI Speaking | Speaking UI, fake transcript và word-match score tính cục bộ; không ghi âm | Chưa có API/module | Mocked | Chưa có audio/STT/evaluation/TTS hoặc API. |
@@ -189,15 +189,12 @@ Không tìm thấy Gemini provider/AI module, vocabulary explanation/example end
 
 ### Rủi ro contract và tích hợp
 
-- OpenAPI là `0.9.0-draft`, chưa phải integration contract đầy đủ được phê duyệt. Relative server URL cần origin được cấu hình.
+- OpenAPI là `0.10.0-draft`, chưa phải integration contract đầy đủ được phê duyệt. Relative server URL cần origin được cấu hình.
 - Một số OpenAPI schema progress/sync dùng `object` chung; cần đối chiếu JSON thực tế trong controller/service trước khi sinh typed client.
 - `PUT /api/v1/vocabulary/{id}` có semantics cập nhật một phần trong implementation/docs. Coi nó là full replacement có thể làm mất hoặc xóa nhầm field.
 - Bigint `version`/`base_version` và sequence là decimal string. Không chuyển sang số floating-point Dart/JS.
-- Flutter `AuthApiClient` gọi `/v1/auth/...` trong khi Backend khai báo `/api/v1/auth/...`; đăng ký gửi field `name` không nằm trong schema Backend (`email`, `password`, `captcha_token?` được chấp nhận).
-- Backend trả envelope `{status,data,error,metadata}` với token tại `data.session.access_token`/`refresh_token`; Flutter parser tìm token ở root. Auth client test dùng payload giả ở root nên không bắt được mismatch runtime. Backend lỗi cũng đặt message trong `error.message`, còn Auth client đọc `message` ở root.
-- Backend register có thể trả `requires_email_confirmation:true` với session null; Flutter parser hiện bắt buộc access token và không hỗ trợ trạng thái pending confirmation. Flutter password validator tối thiểu 6 ký tự, Backend register tối thiểu 8.
-- `POST /v1/auth/forgot-password` được gọi từ Flutter nhưng endpoint này không có trong Backend/OpenAPI.
-- `SyncApiClient` xử lý sync; chưa có Flutter API client cho profile, vocabulary CRUD trực tiếp, progress hoặc backend OCR.
+- Auth client hiện dùng `/api/v1/auth/...`, envelope Backend, xử lý pending confirmation và recovery; tests dùng `MockClient` chứ chưa xác minh provider thật.
+- `SyncApiClient` xử lý sync; chưa có Flutter client cho progress hoặc backend OCR. Vocabulary cloud CRUD vẫn phải đi qua outbox/sync, không thêm direct CRUD REST.
 - Hành vi list/query local không giống hoàn toàn server: local repository có limit/search ordering riêng; không giả định server pagination/filter contract đã có ở local.
 - CRUD offset pagination không phải sync cursor. Vocabulary/deck changes và review-event changes dùng feed/cursor riêng.
 - Tài liệu mô tả giới hạn/status code; hãy kiểm tra lại với runtime và OpenAPI. Global error handler có thể trả HTTP error code tổng quát; không suy ra mọi mã lỗi trong tài liệu đều được phát ra ở mọi luồng.
@@ -205,10 +202,9 @@ Không tìm thấy Gemini provider/AI module, vocabulary explanation/example end
 ### Rủi ro dữ liệu và mock
 
 - UI/controller hiện có các demo/static defaults, không đồng nghĩa với dữ liệu thật hoặc tích hợp backend.
-- `kDefaultLocalOwnerId` và AuthState fallback UUID là giá trị cố định dùng trong runtime; SQLite local data có thể bị dùng chung qua các account nếu không đổi owner lifecycle.
+- `kDefaultLocalOwnerId` chỉ dành cho Guest; Auth accounts có SQLite owner-scoped database. Phân vùng local không đồng nghĩa với mã hóa dữ liệu lưu trữ.
 - ID/tên trong OpenAPI/Postman/seed/test là ví dụ hoặc fixture, không phải identity/dữ liệu production.
-- `AuthApiClient._parseSession` fallback về UUID `00000000-0000-4000-8000-000000000001` và tên `Alex Morgan`; không được coi fallback này là user đã xác thực.
-- `SyncController` dùng owner từ DB nhưng access token thuộc user đăng nhập. `SyncApiClient` kiểm tra owner equality và từ chối request với `auth_required`; hiện trạng này làm sync không hoạt động cho user thật và cần thiết kế account-scoped DB an toàn, không chỉ bỏ kiểm tra.
+- Auth identity không được fallback sang UUID Guest; `SyncApiClient` tiếp tục kiểm tra owner equality. Sync/backend thật vẫn cần kiểm thử end-to-end.
 - Mutation local có thể còn pending hoặc conflict. Không hiển thị như dữ liệu server đã xác nhận nếu chưa thể hiện trạng thái sync.
 - Không viết lại/xóa SQLite migration hoặc outbox/conflict design khi đang nối UI. Mọi thay đổi schema cần migration bổ sung, kiểm thử nâng cấp và kế hoạch bảo toàn dữ liệu.
 

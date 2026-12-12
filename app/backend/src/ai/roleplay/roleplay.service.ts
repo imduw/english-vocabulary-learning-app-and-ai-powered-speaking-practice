@@ -112,7 +112,7 @@ export class RoleplayService {
     let report: Report | null = null;
     if (learner.length) {
       const result = await this.ai.structured<AiReport>(user, {
-        feature: 'roleplay', systemInstruction: reportPrompt(session.persona), schema: reportSchema, maxOutputTokens: 4096,
+        feature: 'roleplay', thinking: 'low', systemInstruction: reportPrompt(session.persona), schema: reportSchema, maxOutputTokens: 4096,
         data: {
           level: session.level,
           // Partner lines are shortened: only the learner's own words are assessed.
@@ -138,7 +138,7 @@ export class RoleplayService {
   private async turn(user: string, persona: Session['persona'], level: Session['level'], history: Message[], learnerMessage: string | null, targets: TargetWord[]) {
     const current: Message[] = learnerMessage ? [...history, { role: 'user', message: learnerMessage, client_message_id: null, at: '' }] : history;
     const result = await this.ai.structured<Turn>(user, {
-      feature: 'roleplay', systemInstruction: turnPrompt(persona), schema: turnSchema, maxOutputTokens: 2048,
+      feature: 'roleplay', thinking: 'low', systemInstruction: turnPrompt(persona), schema: turnSchema, maxOutputTokens: 2048,
       data: {
         level, history: contextWindow(history), learner_message: learnerMessage,
         practice_words: usage(targets, current).filter(t => !t.used_count).map(t => t.word),

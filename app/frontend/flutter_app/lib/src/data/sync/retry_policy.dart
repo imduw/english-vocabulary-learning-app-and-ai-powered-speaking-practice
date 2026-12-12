@@ -15,7 +15,7 @@ class RetryPolicy {
       maximum.inMilliseconds,
       base.inMilliseconds * pow(2, min(20, max(0, attempt - 1))),
     ).toInt();
-    final jitter = (random.nextDouble() * cap).floor();
+    final jitter = cap > 0 ? max(1, (random.nextDouble() * cap).floor()) : 0;
     return Duration(milliseconds: max(jitter, retryAfter?.inMilliseconds ?? 0));
   }
 

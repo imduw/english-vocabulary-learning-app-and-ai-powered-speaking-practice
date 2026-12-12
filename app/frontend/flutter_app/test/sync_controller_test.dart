@@ -225,6 +225,7 @@ void main() {
       final db = await AppDatabase.open(
         factory: databaseFactoryFfi,
         path: inMemoryDatabasePath,
+        clock: () => DateTime.utc(2026, 12, 12),
         owner: _owner,
       );
       await LearningRepository(db).create('deck', {'name': 'Offline deck'});

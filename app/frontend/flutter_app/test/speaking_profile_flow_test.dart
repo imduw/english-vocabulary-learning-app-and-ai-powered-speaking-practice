@@ -7,7 +7,10 @@ import 'package:flutter_app/src/app/app.dart';
 import 'package:flutter_app/src/core/network/token_storage.dart';
 import 'package:flutter_app/src/data/local/app_database.dart';
 import 'package:flutter_app/src/features/auth/application/auth_controller.dart';
+import 'package:flutter_app/src/features/speech/application/speech_providers.dart';
 import 'package:flutter_app/src/features/vocabulary/application/vocabulary_controller.dart';
+
+import 'speech/speech_fakes.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -26,12 +29,17 @@ void main() {
       addTearDown(() async {
         await tester.runAsync(() => db.close());
       });
+      final capture = FakeCapture();
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             learningDatabaseProvider.overrideWith((ref) async => db),
             tokenStorageProvider.overrideWithValue(InMemoryTokenStorage()),
+            microphonePermissionProvider.overrideWithValue(FakePermission()),
+            audioCaptureProvider.overrideWithValue(capture),
+            transcriberConnectorProvider
+                .overrideWithValue(connectTo(FakeTranscriber())),
           ],
           child: const LexiApp(),
         ),
@@ -66,6 +74,7 @@ void main() {
       await tester.tap(find.text('Bắt đầu nói'));
       await tester.pumpAndSettle();
       expect(find.text('Dừng ghi âm'), findsOneWidget);
+      capture.speak(500);
 
       await tester.tap(find.text('Dừng ghi âm'));
       await tester.pumpAndSettle();

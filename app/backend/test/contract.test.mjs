@@ -36,7 +36,8 @@ test('OpenAPI 3 contract is valid, planned routes are explicit and operation IDs
           for(const code of ['422','429','503'])assert.ok(operation.responses[code]);
           continue;
         }
-        if(path!=='/api/v1/ocr/process')assert.ok(operation.responses['409']);
+        if(path==='/api/v1/speech/token')for(const code of ['400','422','429','503'])assert.ok(operation.responses[code]);
+        else if(path!=='/api/v1/ocr/process')assert.ok(operation.responses['409']);
         else for(const code of ['400','413','429','503'])assert.ok(operation.responses[code]);
       } else {
         assert.equal(operation['x-implementation-status'], 'implemented');
@@ -44,7 +45,7 @@ test('OpenAPI 3 contract is valid, planned routes are explicit and operation IDs
       }
     }
   }
-  assert.equal(count, 36);
+  assert.equal(count, 37);
   assert.equal(spec.components.securitySchemes.SupabaseBearer.scheme, 'bearer');
 });
 

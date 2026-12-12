@@ -88,6 +88,14 @@ class SpeakingFeedbackScreen extends ConsumerWidget {
                       'Xanh: nhận diện đúng · Đỏ: cần kiểm tra lại từ này',
                       style: AppTypography.note,
                     ),
+                    if (speaking.uncertainWords.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Máy nghe chưa chắc: ${speaking.uncertainWords.join(', ')}. '
+                        'Có thể do tiếng ồn hoặc cách nói, không có nghĩa là bạn phát âm sai.',
+                        style: AppTypography.note,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -101,7 +109,7 @@ class SpeakingFeedbackScreen extends ConsumerWidget {
                       child: Text(
                         missed.isNotEmpty
                             ? 'Nghe lại câu mẫu, chú ý từ “$missed”, sau đó thử thêm một lần.'
-                            : 'Phát âm rõ ràng và khớp toàn bộ câu mẫu!',
+                            : 'Nội dung nhận diện khớp toàn bộ câu mẫu!',
                         style: AppTypography.meaning,
                       ),
                     ),

@@ -623,7 +623,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"word\":\"abandon\",\"level\":\"B1\"}"
+          "raw": "{\"word\": \"abandon\", \"level\": \"B1\"}"
         },
         "description": "Provisional AI contract. Calls Gemini and spends quota."
       },
@@ -642,7 +642,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"word\":\"abandon\",\"level\":\"B1\"}"
+          "raw": "{\n  \"word\": \"abandon\",\n  \"level\": \"B1\",\n  \"tone\": \"professional\"\n}"
         },
         "description": "Provisional AI contract. Calls Gemini and spends quota."
       },

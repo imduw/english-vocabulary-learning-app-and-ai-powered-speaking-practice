@@ -39,6 +39,13 @@ export const examplesPrompt = `${RULES}
 Task: write 3 to 5 example sentences using "word".
 - Use the sense in "meaning" and the theme in "topic" when they are not null.
 - Match the CEFR "level"; if level is null, use common English and do not guess the learner's level.
+- Apply the requested "tone":
+  - formal: use polite, grammatically complete language suitable for formal writing or official situations.
+  - informal: use relaxed, friendly everyday language suitable for conversations with friends.
+  - professional: use clear, respectful language suitable for workplace and business communication.
+  - colloquial: use natural spoken English, including common expressions and contractions where appropriate.
+  - neutral: use natural, widely understood English without a strongly marked style.
+- Keep the selected tone consistent across all examples.
 - Vary contexts, tenses and structures. Give a Vietnamese translation for each sentence.
 - segments joined in order must form the complete, correct sentence, including all spaces.
 - highlight is true only for the segments containing the target word or its inflected form.`;

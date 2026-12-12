@@ -42,9 +42,24 @@ export function explanationInput(value: unknown) {
   return { word: text(input.word, 100).replace(/\s+/g, ' '), level: level(input.level), language };
 }
 
+export const EXAMPLE_TONES = ['formal', 'informal', 'professional', 'colloquial'] as const;
+export type ExampleTone = typeof EXAMPLE_TONES[number] | 'neutral';
+
 export function examplesInput(value: unknown) {
-  const input = body(value, ['word', 'level', 'meaning', 'topic']);
-  return { word: text(input.word, 100), level: level(input.level), meaning: optionalText(input.meaning, 500), topic: optionalText(input.topic, 200) };
+  const input = body(value, ['word', 'level', 'meaning', 'topic', 'tone']);
+  const tone = input.tone ?? 'neutral';
+
+  if (tone !== 'neutral' && !EXAMPLE_TONES.includes(tone as typeof EXAMPLE_TONES[number])) {
+    throw invalid('Tone must be formal, informal, professional or colloquial');
+  }
+
+  return {
+    word: text(input.word, 100),
+    level: level(input.level),
+    meaning: optionalText(input.meaning, 500),
+    topic: optionalText(input.topic, 200),
+    tone: tone as ExampleTone,
+  };
 }
 
 export interface Turn { role: 'user' | 'assistant'; message: string }

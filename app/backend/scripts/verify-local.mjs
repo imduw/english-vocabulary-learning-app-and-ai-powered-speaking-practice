@@ -12,6 +12,7 @@ import { loadMigrations, runMigrations } from './migration-runner.mjs';
 import { checkLearningApi } from './check-learning-api.mjs';
 import { checkSyncApi } from './check-sync-api.mjs';
 import { checkProgressApi } from './check-progress-api.mjs';
+import { checkProgressFlutterClient } from './check-progress-flutter.mjs';
 import { checkDatabaseRecovery } from './check-database-recovery.mjs';
 import { checkConcurrentLoad } from './check-concurrent-load.mjs';
 import { checkOfflineClient } from './check-offline-client.mjs';
@@ -97,15 +98,22 @@ try {
   assert.equal((await patch(tokenC, { base_version: beforeC.version, display_name: 'stale' })).status, 409);
   assert.equal((await getProfile(tokenC)).display_name, 'CAM Auth fixture');
   assert.deepEqual(await getProfile(tokenB), beforeB, 'pool must not leak user identity after rollback or switching users');
-  await checkLearningApi({origin:url,tokenA,tokenB,report:(step,status)=>console.log(JSON.stringify({step,status}))});
-  await checkProgressApi({origin:url,tokenA,tokenB,report:(step,status)=>console.log(JSON.stringify({step,status}))});
-  await checkSyncApi({origin:url,accountId:a,tokenA,tokenB,admin,report:(step,status)=>console.log(JSON.stringify({step,status}))});
-  if(process.argv.includes('--offline-client'))await checkOfflineClient({origin:url,ownerA:a,ownerB:b,tokenA,tokenB});
-  await checkConcurrentLoad({origin:url,accountA:a,accountB:b,tokenA,tokenB,admin,report:(step,status)=>console.log(JSON.stringify({step,status}))});
-  await checkDatabaseRecovery({report:(step,status)=>console.log(JSON.stringify({step,status}))});
+  const progressOnly=process.argv.includes('--progress-flutter-client-only');
+  if(!progressOnly){
+    await checkLearningApi({origin:url,tokenA,tokenB,report:(step,status)=>console.log(JSON.stringify({step,status}))});
+    await checkProgressApi({origin:url,tokenA,tokenB,report:(step,status)=>console.log(JSON.stringify({step,status}))});
+    await checkSyncApi({origin:url,accountId:a,tokenA,tokenB,admin,report:(step,status)=>console.log(JSON.stringify({step,status}))});
+    if(process.argv.includes('--offline-client'))await checkOfflineClient({origin:url,ownerA:a,ownerB:b,tokenA,tokenB});
+    await checkConcurrentLoad({origin:url,accountA:a,accountB:b,tokenA,tokenB,admin,report:(step,status)=>console.log(JSON.stringify({step,status}))});
+    await checkDatabaseRecovery({report:(step,status)=>console.log(JSON.stringify({step,status}))});
+  }
+  if(process.argv.includes('--progress-flutter-client')||progressOnly)await checkProgressFlutterClient({origin:url,sign,admin,report:(step,status)=>console.log(JSON.stringify({step,status}))});
   console.log('PASS: PostgreSQL TCP, migrations, seed, owner FK, readiness/Swagger and signed-JWT profile API (401/200/422/409), isolation and idempotent provisioning. Test keys discarded; temporary backend stopped; database left running.');
 } catch (error) {
-  console.error('Local integration check failed:', error instanceof assert.AssertionError ? error.message : 'Check Docker database and build output; no connection details logged.');
+  const detail = error instanceof Error
+    ? error.message.replace(/Bearer\s+\S+/gi,'Bearer [redacted]').replace(/postgres(?:ql)?:\/\/[^\s]+/gi,'[database URL redacted]')
+    : 'Unknown error';
+  console.error('Local integration check failed:', detail);
   process.exitCode = 1;
 } finally {
   if (child) { child.kill(); await exited; }

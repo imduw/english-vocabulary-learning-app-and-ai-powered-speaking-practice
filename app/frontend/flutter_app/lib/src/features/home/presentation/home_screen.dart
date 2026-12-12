@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../review/application/progress_controller.dart';
 import '../../vocabulary/application/vocabulary_controller.dart';
 
 /// 04 · Home Screen
@@ -18,6 +19,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
     final vocab = ref.watch(vocabularyControllerProvider);
+    final progress = ref.watch(progressControllerProvider);
     final firstName = auth.userName.trim().isEmpty
         ? 'bạn'
         : auth.userName.trim().split(' ').first;
@@ -62,7 +64,15 @@ class HomeScreen extends ConsumerWidget {
                 items: [
                   StatItem(value: '${vocab.totalCount}', label: 'Từ đã lưu'),
                   StatItem(value: '${vocab.dueCount}', label: 'Từ cần ôn'),
-                  const StatItem(value: '5 🔥', label: 'Ngày liên tiếp'),
+                  StatItem(
+                    value:
+                        progress.isLoading &&
+                            progress.summary == null &&
+                            progress.localStreak == 0
+                        ? '—'
+                        : '${progress.currentStreak} 🔥',
+                    label: 'Ngày học liên tiếp',
+                  ),
                 ],
               ),
               LexiSectionTitle(

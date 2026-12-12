@@ -61,7 +61,7 @@ History sắp reviewed_at DESC, id ASC; offset có thể dịch chuyển khi có
 
 Migration `005_review_progress.sql` thêm review_events và review_states, FK cùng owner, FORCE RLS và chỉ mục. Runtime không có quyền UPDATE/DELETE event. Event, receipt và state commit cùng transaction; lỗi ghi state rollback cả event và receipt.
 
-Hàng đợi trong tiến trình tối đa 64 request chưa xong cho mỗi tài khoản, xếp trước khi mượn kết nối DB để hạn chế pool bị chiếm bởi các request chờ cùng khóa. Quá giới hạn trả 503; client giữ nguyên event để retry. Khóa transaction PostgreSQL theo owner vẫn bảo vệ khi chạy nhiều backend và khi CRUD/sync cùng sửa dữ liệu. Statement timeout khi chờ khóa trả 503; không đánh dấu lượt đã thành công nếu transaction rollback.
+Hàng đợi trong tiến trình tối đa 64 request chưa xong cho mỗi tài khoản, xếp trước khi mượn kết nối DB để hạn chế pool bị chiếm bởi các request chờ cùng khóa. Quá giới hạn trả 503 với `Retry-After: 1`, phù hợp response header 503 trong OpenAPI; client giữ nguyên event và không retry sớm hơn chỉ dẫn này. Khóa transaction PostgreSQL theo owner vẫn bảo vệ khi chạy nhiều backend và khi CRUD/sync cùng sửa dữ liệu. Statement timeout khi chờ khóa trả 503; không đánh dấu lượt đã thành công nếu transaction rollback.
 
 Replay và summary hiện đọc lịch sử tương ứng; chưa tối ưu bằng checkpoint/cache. Đã bổ sung phép thử nhiều tài khoản và nhiều tiến trình dưới đây; số đo không chứng minh khả năng mở rộng vô hạn hoặc SLA production. Checkpoint/cache chỉ cần bổ sung khi dữ liệu/tải mục tiêu cho thấy cần, không tự coi là yêu cầu mới để đóng issue.
 
@@ -95,4 +95,18 @@ Script `scripts/check-progress-api.mjs` tự tạo deck/card, kiểm tra API r�
 | Phân bổ mastery chính xác | Assertions đầy đủ new/learning/relearning/mastered, due/history và owner trong load test | Nhóm chấp nhận mastered = repetitions ≥3 là quy ước sản phẩm |
 | Tải đồng thời không sai số liệu | 4 backend, 8 owner, 48 đồng thời; receipts/replay/late events/burst và integrity | Chạy CI thực tế, PR/reviewer; chưa chứng nhận production |
 
-Fixture thuật toán ở contracts/sm2-v1-fixtures.json được kiểm thử từ backend và bàn giao theo hợp đồng API. Phần kỹ thuật theo 4 AC đã có bằng chứng trong môi trường trên; còn nhóm review quy ước mastery/timezone và PR/reviewer. UI/lịch ôn local của ứng dụng chưa được tích hợp trong đợt này; server không nhận review_states từ client để ghi đè lịch tính từ events.
+Fixture thuật toán ở contracts/sm2-v1-fixtures.json được kiểm thử từ backend và bàn giao theo hợp đồng API. Phase 5 bổ sung Flutter Progress API client, queue review SQLite v3, retry/cursor riêng và summary/history UI; chi tiết ở [api-contract.md](api-contract.md).
+
+### Flutter Progress Backend Integration Acceptance
+
+Lệnh chạy đạt: `npm.cmd run build` rồi `node scripts/verify-local.mjs --progress-flutter-client-only` từ `app/backend`. Harness `scripts/check-progress-flutter.mjs` gọi Flutter/Dart `tool/progress_backend_acceptance.dart`, dùng `ProgressApiClient`, `ProgressSyncWorker`, `SyncApiClient` thật với SQLite FFI và HTTP thật tới NestJS/PostgreSQL local Docker. JWT/JWKS fixture ES256 được tạo tạm; không dùng `MockClient`, không đọc `.env` hay Supabase Production.
+
+| Tình huống | Bằng chứng HTTP và dữ liệu | Kết quả |
+| --- | --- | --- |
+| Review thành công, Summary/History/Changes, ACK/cursor; learning sync trước review | Các route trả 200; sync batch được ghi nhận trước review. PostgreSQL có owner/event/receipt/state đúng; SQLite outbox rỗng, event synced, sequence/cursor/history được cập nhật. | **PASS** |
+| Mất response sau commit, retry cùng Event UUID | Proxy cắt response sau khi PostgreSQL xác nhận commit. Retry cùng UUID/payload trả 200; receipt replay giống response gốc; DB vẫn đúng một event. | **PASS** |
+| Hai user không đọc/ghi Progress của nhau | User B nhận history rỗng (200), foreign-card review trả 404, foreign cursor trả 422; DB không có event/state chéo owner. | **PASS** |
+| Retry sau Backend 503 và `Retry-After` | 96 request áp lực tạo 64 × 200 và 32 × 503; worker nhận 503 + `Retry-After: 1`, chờ khoảng 994 ms trong lượt chạy này rồi retry thành công 200. DB có đúng một receipt/state cho UUID. | **PASS** |
+| App restart với review pending | DB không có event trước resume; process Dart mới đọc SQLite pending, gửi event, ACK và lưu cursor. DB sau resume có một receipt, SQLite synced. | **PASS** |
+
+Acceptance cho luồng Flutter/Dart → NestJS → PostgreSQL local **PASS**. Những sửa đổi có căn cứ trong đợt tích hợp: gửi Bearer access token từ `ProgressApiClient` (trước đó tái hiện 401) và bổ sung `Retry-After: 1` cho HTTP 503 của các Progress endpoint. Không đổi schema, API payload, hoặc retry/backoff policy. Deck/card fixture chỉ soft-delete qua API; review receipts và fixture auth/profile được giữ lại. Supabase/production và UI runtime trên thiết bị thật **NOT VERIFIED**; Backend tiếp tục là nguồn authoritative cho SM-2.

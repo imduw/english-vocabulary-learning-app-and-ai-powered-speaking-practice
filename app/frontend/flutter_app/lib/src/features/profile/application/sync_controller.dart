@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -41,9 +43,13 @@ class SyncState {
 }
 
 class SyncController extends Notifier<SyncState> {
+  static const _automaticRetryDelay = Duration(seconds: 30);
+
   int _generation = 0;
   String? _activeOwner;
   Future<bool>? _activeRun;
+  bool _syncAgain = false;
+  Timer? _retryTimer;
 
   @override
   SyncState build() {
@@ -55,6 +61,9 @@ class SyncController extends Notifier<SyncState> {
       if (previousOwner == nextOwner) return;
       _generation++;
       state = const SyncState();
+      if (next.isAuthenticated && _isOnline) {
+        syncNow();
+      }
     });
     ref.listen<AsyncValue<bool>>(isOnlineProvider, (prev, next) {
       final wasOnline = prev?.value ?? false;
@@ -65,8 +74,19 @@ class SyncController extends Notifier<SyncState> {
         syncNow();
       }
     });
+    ref.listen<VocabularyState>(vocabularyControllerProvider, (previous, next) {
+      if (next.pendingSyncCount > 0 &&
+          next.pendingSyncCount != previous?.pendingSyncCount &&
+          ref.read(authControllerProvider).isAuthenticated &&
+          _isOnline) {
+        syncNow();
+      }
+    });
+    ref.onDispose(() => _retryTimer?.cancel());
     return const SyncState();
   }
+
+  bool get _isOnline => ref.read(isOnlineProvider).value ?? false;
 
   Future<bool> syncNow() {
     final auth = ref.read(authControllerProvider);
@@ -80,7 +100,10 @@ class SyncController extends Notifier<SyncState> {
     final owner = auth.userId.toLowerCase();
     final activeRun = _activeRun;
     if (activeRun != null) {
-      if (_activeOwner == owner) return activeRun;
+      if (_activeOwner == owner) {
+        _syncAgain = true;
+        return activeRun;
+      }
       state = state.copyWith(
         errorMessage:
             'Đồng bộ của tài khoản trước vẫn đang kết thúc. Hãy thử lại sau.',
@@ -90,11 +113,25 @@ class SyncController extends Notifier<SyncState> {
 
     final generation = _generation;
     _activeOwner = owner;
+    _syncAgain = false;
+    _retryTimer?.cancel();
+    _retryTimer = null;
     late final Future<bool> run;
     run = _performSync(generation, owner).whenComplete(() {
       if (identical(_activeRun, run)) {
         _activeRun = null;
         _activeOwner = null;
+        final runAgain = _syncAgain;
+        _syncAgain = false;
+        if (runAgain &&
+            ref.read(authControllerProvider).isAuthenticated &&
+            _isOnline) {
+          unawaited(
+            Future<void>.microtask(() async {
+              await syncNow();
+            }),
+          );
+        }
       }
     });
     _activeRun = run;
@@ -138,9 +175,12 @@ class SyncController extends Notifier<SyncState> {
           isSyncing: false,
           errorMessage: _messageFor(result),
         );
+        if (result == SyncStatus.deferred) _scheduleRetry();
         return false;
       }
 
+      _retryTimer?.cancel();
+      _retryTimer = null;
       final now = DateTime.now();
       final hh = now.hour.toString().padLeft(2, '0');
       final mm = now.minute.toString().padLeft(2, '0');
@@ -155,6 +195,7 @@ class SyncController extends Notifier<SyncState> {
         isSyncing: false,
         errorMessage: _messageForFailure(error),
       );
+      if (error.retryable) _scheduleRetry();
       return false;
     } on FormatException {
       if (!_isCurrent(generation, owner)) return false;
@@ -193,6 +234,19 @@ class SyncController extends Notifier<SyncState> {
     return generation == _generation &&
         auth.isAuthenticated &&
         auth.userId.toLowerCase() == owner;
+  }
+
+  void _scheduleRetry() {
+    _retryTimer?.cancel();
+    if (!_isOnline || !ref.read(authControllerProvider).isAuthenticated) {
+      _retryTimer = null;
+      return;
+    }
+    _retryTimer = Timer(_automaticRetryDelay, () {
+      if (_isOnline && ref.read(authControllerProvider).isAuthenticated) {
+        syncNow();
+      }
+    });
   }
 
   String _messageFor(SyncStatus status) => switch (status) {

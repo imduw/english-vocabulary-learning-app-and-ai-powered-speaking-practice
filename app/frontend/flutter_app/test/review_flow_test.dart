@@ -97,5 +97,19 @@ void main() {
     await settleAsync();
     expect(find.text('Làm tốt lắm!'), findsOneWidget);
     expect(find.text('Về trang chủ'), findsOneWidget);
+    expect(
+      find.textContaining('lượt ôn được lưu trên thiết bị Guest'),
+      findsOneWidget,
+    );
+    final events = await tester.runAsync(
+      () => db.sql.query(
+        'review_events',
+        where: 'owner=?',
+        whereArgs: [kDefaultLocalOwnerId],
+      ),
+    );
+    expect(events, hasLength(1));
+    expect(events!.single['quality'], 4);
+    expect(events.single['sync_status'], 'pending');
   });
 }

@@ -12,6 +12,7 @@ import 'package:flutter_app/src/data/sync/sync_queue.dart';
 import 'package:flutter_app/src/data/sync/retry_policy.dart';
 import 'package:flutter_app/src/data/sync/sync_api_client.dart';
 import 'package:flutter_app/src/data/sync/sync_worker.dart';
+import 'package:flutter_app/src/data/progress/progress_repository.dart';
 
 const a = '10000000-0000-4000-8000-000000000001';
 const b = '10000000-0000-4000-8000-000000000002';
@@ -58,7 +59,7 @@ class Fixture {
   DateTime time = DateTime.utc(2026, 11, 19);
   LearningRepository get repo => LearningRepository(db);
   SyncQueue get queue => SyncQueue(db);
-  static Future<Fixture> open({int schema = 2}) async {
+  static Future<Fixture> open({int schema = 3}) async {
     final dir = await Directory.systemTemp.createTemp('cam-offline-');
     final db = await AppDatabase.open(
       factory: databaseFactoryFfiNoIsolate,
@@ -73,7 +74,7 @@ class Fixture {
     return f;
   }
 
-  Future<void> reopen({int schema = 2, String owner = a}) async {
+  Future<void> reopen({int schema = 3, String owner = a}) async {
     db = await AppDatabase.open(
       factory: databaseFactoryFfiNoIsolate,
       path: p.join(dir.path, 'test.db'),
@@ -236,6 +237,159 @@ void main() {
       await old.close();
     }
   });
+  test('v2 to v3 migration preserves learning rows and creates durable progress storage', () async {
+    final old = await Fixture.open(schema: 2);
+    try {
+      await old.repo.create('deck', {
+        'name': 'Before progress migration',
+      }, id: deck);
+      await old.repo.create('card', {
+        'deck_id': deck,
+        'word': 'persist',
+        'meaning': 'keep',
+      }, id: card);
+      await old.db.close();
+      await old.reopen();
+      expect((await old.repo.get('card', card))!.data['word'], 'persist');
+      expect(
+        await old.db.sql.query(
+          'sqlite_master',
+          where: "type='table' AND name='review_events'",
+        ),
+        hasLength(1),
+      );
+      await old.repo.recordReview(
+        eventId: '50000000-0000-4000-8000-000000000001',
+        cardId: card,
+        quality: 4,
+        reviewedAt: old.time,
+        timezone: 'Asia/Ho_Chi_Minh',
+      );
+      expect(await ProgressRepository(old.db).pendingCount(), 1);
+    } finally {
+      await old.close();
+    }
+  });
+  test('review event and card status/outbox commit atomically and replay by stable ID', () async {
+    await f.repo.create('deck', {'name': 'Review'}, id: deck);
+    await f.repo.create('card', {
+      'deck_id': deck,
+      'word': 'durable',
+      'meaning': 'saved locally',
+      'tags': const ['Mới'],
+    }, id: card);
+    final eventId = '50000000-0000-4000-8000-000000000001';
+    final reviewTime = DateTime.utc(2026, 11, 19, 0, 0, 0, 123, 456);
+    await f.repo.recordReview(
+      eventId: eventId,
+      cardId: card,
+      quality: 4,
+      reviewedAt: reviewTime,
+      timezone: 'Asia/Ho_Chi_Minh',
+    );
+    final outboxAfterFirst = await f.queue.length;
+    await f.repo.recordReview(
+      eventId: eventId,
+      cardId: card,
+      quality: 4,
+      reviewedAt: reviewTime,
+      timezone: 'Asia/Ho_Chi_Minh',
+    );
+    expect(await f.queue.length, outboxAfterFirst);
+    expect((await f.repo.get('card', card))!.data['tags'], ['Đã học']);
+    expect(await ProgressRepository(f.db).pendingCount(), 1);
+    await f.db.close();
+    await f.reopen();
+    final pending = await ProgressRepository(f.db)
+        .pending(nowMs: f.time.millisecondsSinceEpoch);
+    expect(pending.single['id'], eventId);
+    expect(pending.single['quality'], 4);
+    expect(pending.single['reviewed_at'], '2026-11-19T00:00:00.123Z');
+    await expectLater(
+      f.repo.recordReview(
+        eventId: eventId,
+        cardId: card,
+        quality: 2,
+        reviewedAt: reviewTime,
+        timezone: 'Asia/Ho_Chi_Minh',
+      ),
+      throwsStateError,
+    );
+    await expectLater(f.repo.remove('card', card), throwsStateError);
+    await ProgressRepository(f.db).acknowledge(eventId, {'total_reviews': 1});
+    await f.repo.remove('card', card);
+    expect(
+      (await f.repo.get(
+        'card',
+        card,
+        includeDeleted: true,
+      ))!.data['deleted_at'],
+      isNotNull,
+    );
+  });
+  test('local study streak counts distinct consecutive review days', () async {
+    await f.repo.create('deck', {'name': 'Streak'}, id: deck);
+    await f.repo.create('card', {
+      'deck_id': deck,
+      'word': 'streak',
+      'meaning': 'consecutive days',
+    }, id: card);
+    final now = DateTime.now();
+    f.time = now.add(const Duration(seconds: 1));
+    final today = now;
+    final yesterday = DateTime(now.year, now.month, now.day - 1, 12);
+    final twoDaysAgo = DateTime(now.year, now.month, now.day - 2, 12);
+    final repository = ProgressRepository(f.db);
+    Future<void> record(String id, DateTime reviewedAt) => f.repo.recordReview(
+      eventId: id,
+      cardId: card,
+      quality: 4,
+      reviewedAt: reviewedAt,
+      timezone: 'UTC',
+    );
+
+    await record('50000000-0000-4000-8000-000000000011', today);
+    await record('50000000-0000-4000-8000-000000000012', today);
+    await record('50000000-0000-4000-8000-000000000013', yesterday);
+    expect(await repository.localCurrentStreak(), 2);
+
+    await record('50000000-0000-4000-8000-000000000014', twoDaysAgo);
+    expect(await repository.localCurrentStreak(), 3);
+
+    f.time = now.add(const Duration(days: 1));
+    expect(await repository.localCurrentStreak(), 3);
+    f.time = now.add(const Duration(days: 2));
+    expect(await repository.localCurrentStreak(), 0);
+  });
+  test(
+    'failed review event insert rolls card update and mutation back',
+    () async {
+      await f.repo.create('deck', {'name': 'Atomic'}, id: deck);
+      await f.repo.create('card', {
+        'deck_id': deck,
+        'word': 'atomic',
+        'meaning': 'all or nothing',
+        'tags': const ['Mới'],
+      }, id: card);
+      final mutationCount = await f.queue.length;
+      await f.db.sql.execute(
+        "CREATE TRIGGER reject_review BEFORE INSERT ON review_events BEGIN SELECT RAISE(ABORT,'fixture'); END",
+      );
+      await expectLater(
+        f.repo.recordReview(
+          eventId: '50000000-0000-4000-8000-000000000002',
+          cardId: card,
+          quality: 0,
+          reviewedAt: f.time,
+          timezone: 'UTC',
+        ),
+        throwsA(isA<DatabaseException>()),
+      );
+      expect((await f.repo.get('card', card))!.data['tags'], ['Mới']);
+      expect(await f.queue.length, mutationCount);
+      expect(await ProgressRepository(f.db).pendingCount(), 0);
+    },
+  );
   test('frozen request survives restart and backoff without changing IDs or payload', () async {
     await f.repo.create('deck', {'name': 'Durable'}, id: deck);
     final token = (await f.queue.acquireLease())!,

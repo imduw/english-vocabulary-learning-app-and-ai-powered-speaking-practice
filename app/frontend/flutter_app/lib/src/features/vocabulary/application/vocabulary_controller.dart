@@ -201,6 +201,7 @@ class VocabularyController extends Notifier<VocabularyState> {
   }
 
   Future<void> load() async {
+    if (!ref.mounted) return;
     final generation = _loadGeneration;
     final owner = _ownerId;
     state = state.copyWith(isLoading: true, clearError: true);
@@ -226,7 +227,7 @@ class VocabularyController extends Notifier<VocabularyState> {
   }
 
   bool _isCurrentLoad(int generation, String? owner) =>
-      generation == _loadGeneration && owner == _ownerId;
+      ref.mounted && generation == _loadGeneration && owner == _ownerId;
 
   void setFilter(VocabFilter filter) {
     state = state.copyWith(filter: filter);

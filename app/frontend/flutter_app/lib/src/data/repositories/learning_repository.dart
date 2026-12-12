@@ -180,15 +180,34 @@ class LearningRepository {
       _write(kind, checkedId(id), _fields(kind, fields, false), false);
   Future<void> remove(String kind, String id) =>
       _write(kind, checkedId(id), {}, true);
-  Future<void> _write(
+  Future<void> _write(String kind, String id, Json fields, bool deleting) =>
+      store.sql.transaction(
+        (tx) => _writeInTransaction(tx, kind, id, fields, deleting),
+      );
+
+  Future<void> _writeInTransaction(
+    DatabaseExecutor tx,
     String kind,
     String id,
     Json fields,
     bool deleting,
-  ) => store.sql.transaction((tx) async {
+  ) async {
     final row = await store.row(tx, kind, id);
     if (row == null || row['deleted_at'] != null) {
       throw StateError('Active record required');
+    }
+    if (deleting && store.owner != kGuestLocalOwnerId) {
+      final pendingReview = await tx.rawQuery(
+        kind == 'card'
+            ? "SELECT 1 FROM review_events WHERE owner=? AND card_id=? AND sync_status='pending' LIMIT 1"
+            : '''SELECT 1 FROM review_events e JOIN records c
+              ON c.owner=e.owner AND c.kind='card' AND c.id=e.card_id
+              WHERE e.owner=? AND c.parent_id=? AND e.sync_status='pending' LIMIT 1''',
+        [store.owner, id],
+      );
+      if (pendingReview.isNotEmpty) {
+        throw StateError('Pending review events must sync before deletion');
+      }
     }
     final old = decodeRecord(row['data'] as String);
     if (kind == 'card' &&
@@ -261,7 +280,68 @@ class LearningRepository {
         );
       }
     }
-  });
+  }
+
+  Future<void> recordReview({
+    required String eventId,
+    required String cardId,
+    required int quality,
+    int? score,
+    required DateTime reviewedAt,
+    required String timezone,
+  }) async {
+    final id = checkedId(eventId);
+    final card = checkedId(cardId);
+    if (quality < 0 ||
+        quality > 5 ||
+        (score != null && (score < 0 || score > 100)) ||
+        timezone.isEmpty ||
+        timezone.length > 100) {
+      throw ArgumentError('Invalid review event');
+    }
+    final reviewed = DateTime.fromMillisecondsSinceEpoch(
+      reviewedAt.toUtc().millisecondsSinceEpoch,
+      isUtc: true,
+    ).toIso8601String();
+    final event = <String, dynamic>{
+      'id': id,
+      'card_id': card,
+      'quality': quality,
+      'score': score,
+      'reviewed_at': reviewed,
+      'timezone_at_review': timezone,
+      'algorithm_version': 'sm2-v1',
+    };
+    await store.sql.transaction((tx) async {
+      final prior = await tx.query(
+        'review_events',
+        where: 'owner=? AND id=?',
+        whereArgs: [store.owner, id],
+      );
+      if (prior.isNotEmpty) {
+        final row = prior.single;
+        if (row['card_id'] == card &&
+            row['quality'] == quality &&
+            row['score'] == score &&
+            row['reviewed_at'] == reviewed &&
+            row['timezone_at_review'] == timezone) {
+          return;
+        }
+        throw StateError('Review ID already exists with different content');
+      }
+
+      final newTag = quality >= 3 ? 'Đã học' : 'Đến hạn';
+      await _writeInTransaction(tx, 'card', card, {
+        'tags': [newTag],
+      }, false);
+      await tx.insert('review_events', {
+        'owner': store.owner,
+        ...event,
+        'sync_status': 'pending',
+        'created_at': store.now,
+      });
+    });
+  }
 
   Future<bool> _parentActive(DatabaseExecutor tx, String id) async {
     final row = await store.row(tx, 'deck', id);

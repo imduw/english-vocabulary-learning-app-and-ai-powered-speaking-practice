@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -110,6 +111,113 @@ void main() {
     );
     expect(container.read(vocabularyControllerProvider).pendingSyncCount, 0);
   });
+
+  test(
+    'automatic sync uploads queued changes after reconnection and new edits',
+    () async {
+      final db = await AppDatabase.open(
+        factory: databaseFactoryFfi,
+        path: inMemoryDatabasePath,
+        owner: _owner,
+      );
+      final repository = LearningRepository(db);
+      await repository.create('deck', {'name': 'Saved offline'});
+      final firstSync = Completer<void>();
+      final secondSync = Completer<void>();
+      final secondSyncFinished = Completer<void>();
+      var pushAttempts = 0;
+      var pullAttempts = 0;
+
+      final container = ProviderContainer(
+        overrides: [
+          authControllerProvider.overrideWith(_AuthenticatedAuthController.new),
+          learningDatabaseProvider.overrideWith((_) async => db),
+          syncHttpClientFactoryProvider.overrideWithValue(
+            () => MockClient((request) async {
+              if (request.method == 'POST') {
+                pushAttempts++;
+                final mutation =
+                    (jsonDecode(request.body) as Map<String, dynamic>)['items']
+                        as List<dynamic>;
+                final item = mutation.single as Map<String, dynamic>;
+                final payload = item['payload'] as Map<String, dynamic>;
+                return _envelope({
+                  'results': [
+                    {
+                      'operation_id': item['operation_id'],
+                      'entity_type': item['entity_type'],
+                      'entity_id': item['entity_id'],
+                      'record': {
+                        'id': item['entity_id'],
+                        'user_id': _owner,
+                        'name': payload['name'],
+                        'description': null,
+                        'version': '1',
+                        'created_at': '2026-12-11T00:00:00.000Z',
+                        'updated_at': '2026-12-11T00:00:00.000Z',
+                        'deleted_at': null,
+                      },
+                    },
+                  ],
+                });
+              }
+              pullAttempts++;
+              if (pullAttempts == 1) firstSync.complete();
+              if (pullAttempts == 2) secondSync.complete();
+              return _envelope({
+                'changes': <dynamic>[],
+                'next_cursor': 'cursor-$pullAttempts',
+                'has_more': false,
+              });
+            }),
+          ),
+          isOnlineProvider.overrideWith(
+            (_) => Stream<bool>.fromIterable([false, true]),
+          ),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await db.close();
+      });
+
+      container.listen(isOnlineProvider, (_, _) {});
+      container.listen(syncControllerProvider, (previous, next) {
+        if (pullAttempts >= 2 &&
+            previous?.isSyncing == true &&
+            !next.isSyncing &&
+            !secondSyncFinished.isCompleted) {
+          secondSyncFinished.complete();
+        }
+      });
+      container.read(syncControllerProvider);
+      try {
+        await firstSync.future.timeout(const Duration(seconds: 15));
+      } on TimeoutException {
+        fail(
+          'Reconnect did not trigger sync; pushes=$pushAttempts, '
+          'error=${container.read(syncControllerProvider).errorMessage}',
+        );
+      }
+      expect(pushAttempts, 1);
+      expect(await SyncQueue(db).length, 0);
+
+      await repository.create('deck', {'name': 'Saved while online'});
+      await container.read(vocabularyControllerProvider.notifier).load();
+      try {
+        await secondSync.future.timeout(const Duration(seconds: 15));
+      } on TimeoutException {
+        fail(
+          'A new local mutation did not trigger sync; pushes=$pushAttempts, '
+          'error=${container.read(syncControllerProvider).errorMessage}',
+        );
+      }
+      await secondSyncFinished.future.timeout(const Duration(seconds: 3));
+
+      expect(pushAttempts, 2);
+      expect(await SyncQueue(db).length, 0);
+    },
+  );
 
   test(
     'network failure retains the prepared batch through backoff and replay',

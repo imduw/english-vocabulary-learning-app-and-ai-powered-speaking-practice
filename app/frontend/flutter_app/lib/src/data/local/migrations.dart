@@ -1,7 +1,7 @@
 import 'package:sqflite_common/sqlite_api.dart';
 
-/// Version 1 holds learning data and its durable outbox. Version 2 adds
-/// recoverable conflict records, immutable batches and fenced worker leases.
+/// Version 1 holds learning data/outbox; v2 adds sync recovery state; v3 adds
+/// the durable review queue and its independent progress cursor/cache.
 Future<void> migrateLocal(Database db, int from, int to) async {
   if (from < 1 && to >= 1) {
     await db.execute('''CREATE TABLE records (
@@ -61,6 +61,30 @@ Future<void> migrateLocal(Database db, int from, int to) async {
     )''');
     await db.execute('''CREATE TABLE sync_leases (
       owner TEXT PRIMARY KEY, token TEXT NOT NULL, expires_ms INTEGER NOT NULL
+    )''');
+  }
+  if (from < 3 && to >= 3) {
+    await db.execute('''CREATE TABLE review_events (
+      owner TEXT NOT NULL, id TEXT NOT NULL, card_id TEXT NOT NULL,
+      quality INTEGER NOT NULL CHECK(quality BETWEEN 0 AND 5),
+      score INTEGER CHECK(score IS NULL OR score BETWEEN 0 AND 100),
+      reviewed_at TEXT NOT NULL, timezone_at_review TEXT NOT NULL,
+      algorithm_version TEXT NOT NULL CHECK(algorithm_version='sm2-v1'),
+      sync_status TEXT NOT NULL CHECK(sync_status IN ('pending','synced','blocked')),
+      sequence TEXT, received_at TEXT, server_state TEXT,
+      attempts INTEGER NOT NULL DEFAULT 0, next_attempt_ms INTEGER NOT NULL DEFAULT 0,
+      blocked_reason TEXT, created_at TEXT NOT NULL,
+      PRIMARY KEY(owner,id)
+    )''');
+    await db.execute(
+      'CREATE INDEX review_queue ON review_events(owner,sync_status,next_attempt_ms,created_at,id)',
+    );
+    await db.execute(
+      'CREATE INDEX review_history ON review_events(owner,reviewed_at DESC,id)',
+    );
+    await db.execute('''CREATE TABLE progress_cache (
+      owner TEXT PRIMARY KEY, changes_cursor TEXT, summary TEXT,
+      history TEXT, updated_at TEXT NOT NULL
     )''');
   }
 }

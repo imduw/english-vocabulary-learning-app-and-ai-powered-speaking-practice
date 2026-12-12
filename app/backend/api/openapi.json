@@ -40,6 +40,10 @@
     },
     {
       "name": "Auth"
+    },
+    {
+      "name": "AI",
+      "description": "PROVISIONAL: the team has not approved these payloads."
     }
   ],
   "paths": {
@@ -2762,6 +2766,723 @@
           "429": {"$ref": "#/components/responses/429"},
           "500": {"$ref": "#/components/responses/500"},
           "503": {"$ref": "#/components/responses/503"}
+        }
+      }
+    },
+    "/api/v1/ai/vocabulary/explanations": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Explain a word or phrase",
+        "operationId": "explainVocabulary",
+        "x-implementation-status": "implemented",
+        "x-contract-status": "provisional",
+        "description": "PROVISIONAL contract (ai-specification.md section 10 is still open). Requires a Supabase JWT. Per-account minute and daily limits, one AI request at a time, in memory per process. 503 when Gemini is not configured or fails. source says where the answer came from: ai, cache (no quota used), or dictionary (WordNet English definitions when Gemini is unavailable; level is null and there is no Vietnamese, IPA or collocations).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "word": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2",
+                      null
+                    ],
+                    "nullable": true
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "vi",
+                      "en"
+                    ],
+                    "default": "vi"
+                  }
+                },
+                "required": [
+                  "word"
+                ]
+              },
+              "example": {
+                "word": "abandon",
+                "level": "B1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validated AI result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "word": {
+                          "type": "string"
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "A1",
+                            "A2",
+                            "B1",
+                            "B2",
+                            "C1",
+                            "C2",
+                            null
+                          ],
+                          "nullable": true
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": ["ai", "cache", "dictionary"]
+                        },
+                        "entries": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "part_of_speech": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "definition": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "translation": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "pronunciation": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "ipa": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "ipa"
+                                ],
+                                "nullable": true
+                              },
+                              "cefr_level": {
+                                "type": "string",
+                                "enum": ["A1", "A2", "B1", "B2", "C1", "C2", null],
+                                "nullable": true
+                              },
+                              "etymology": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "collocations": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "mnemonic": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "nuance": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "part_of_speech",
+                              "definition",
+                              "translation",
+                              "pronunciation",
+                              "cefr_level",
+                              "etymology",
+                              "collocations",
+                              "mnemonic",
+                              "nuance"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "word",
+                        "level",
+                        "source",
+                        "entries"
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data",
+                    "error",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "status": "ok",
+                  "data": {
+                    "word": "abandon",
+                    "level": "B1",
+                    "source": "ai",
+                    "entries": [
+                      {
+                        "part_of_speech": "verb",
+                        "definition": "To leave someone or something.",
+                        "translation": "Từ bỏ",
+                        "pronunciation": {
+                          "ipa": "/əˈbæn.dən/"
+                        },
+                        "cefr_level": "B1",
+                        "etymology": null,
+                        "collocations": [
+                          "abandon a plan"
+                        ],
+                        "mnemonic": null,
+                        "nuance": null
+                      }
+                    ]
+                  },
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/vocabulary/examples": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Generate 3-5 example sentences",
+        "operationId": "generateExamples",
+        "x-implementation-status": "implemented",
+        "x-contract-status": "provisional",
+        "description": "PROVISIONAL contract (ai-specification.md section 10 is still open). Requires a Supabase JWT. Per-account minute and daily limits, one AI request at a time, in memory per process. 503 when Gemini is not configured or fails.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "word": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2",
+                      null
+                    ],
+                    "nullable": true
+                  },
+                  "meaning": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "nullable": true
+                  },
+                  "topic": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "word"
+                ]
+              },
+              "example": {
+                "word": "abandon",
+                "level": "B1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validated AI result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "word": {
+                          "type": "string"
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "A1",
+                            "A2",
+                            "B1",
+                            "B2",
+                            "C1",
+                            "C2",
+                            null
+                          ],
+                          "nullable": true
+                        },
+                        "examples": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "segments": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "highlight": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "text",
+                                    "highlight"
+                                  ]
+                                }
+                              },
+                              "translation": {
+                                "type": "string"
+                              },
+                              "grammar_point": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "segments",
+                              "translation",
+                              "grammar_point"
+                            ]
+                          },
+                          "minItems": 3,
+                          "maxItems": 5
+                        }
+                      },
+                      "required": [
+                        "word",
+                        "level",
+                        "examples"
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data",
+                    "error",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "status": "ok",
+                  "data": {
+                    "word": "abandon",
+                    "level": "B1",
+                    "examples": [
+                      {
+                        "segments": [
+                          {
+                            "text": "We had to ",
+                            "highlight": false
+                          },
+                          {
+                            "text": "abandon",
+                            "highlight": true
+                          },
+                          {
+                            "text": " the plan.",
+                            "highlight": false
+                          }
+                        ],
+                        "translation": "Chúng tôi phải bỏ kế hoạch.",
+                        "grammar_point": "past_simple"
+                      },
+                      {
+                        "segments": [
+                          {
+                            "text": "We had to ",
+                            "highlight": false
+                          },
+                          {
+                            "text": "abandon",
+                            "highlight": true
+                          },
+                          {
+                            "text": " the plan.",
+                            "highlight": false
+                          }
+                        ],
+                        "translation": "Chúng tôi phải bỏ kế hoạch.",
+                        "grammar_point": "past_simple"
+                      },
+                      {
+                        "segments": [
+                          {
+                            "text": "We had to ",
+                            "highlight": false
+                          },
+                          {
+                            "text": "abandon",
+                            "highlight": true
+                          },
+                          {
+                            "text": " the plan.",
+                            "highlight": false
+                          }
+                        ],
+                        "translation": "Chúng tôi phải bỏ kế hoạch.",
+                        "grammar_point": "past_simple"
+                      }
+                    ]
+                  },
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/roleplay/turns": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Open or continue a role-play conversation",
+        "operationId": "roleplayTurn",
+        "x-implementation-status": "implemented",
+        "x-contract-status": "provisional",
+        "description": "PROVISIONAL contract (ai-specification.md section 10 is still open). Requires a Supabase JWT. Per-account minute and daily limits, one AI request at a time, in memory per process. 503 when Gemini is not configured or fails. Stateless: the client sends history (at most 40 messages and 12000 characters; an end request without a new message may carry one exchange more). Send only scenario to start; then session_id, history and message, or end=true for feedback.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "session_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "scenario": {
+                    "type": "string",
+                    "enum": [
+                      "cafe",
+                      "job_interview",
+                      "directions"
+                    ]
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2",
+                      null
+                    ],
+                    "nullable": true
+                  },
+                  "history": {
+                    "type": "array",
+                    "maxItems": 42,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "user",
+                            "assistant"
+                          ]
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        }
+                      },
+                      "required": [
+                        "role",
+                        "message"
+                      ]
+                    }
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "end": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "scenario"
+                ]
+              },
+              "example": {
+                "scenario": "cafe",
+                "level": "A2"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validated AI result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "session_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "scenario": {
+                          "type": "string"
+                        },
+                        "turn": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "assistant"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "correction": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "original": {
+                                  "type": "string"
+                                },
+                                "suggestion": {
+                                  "type": "string"
+                                },
+                                "explanation": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "original",
+                                "suggestion",
+                                "explanation"
+                              ],
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "role",
+                            "message",
+                            "correction"
+                          ]
+                        },
+                        "is_completed": {
+                          "type": "boolean"
+                        },
+                        "feedback": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "grammar": {
+                              "type": "string"
+                            },
+                            "vocabulary": {
+                              "type": "string"
+                            },
+                            "relevance": {
+                              "type": "string"
+                            },
+                            "suggestions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "grammar",
+                            "vocabulary",
+                            "relevance",
+                            "suggestions"
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "session_id",
+                        "scenario",
+                        "turn",
+                        "is_completed",
+                        "feedback"
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data",
+                    "error",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "status": "ok",
+                  "data": {
+                    "session_id": "11111111-1111-4111-8111-111111111111",
+                    "scenario": "cafe",
+                    "turn": {
+                      "role": "assistant",
+                      "message": "Hello! What would you like to order?",
+                      "correction": null
+                    },
+                    "is_completed": false,
+                    "feedback": null
+                  },
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
         }
       }
     }

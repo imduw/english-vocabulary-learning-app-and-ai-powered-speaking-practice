@@ -22,9 +22,10 @@ import { OcrService } from './ocr/ocr.service';
 import { AuthController } from './auth/auth.controller';
 import { AuthSessionService } from './auth/auth-session.service';
 import { AuthRateGuard } from './auth/auth-rate.guard';
+import { aiControllers, aiProviders } from './ai/ai.module';
 
 @Module({
-  controllers: [HealthController, ProfilesController, DecksController, VocabularyController, SyncController, ProgressController, OcrController, AuthController],
+  controllers: [HealthController, ProfilesController, DecksController, VocabularyController, SyncController, ProgressController, OcrController, AuthController, ...aiControllers],
   providers: [
     { provide: APP_CONFIG, useFactory: () => readConfig() },
     DatabaseService, HealthService,
@@ -34,6 +35,7 @@ import { AuthRateGuard } from './auth/auth-rate.guard';
     SyncService,
     ProgressService, {provide:PROGRESS_CLOCK,useValue:()=>new Date()},
     OcrBudget, OcrRequestGuard, OcrUploadErrors, OcrEngine, OcrImageProcessor, OcrService,
+    ...aiProviders,
   ],
 })
 export class AppModule {}

@@ -3,16 +3,20 @@ import { ApiError as GeminiApiError } from '@google/genai';
 import type { AppConfig } from '../config';
 import { ApiError } from '../common/api-error';
 import { APP_CONFIG } from '../database/database.service';
-import { examplesInput, explanationInput, roleplayInput, SCENARIOS } from './ai.input';
+import { examplesInput, explanationInput, LEVELS, roleplayInput, SCENARIOS } from './ai.input';
 import { examplesPrompt, explanationPrompt, roleplayPrompt } from './ai.prompts';
 import { AiQuota } from './ai-quota';
 import { examplesSchema, explanationSchema, matches, providerSchema, roleplaySchema, Schema } from './ai.schema';
-import { AiFeature, GeminiClient, GeminiResult } from './ai.types';
+import { AiFeature, GeminiClient, GeminiResult, Thinking } from './ai.types';
+import { DictionaryFallback } from './dictionary-fallback.service';
+import { ExplanationCache } from './explanation-cache';
 
 type Failure = 'network' | 'timeout' | 'rate_limited' | 'auth' | 'bad_request' | 'upstream' | 'invalid_output' | 'truncated' | 'blocked';
 const RETRYABLE: Failure[] = ['network', 'timeout', 'rate_limited', 'upstream', 'invalid_output'];
 /** Longest provider-requested wait we hold the learner's request open for. */
 const MAX_RETRY_WAIT_MS = 3000;
+/** Failures of the service itself, as opposed to the learner's limits or content. */
+const UNAVAILABLE = ['AI_UNAVAILABLE', 'AI_PROVIDER_BUSY', 'AI_BUSY'];
 const BLOCKED_FINISH = ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'IMAGE_SAFETY'];
 
 class Attempt extends Error {
@@ -26,11 +30,12 @@ interface Generation<T> {
   data: object;
   schema: Schema;
   maxOutputTokens: number;
+  thinking: Thinking;
   /** Rules a JSON Schema cannot express. */
   check?: (value: T) => boolean;
 }
 
-interface Explanation { entries: object[] }
+interface Explanation { entries: { cefr_level: string | null }[] }
 interface Examples { examples: { segments: { text: string; highlight: boolean }[] }[] }
 interface Roleplay { turn: { message: string; correction: object | null }; is_completed: boolean; feedback: object | null }
 
@@ -41,22 +46,44 @@ export class AiService {
   constructor(
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly gemini: GeminiClient,
-    private readonly quota: AiQuota,
+  private readonly quota: AiQuota,
+    private readonly cache: ExplanationCache,
+    private readonly dictionary: DictionaryFallback,
   ) {}
 
   async explain(user: string, body: unknown) {
     const input = explanationInput(body);
-    const result = await this.run(user, ai => this.generate<Explanation>({
-      feature: 'explanation', model: ai.vocabularyModel, systemInstruction: explanationPrompt,
-      data: input, schema: explanationSchema, maxOutputTokens: 4096,
-    }));
-    return { word: input.word, level: input.level, entries: result.entries };
+    // Case is kept: "May" and "may", or "US" and "us", are different words.
+    const key = JSON.stringify([input.word, input.level, input.language]);
+    const answer = (source: 'ai' | 'cache' | 'dictionary', entries: object[], level = input.level) =>
+      ({ word: input.word, level, source, entries });
+    const cached = this.cache.get(key);
+    if (cached) return answer('cache', cached);
+    try {
+      const { entries } = await this.run(user, ai => this.generate<Explanation>({
+        feature: 'explanation', model: ai.vocabularyModel, thinking: ai.vocabularyThinking, systemInstruction: explanationPrompt,
+        data: input, schema: explanationSchema, maxOutputTokens: 4096,
+        check: value => value.entries.every(e => e.cefr_level === null || (LEVELS as readonly string[]).includes(e.cefr_level)),
+      }));
+      // An empty answer is not cached, so a one-off miss can be asked again.
+      if (entries.length) this.cache.set(key, entries);
+      return answer('ai', entries);
+    } catch (error) {
+      if (!(error instanceof ApiError) || !UNAVAILABLE.includes(error.code)) throw error;
+      // Fallback text is not adapted to the learner, hence level null.
+      const entries = await this.dictionary.lookup(input.word).catch(() => {
+        this.logger.error({ event: 'dictionary_fallback_failed' });
+        return [];
+      });
+      if (!entries.length) throw error;
+      return answer('dictionary', entries, null);
+    }
   }
 
   async examples(user: string, body: unknown) {
     const input = examplesInput(body);
     const result = await this.run(user, ai => this.generate<Examples>({
-      feature: 'examples', model: ai.vocabularyModel, systemInstruction: examplesPrompt,
+      feature: 'examples', model: ai.vocabularyModel, thinking: ai.vocabularyThinking, systemInstruction: examplesPrompt,
       data: input, schema: examplesSchema, maxOutputTokens: 2048,
       check: value => value.examples.every(example => example.segments.some(s => s.highlight && s.text.trim())),
     }));
@@ -66,7 +93,7 @@ export class AiService {
   async roleplay(user: string, body: unknown) {
     const input = roleplayInput(body);
     const result = await this.run(user, ai => this.generate<Roleplay>({
-      feature: 'roleplay', model: ai.roleplayModel, systemInstruction: roleplayPrompt,
+      feature: 'roleplay', model: ai.roleplayModel, thinking: 'low', systemInstruction: roleplayPrompt,
       data: {
         ...SCENARIOS[input.scenario], level: input.level, history: input.history,
         learner_message: input.message, end_requested: input.end,
@@ -125,6 +152,7 @@ export class AiService {
         userContent: JSON.stringify(generation.data),
         responseSchema: providerSchema(generation.schema),
         maxOutputTokens: generation.maxOutputTokens,
+        thinking: generation.thinking,
         signal: controller.signal,
       })]);
     } catch (error) {

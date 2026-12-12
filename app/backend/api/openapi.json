@@ -2778,7 +2778,7 @@
         "operationId": "explainVocabulary",
         "x-implementation-status": "implemented",
         "x-contract-status": "provisional",
-        "description": "PROVISIONAL contract (ai-specification.md section 10 is still open). Requires a Supabase JWT. Per-account minute and daily limits, one AI request at a time, in memory per process. 503 when Gemini is not configured or fails.",
+        "description": "PROVISIONAL contract (ai-specification.md section 10 is still open). Requires a Supabase JWT. Per-account minute and daily limits, one AI request at a time, in memory per process. 503 when Gemini is not configured or fails. source says where the answer came from: ai, cache (no quota used), or dictionary (WordNet English definitions when Gemini is unavailable; level is null and there is no Vietnamese, IPA or collocations).",
         "requestBody": {
           "required": true,
           "content": {
@@ -2860,6 +2860,10 @@
                           ],
                           "nullable": true
                         },
+                        "source": {
+                          "type": "string",
+                          "enum": ["ai", "cache", "dictionary"]
+                        },
                         "entries": {
                           "type": "array",
                           "items": {
@@ -2892,6 +2896,11 @@
                                 ],
                                 "nullable": true
                               },
+                              "cefr_level": {
+                                "type": "string",
+                                "enum": ["A1", "A2", "B1", "B2", "C1", "C2", null],
+                                "nullable": true
+                              },
                               "etymology": {
                                 "type": "string",
                                 "nullable": true
@@ -2916,6 +2925,7 @@
                               "definition",
                               "translation",
                               "pronunciation",
+                              "cefr_level",
                               "etymology",
                               "collocations",
                               "mnemonic",
@@ -2927,6 +2937,7 @@
                       "required": [
                         "word",
                         "level",
+                        "source",
                         "entries"
                       ]
                     },
@@ -2950,6 +2961,7 @@
                   "data": {
                     "word": "abandon",
                     "level": "B1",
+                    "source": "ai",
                     "entries": [
                       {
                         "part_of_speech": "verb",
@@ -2958,6 +2970,7 @@
                         "pronunciation": {
                           "ipa": "/əˈbæn.dən/"
                         },
+                        "cefr_level": "B1",
                         "etymology": null,
                         "collocations": [
                           "abandon a plan"

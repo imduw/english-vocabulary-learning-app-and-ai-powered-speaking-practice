@@ -8,7 +8,7 @@ export interface AppConfig {
   auth?: { issuer: string; jwksUrl: string; publishableKey?: string };
   ocr?: { warmup: boolean; engine?: 'native'|'wasm' };
   /** Absent without GEMINI_API_KEY: AI routes then answer 503. */
-  ai?: { apiKey: string; vocabularyModel: string; roleplayModel: string; timeoutMs: number; requestsPerMinute: number; requestsPerDay: number };
+  ai?: { apiKey: string; vocabularyModel: string; vocabularyThinking: 'minimal'|'low'; cacheTtlMs: number; roleplayModel: string; timeoutMs: number; requestsPerMinute: number; requestsPerDay: number };
 }
 
 function integer(env: NodeJS.ProcessEnv, key: string, fallback: number, max: number): number {
@@ -70,7 +70,11 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     if (!/^[a-z0-9][a-z0-9.-]{0,99}$/.test(value)) throw new Error(`Invalid ${key}`);
     return value;
   };
+  const thinking = env.GEMINI_VOCABULARY_THINKING || 'minimal';
+  if (thinking !== 'minimal' && thinking !== 'low') throw new Error('Invalid GEMINI_VOCABULARY_THINKING');
   const aiSettings = {
+    vocabularyThinking: thinking as 'minimal' | 'low',
+    cacheTtlMs: integer(env, 'AI_CACHE_TTL_SECONDS', 86400, 2592000) * 1000,
     vocabularyModel: model('GEMINI_VOCABULARY_MODEL', 'gemini-3.5-flash-lite'),
     roleplayModel: model('GEMINI_ROLEPLAY_MODEL', 'gemini-3.8-flash'),
     timeoutMs: integer(env, 'AI_TIMEOUT_MS', 10000, 60000),

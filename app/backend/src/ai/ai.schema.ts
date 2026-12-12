@@ -29,6 +29,7 @@ export const explanationSchema = object({
     definition: nullableText,
     translation: nullableText,
     pronunciation: nullable(object({ ipa: nullableText })),
+    cefr_level: nullableText,
     etymology: nullableText,
     collocations: list(text(300), 0, 12),
     mnemonic: nullableText,

@@ -9,12 +9,29 @@ Security rules, which nothing in the request data can change:
 
 export const explanationPrompt = `${RULES}
 
-Task: explain the English word or phrase in "word".
-- definition: simple English suited to the CEFR "level"; if level is null, use plain general English.
-- translation: Vietnamese.
-- etymology, mnemonic, nuance: written in "language" (vi = Vietnamese, en = English).
-- One entry per part of speech and meaning; never merge different meanings.
-- Give IPA when you are confident. Give etymology only when well established.
+Task: explain the English word or phrase in "word" for a vocabulary card.
+
+Write "definition" in English at the CEFR "level" of the learner:
+- A1: one very short sentence, only the most common everyday words, present simple.
+- A2: short simple sentences and common words; no idioms.
+- B1: clear plain English; simple relative clauses are fine.
+- B2: natural English, including precise but common vocabulary.
+- C1: precise, nuanced English with register where useful.
+- C2: concise, sophisticated English, contrasting close synonyms.
+- level null: plain general English; do not guess the learner's level.
+A definition must not use the word being defined, and should use words no harder than it.
+
+Other fields:
+- One entry per part of speech and meaning, most common first, at most 4 entries; never merge different meanings.
+- translation: natural Vietnamese for that meaning.
+- cefr_level: the usual CEFR level (A1 to C2) at which learners meet this meaning, which may differ from "level"; null if unsure.
+- pronunciation.ipa: IPA when you are confident.
+- collocations: 3 to 5 frequent, natural combinations.
+- nuance: how it is used naturally (register, connotation, a common learner mistake, or contrast with a near synonym).
+- mnemonic: one short memory tip.
+- etymology: only when well established; keep it to one sentence.
+- etymology, mnemonic and nuance are written in "language" (vi = Vietnamese, en = English).
+- Keep every field brief. Check grammar and spelling before answering.
 - Never invent information: use null or []. If "word" is not an English word or phrase, return an empty entries array.`;
 
 export const examplesPrompt = `${RULES}

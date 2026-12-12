@@ -161,6 +161,14 @@ Backend là nơi duy nhất gọi Gemini. Contract dưới đây là **tạm th�
 Cấu hình: đặt `GEMINI_API_KEY` trong `.env` (không commit); các biến còn lại xem `.env.example`. Không có key thì route AI trả `503`.
 Kiểm tra quyền truy cập model (tốn vài token): `npm run ai:check`.
 
+### Giải thích từ vựng — NGU-03
+
+- Định nghĩa viết theo trình độ CEFR `level` (A1–C2). `cefr_level` trong mỗi nghĩa là mức ước lượng của AI cho chính nghĩa đó.
+- `source`: `ai` (mới sinh), `cache`, hoặc `dictionary`.
+- Cache: tối đa 2000 kết quả trong bộ nhớ, sống `AI_CACHE_TTL_SECONDS` (mặc định 1 ngày), dùng chung giữa các tài khoản, không trừ hạn mức. Phân biệt hoa thường.
+- Khi Gemini không dùng được, trả định nghĩa tiếng Anh từ [WordNet 3.1](https://wordnet.princeton.edu/license-and-commercial-use) (gói `wordnet-db`): không có tiếng Việt, IPA, collocations, không điều chỉnh theo trình độ, và chỉ tra đúng dạng gốc của từ. Không có trong WordNet thì trả lỗi như bình thường.
+- Đo độ trễ và lấy mẫu để người duyệt chất lượng (cần key, tốn API): `npm run ai:evaluate`.
+
 - Mỗi yêu cầu gọi Gemini tối đa 2 lần; timeout mỗi lần là `AI_TIMEOUT_MS`.
 - Hạn mức theo tài khoản nằm trong bộ nhớ của từng process: mất khi khởi động lại, không chia sẻ giữa nhiều replica.
 - Hội thoại không được lưu ở server: `history` do client gửi nên chỉ được coi là dữ liệu không tin cậy, và `session_id` chỉ dùng để đối chiếu.

@@ -25,8 +25,9 @@ export class GoogleGeminiClient extends GeminiClient {
         responseMimeType: 'application/json',
         responseJsonSchema: request.responseSchema,
         maxOutputTokens: request.maxOutputTokens,
-        // Gemini 3.8 ignores temperature/top_p/top_k and rejects MINIMAL.
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        // Both model families ignore temperature/top_p/top_k. MINIMAL keeps
+        // Flash-Lite fast, but Gemini 3.8 Flash rejects it.
+        thinkingConfig: { thinkingLevel: request.thinking === 'minimal' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW },
         abortSignal: request.signal,
       },
     });

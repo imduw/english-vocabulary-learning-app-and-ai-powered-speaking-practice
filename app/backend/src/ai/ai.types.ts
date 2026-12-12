@@ -1,5 +1,7 @@
 export type AiFeature = 'explanation' | 'examples' | 'roleplay';
 
+export type Thinking = 'minimal' | 'low';
+
 export interface GeminiRequest {
   model: string;
   systemInstruction: string;
@@ -7,6 +9,7 @@ export interface GeminiRequest {
   userContent: string;
   responseSchema: object;
   maxOutputTokens: number;
+  thinking: Thinking;
   signal: AbortSignal;
 }
 

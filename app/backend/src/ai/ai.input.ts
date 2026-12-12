@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { invalid, object, uuid } from '../learning/learning-input';
 
-const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 export type Level = typeof LEVELS[number] | null;
 
 /** Scenarios and roles are server-owned so clients cannot define the AI's role. */
@@ -39,7 +39,7 @@ export function explanationInput(value: unknown) {
   const input = body(value, ['word', 'level', 'language']);
   const language = input.language ?? 'vi';
   if (language !== 'vi' && language !== 'en') throw invalid('Language must be vi or en');
-  return { word: text(input.word, 100), level: level(input.level), language };
+  return { word: text(input.word, 100).replace(/\s+/g, ' '), level: level(input.level), language };
 }
 
 export function examplesInput(value: unknown) {

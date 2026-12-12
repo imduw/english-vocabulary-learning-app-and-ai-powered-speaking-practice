@@ -6,16 +6,67 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../speech/application/speech_messages.dart';
+import '../../speech/domain/speech_models.dart';
 import '../application/speaking_controller.dart';
 
 /// 13 · Speaking Practice Screen
-class SpeakingPracticeScreen extends ConsumerWidget {
+class SpeakingPracticeScreen extends ConsumerStatefulWidget {
   const SpeakingPracticeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SpeakingPracticeScreen> createState() =>
+      _SpeakingPracticeScreenState();
+}
+
+class _SpeakingPracticeScreenState
+    extends ConsumerState<SpeakingPracticeScreen> {
+  static const _accents = {
+    'en-US': 'Anh - Mỹ',
+    'en-GB': 'Anh - Anh',
+    'en-AU': 'Anh - Úc',
+    'en-IN': 'Anh - Ấn',
+    'en-NZ': 'Anh - New Zealand',
+  };
+
+  late final SpeakingController _controller;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = ref.read(speakingControllerProvider.notifier);
+    _lifecycle = AppLifecycleListener(onHide: _controller.releaseMicrophone);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    // Providers must not change while the widget tree is being torn down.
+    Future.microtask(_controller.releaseMicrophone);
+    super.dispose();
+  }
+
+  String _status(SpeechSnapshot speech) => switch (speech.phase) {
+        SpeechPhase.requestingPermission => 'Đang xin quyền micro…',
+        SpeechPhase.connecting => 'Đang chuẩn bị, chưa nói vội…',
+        SpeechPhase.listening =>
+          'Đang nghe. Ứng dụng tự dừng khi bạn ngừng nói.',
+        SpeechPhase.paused => 'Đã tạm dừng.',
+        SpeechPhase.finalizing => 'Đang hoàn tất nhận diện…',
+        SpeechPhase.completed => speech.endReason ==
+                SpeechEndReason.maxDuration
+            ? 'Đã dừng vì đạt thời lượng tối đa.'
+            : 'Đã nhận diện xong.',
+        SpeechPhase.idle || SpeechPhase.failed =>
+          'Cho phép microphone khi được yêu cầu. Âm thanh được gửi tới dịch vụ Deepgram để nhận diện.',
+      };
+
+  @override
+  Widget build(BuildContext context) {
     final speaking = ref.watch(speakingControllerProvider);
-    final controller = ref.read(speakingControllerProvider.notifier);
+    final controller = _controller;
+    final speech = speaking.speech;
 
     return Scaffold(
       body: SafeArea(
@@ -72,9 +123,13 @@ class SpeakingPracticeScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: List.generate(12, (i) {
-                    final height = i % 3 == 0
+                    final shape = i % 3 == 0
                         ? 60.0
                         : (i % 2 == 0 ? 42.0 : 20.0);
+                    // Follows the input level while recording.
+                    final height = speech.isRecording
+                        ? 6 + shape * speech.level
+                        : shape;
                     return Container(
                       width: 4,
                       height: height,
@@ -99,13 +154,64 @@ class SpeakingPracticeScreen extends ConsumerWidget {
                 fullWidth: true,
                 onPressed: controller.toggleRecording,
               ),
+              if (speech.isRecording) ...[
+                const SizedBox(height: 8),
+                LexiButton(
+                  label: speech.phase == SpeechPhase.paused
+                      ? 'Tiếp tục'
+                      : 'Tạm dừng',
+                  icon: speech.phase == SpeechPhase.paused
+                      ? Icons.play_arrow_rounded
+                      : Icons.pause_rounded,
+                  variant: LexiButtonVariant.soft,
+                  fullWidth: true,
+                  onPressed: controller.togglePause,
+                ),
+              ],
               const SizedBox(height: 10),
               Text(
-                'Cho phép microphone khi được yêu cầu. Nhấn dừng để xem transcript và đánh giá.',
+                _status(speech),
                 style: AppTypography.note,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 14),
+              if (speech.failure != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  speechFailureMessage(speech.failure!),
+                  style: AppTypography.note.copyWith(color: AppColors.red),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              if (speech.failure ==
+                  SpeechFailureCode.permissionPermanentlyDenied)
+                TextButton(
+                  onPressed: controller.openPermissionSettings,
+                  child: const Text('Mở Cài đặt'),
+                ),
+              for (final issue in speech.issues) ...[
+                const SizedBox(height: 8),
+                Text(
+                  audioIssueMessage(issue),
+                  style: AppTypography.note,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              Center(
+                child: DropdownButton<String>(
+                  value: speaking.language,
+                  items: [
+                    for (final accent in _accents.entries)
+                      DropdownMenuItem(
+                        value: accent.key,
+                        child: Text(accent.value, style: AppTypography.note),
+                      ),
+                  ],
+                  onChanged: speech.isBusy
+                      ? null
+                      : (value) => controller.setLanguage(value!),
+                ),
+              ),
+              const SizedBox(height: 6),
               LexiCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,7 +222,7 @@ class SpeakingPracticeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      speaking.hasTranscript
+                      speaking.transcript.isNotEmpty
                           ? speaking.transcript
                           : 'Nội dung nhận diện giọng nói sẽ hiển thị tại đây…',
                       style: AppTypography.meaning,

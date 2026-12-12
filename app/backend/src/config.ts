@@ -9,6 +9,7 @@ export interface AppConfig {
   ocr?: { warmup: boolean; engine?: 'native'|'wasm' };
   /** Absent without GEMINI_API_KEY: AI routes then answer 503. */
   ai?: { apiKey: string; vocabularyModel: string; vocabularyThinking: 'minimal'|'low'; cacheTtlMs: number; roleplayModel: string; timeoutMs: number; requestsPerMinute: number; requestsPerDay: number; roleplayIdleMinutes: number };
+  speech?: { apiKey: string; model: string; timeoutMs: number };
 }
 
 function integer(env: NodeJS.ProcessEnv, key: string, fallback: number, max: number): number {
@@ -84,9 +85,17 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   };
   const apiKey = env.GEMINI_API_KEY;
   if (apiKey && !/^[\x21-\x7e]{1,512}$/.test(apiKey)) throw new Error('Invalid GEMINI_API_KEY');
+  let speech: AppConfig['speech'];
+  if (env.DEEPGRAM_API_KEY) {
+    const model = env.DEEPGRAM_MODEL || 'nova-3';
+    if (!/^[a-z0-9-]{1,64}$/.test(model)) throw new Error('Invalid DEEPGRAM_MODEL');
+    if (!/^[\x21-\x7e]+$/.test(env.DEEPGRAM_API_KEY)) throw new Error('Invalid DEEPGRAM_API_KEY');
+    speech = { apiKey: env.DEEPGRAM_API_KEY, model, timeoutMs: integer(env, 'DEEPGRAM_TIMEOUT_MS', 5000, 30000) };
+  }
   return {
     ai: apiKey ? { apiKey, ...aiSettings } : undefined,
     corsOrigins,
+    speech,
     ocr: {warmup:ocrWarmup==='true',engine:ocrEngine as 'native'|'wasm'},
     auth,
     port: integer(env, 'PORT', 3000, 65535),

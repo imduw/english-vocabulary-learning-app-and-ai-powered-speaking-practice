@@ -15,6 +15,7 @@
     "test:supabase:progress-flutter": "node --env-file=.env.supabase.local scripts/verify-supabase-progress-flutter.mjs",
     "test:supabase:registration:begin": "npm run build && node --env-file=.env.supabase.local scripts/verify-supabase-registration.mjs --begin",
     "test:supabase:registration:complete": "node --env-file=.env.supabase.local scripts/verify-supabase-registration.mjs --complete",
+    "benchmark:stt": "npm run build && node --env-file-if-exists=.env scripts/benchmark-stt.mjs",
     "benchmark:progress": "npm run build && node scripts/benchmark-progress.mjs",
     "test:postgres": "npm run build && node scripts/verify-local.mjs",
     "test:backup": "node scripts/check-backup-restore.mjs",

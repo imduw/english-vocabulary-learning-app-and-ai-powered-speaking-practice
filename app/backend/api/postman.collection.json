@@ -41,6 +41,7 @@
     }
   ],
   "item": [
+    {"name": "[implemented] createSpeechToken", "request": {"method": "POST", "url": "{{base_url}}/api/v1/speech/token", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]}, "description": "Temporary speech-to-text token; requires DEEPGRAM_API_KEY on the server.", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"language\":\"en-US\"}"}}, "response": []},
     {
       "name": "[implemented] getReadiness",
       "request": {

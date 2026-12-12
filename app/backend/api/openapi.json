@@ -3128,7 +3128,8 @@
                       "formal",
                       "informal",
                       "professional",
-                      "colloquial"
+                      "colloquial",
+                      "neutral"
                     ],
                     "description": "Requested style. Defaults to neutral when omitted."
                   }

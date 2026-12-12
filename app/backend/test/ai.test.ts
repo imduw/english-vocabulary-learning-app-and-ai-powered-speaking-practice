@@ -5,11 +5,12 @@ import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ApiError as GeminiApiError } from '@google/genai';
 import { AiController, AiResponseInterceptor } from '../src/ai/ai.controller';
-import { MAX_HISTORY } from '../src/ai/ai.input';
+import { EXAMPLE_TONES, examplesInput, MAX_HISTORY } from '../src/ai/ai.input';
 import { AiQuota } from '../src/ai/ai-quota';
 import { AiService } from '../src/ai/ai.service';
 import { DictionaryFallback } from '../src/ai/dictionary-fallback.service';
 import { ExplanationCache } from '../src/ai/explanation-cache';
+import { examplesSchema, matches } from '../src/ai/ai.schema';
 import { GeminiClient, GeminiRequest, GeminiResult } from '../src/ai/ai.types';
 import { GoogleGeminiClient } from '../src/ai/gemini.client';
 import { SupabaseAuthService } from '../src/auth/supabase-auth.service';
@@ -20,6 +21,18 @@ import { AppConfig, readConfig } from '../src/config';
 import { APP_CONFIG } from '../src/database/database.service';
 
 Logger.overrideLogger(false);
+
+test('examplesInput validates all supported tones', () => {
+  assert.equal(examplesInput({ word: 'run' }).tone, 'neutral');
+
+  for (const tone of EXAMPLE_TONES) {
+    assert.equal(examplesInput({ word: 'run', tone }).tone, tone);
+  }
+
+  assert.throws(
+    () => examplesInput({ word: 'run', tone: 'academic' }),
+  );
+});
 const local = { DATABASE_URL: 'postgresql://demo:demo@127.0.0.1:5432/vocabulary', DATABASE_SSL: 'false' };
 const config = (extra: Record<string, string> = {}) => readConfig({ ...local, GEMINI_API_KEY: 'fake-test-key', ...extra });
 
@@ -62,7 +75,9 @@ const providerError = (status: number, message = 'provider detail') => new Gemin
 test('three features use configured models and server-owned fields', async () => {
   const { service, calls } = setup([explanation, examples, turn], config({ GEMINI_VOCABULARY_MODEL: 'vocab-model', GEMINI_ROLEPLAY_MODEL: 'talk-model' }));
   assert.deepEqual(await service.explain('a', { word: ' abandon ', level: 'B1' }), { word: 'abandon', level: 'B1', source: 'ai', entries: [entry] });
-  assert.equal((await service.examples('a', { word: 'leave' })).examples.length, 3);
+  assert.equal((await service.examples('a', { word: 'leave', tone: 'professional' })).examples.length, 3);
+  assert.equal(JSON.parse(calls[1]!.userContent).tone, 'professional');
+  assert.match(calls[1]!.systemInstruction, /professional/);
   const opened = await service.roleplay('a', { scenario: 'cafe' });
   assert.match(opened.session_id, /^[0-9a-f-]{36}$/);
   assert.deepEqual(opened.turn, { role: 'assistant', message: 'Hello!', correction: null });
@@ -125,6 +140,49 @@ test('rules beyond the schema: example count, highlight and roleplay completion'
   for (const bad of [done, { ...turn, feedback }]) {
     await rejects(setup([bad, bad]).service.roleplay('a', { scenario: 'cafe' }), 503, 'AI_UNAVAILABLE');
   }
+});
+
+test('examples response schema accepts 50 common English words', () => {
+  const words = [
+    'apple', 'book', 'water', 'house', 'school',
+    'friend', 'family', 'work', 'study', 'learn',
+    'speak', 'write', 'read', 'listen', 'watch',
+    'go', 'come', 'make', 'take', 'give',
+    'get', 'know', 'think', 'feel', 'want',
+    'need', 'help', 'play', 'run', 'walk',
+    'eat', 'drink', 'sleep', 'happy', 'sad',
+    'beautiful', 'important', 'different', 'easy', 'difficult',
+    'good', 'bad', 'big', 'small', 'time',
+    'day', 'people', 'place', 'change', 'create',
+  ];
+
+  for (const word of words) {
+    const result = {
+      examples: Array(3).fill({
+        segments: [{ text: word, highlight: true }],
+        translation: 'Bản dịch kiểm thử.',
+        grammar_point: null,
+      }),
+    };
+
+    assert.equal(
+      matches(examplesSchema, result),
+      true,
+      `Invalid example schema for "${word}"`,
+    );
+
+    assert.equal(
+      result.examples.every(item =>
+        item.segments.some((segment: { text: string; highlight: boolean }) =>
+          segment.highlight && segment.text.includes(word),
+        ),
+      ),
+      true,
+      `Incorrect highlight for "${word}"`,
+    );
+  }
+
+  assert.equal(words.length, 50);
 });
 
 test('a session at the history limit can still be ended and assessed', async () => {

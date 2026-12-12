@@ -30,6 +30,12 @@
       "value": "1",
       "type": "default",
       "enabled": true
+    },
+    {
+      "key": "session_id",
+      "value": "55555555-5555-4555-8555-555555555555",
+      "type": "default",
+      "enabled": true
     }
   ],
   "_postman_variable_scope": "environment"

@@ -3235,6 +3235,7 @@
         ],
         "summary": "Open or continue a role-play conversation",
         "operationId": "roleplayTurn",
+        "deprecated": true,
         "x-implementation-status": "implemented",
         "x-contract-status": "provisional",
         "description": "PROVISIONAL contract (ai-specification.md section 10 is still open). Requires a Supabase JWT. Per-account minute and daily limits, one AI request at a time, in memory per process. 503 when Gemini is not configured or fails. Stateless: the client sends history (at most 40 messages and 12000 characters; an end request without a new message may carry one exchange more). Send only scenario to start; then session_id, history and message, or end=true for feedback.",
@@ -3460,6 +3461,2552 @@
           },
           "401": {
             "$ref": "#/components/responses/401"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/roleplay/personas": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "List role-play personas",
+        "operationId": "listRoleplayPersonas",
+        "x-implementation-status": "implemented",
+        "x-contract-status": "provisional",
+        "description": "PROVISIONAL (NGU-05). Static server-owned list.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "barista",
+                              "airport_staff",
+                              "job_interviewer",
+                              "friend"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "situation": {
+                            "type": "string"
+                          },
+                          "learner_role": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "situation",
+                          "learner_role"
+                        ]
+                      }
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data",
+                    "error",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "status": "ok",
+                  "data": [
+                    {
+                      "id": "barista",
+                      "title": "Barista",
+                      "situation": "The learner is ordering food and drinks at the counter.",
+                      "learner_role": "a customer"
+                    }
+                  ],
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/roleplay/sessions": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Start a role-play session",
+        "operationId": "createRoleplaySession",
+        "x-implementation-status": "implemented",
+        "x-contract-status": "provisional",
+        "description": "PROVISIONAL (NGU-05). Generates the opening line. card_ids (max 10) or deck_id choose target words; if both are omitted up to 5 cards are picked, due first; card_ids [] disables tracking.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "persona": {
+                    "type": "string",
+                    "enum": [
+                      "barista",
+                      "airport_staff",
+                      "job_interviewer",
+                      "friend"
+                    ]
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2",
+                      null
+                    ],
+                    "nullable": true
+                  },
+                  "card_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 10
+                  },
+                  "deck_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "persona"
+                ]
+              },
+              "example": {
+                "persona": "barista",
+                "level": "A2"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "session_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "persona": {
+                          "type": "string",
+                          "enum": [
+                            "barista",
+                            "airport_staff",
+                            "job_interviewer",
+                            "friend"
+                          ]
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "A1",
+                            "A2",
+                            "B1",
+                            "B2",
+                            "C1",
+                            "C2",
+                            null
+                          ],
+                          "nullable": true
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "completed",
+                            "expired"
+                          ]
+                        },
+                        "exchanges": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "max_exchanges": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "vocabulary": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "card_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "word": {
+                                "type": "string"
+                              },
+                              "used_count": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "first_used_turn": {
+                                "type": "integer",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "card_id",
+                              "word",
+                              "used_count",
+                              "first_used_turn"
+                            ]
+                          }
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "reply": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "user",
+                                "assistant"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "client_message_id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "nullable": true
+                            },
+                            "correction": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "category": {
+                                  "type": "string",
+                                  "enum": [
+                                    "grammar",
+                                    "vocabulary",
+                                    "coherence"
+                                  ]
+                                },
+                                "original": {
+                                  "type": "string"
+                                },
+                                "suggestion": {
+                                  "type": "string"
+                                },
+                                "explanation": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "category",
+                                "original",
+                                "suggestion",
+                                "explanation"
+                              ],
+                              "nullable": true
+                            },
+                            "suggest_end": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "role",
+                            "message",
+                            "at"
+                          ]
+                        },
+                        "messages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "user",
+                                  "assistant"
+                                ]
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "client_message_id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "correction": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "category": {
+                                    "type": "string",
+                                    "enum": [
+                                      "grammar",
+                                      "vocabulary",
+                                      "coherence"
+                                    ]
+                                  },
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "suggestion": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "category",
+                                  "original",
+                                  "suggestion",
+                                  "explanation"
+                                ],
+                                "nullable": true
+                              },
+                              "suggest_end": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "role",
+                              "message",
+                              "at"
+                            ]
+                          }
+                        },
+                        "report": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "grammar": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "vocabulary": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "coherence": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "grammar_mistakes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "correction": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "original",
+                                  "correction",
+                                  "explanation"
+                                ]
+                              }
+                            },
+                            "natural_alternatives": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "suggestion": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "original",
+                                  "suggestion",
+                                  "explanation"
+                                ]
+                              }
+                            },
+                            "encouragement": {
+                              "type": "string"
+                            },
+                            "next_steps": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "pronunciation": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "assessed": {
+                                  "type": "boolean",
+                                  "enum": [
+                                    false
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "assessed",
+                                "reason"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "grammar",
+                            "vocabulary",
+                            "coherence",
+                            "grammar_mistakes",
+                            "natural_alternatives",
+                            "encouragement",
+                            "next_steps",
+                            "pronunciation"
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "session_id",
+                        "persona",
+                        "level",
+                        "status",
+                        "exchanges",
+                        "max_exchanges",
+                        "vocabulary",
+                        "created_at",
+                        "updated_at",
+                        "expires_at",
+                        "messages",
+                        "report"
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data",
+                    "error",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "status": "ok",
+                  "data": {
+                    "session_id": "55555555-5555-4555-8555-555555555555",
+                    "persona": "barista",
+                    "level": "A2",
+                    "status": "active",
+                    "exchanges": 0,
+                    "max_exchanges": 30,
+                    "vocabulary": [
+                      {
+                        "card_id": "30000000-0000-4000-8000-000000000001",
+                        "word": "coffee",
+                        "used_count": 0,
+                        "first_used_turn": null
+                      }
+                    ],
+                    "created_at": "2026-12-12T03:00:00.000Z",
+                    "updated_at": "2026-12-12T03:00:00.000Z",
+                    "expires_at": "2026-12-12T03:30:00.000Z",
+                    "messages": [
+                      {
+                        "role": "assistant",
+                        "message": "Hi! What can I get for you?",
+                        "at": "2026-12-12T03:00:00.000Z",
+                        "correction": null,
+                        "suggest_end": false
+                      }
+                    ],
+                    "report": null
+                  },
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "List own sessions",
+        "operationId": "listRoleplaySessions",
+        "x-implementation-status": "implemented",
+        "x-contract-status": "provisional",
+        "description": "PROVISIONAL (NGU-05). Newest first, without transcripts or reports.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "session_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "persona": {
+                                "type": "string",
+                                "enum": [
+                                  "barista",
+                                  "airport_staff",
+                                  "job_interviewer",
+                                  "friend"
+                                ]
+                              },
+                              "level": {
+                                "type": "string",
+                                "enum": [
+                                  "A1",
+                                  "A2",
+                                  "B1",
+                                  "B2",
+                                  "C1",
+                                  "C2",
+                                  null
+                                ],
+                                "nullable": true
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "completed",
+                                  "expired"
+                                ]
+                              },
+                              "exchanges": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "max_exchanges": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "vocabulary": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "card_id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "word": {
+                                      "type": "string"
+                                    },
+                                    "used_count": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "first_used_turn": {
+                                      "type": "integer",
+                                      "nullable": true
+                                    }
+                                  },
+                                  "required": [
+                                    "card_id",
+                                    "word",
+                                    "used_count",
+                                    "first_used_turn"
+                                  ]
+                                }
+                              },
+                              "created_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "updated_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "expires_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "session_id",
+                              "persona",
+                              "level",
+                              "status",
+                              "exchanges",
+                              "max_exchanges",
+                              "vocabulary",
+                              "created_at",
+                              "updated_at",
+                              "expires_at"
+                            ]
+                          }
+                        },
+                        "pagination": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "limit": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "offset": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "has_more": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "limit",
+                            "offset",
+                            "has_more"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "pagination"
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data",
+                    "error",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "status": "ok",
+                  "data": {
+                    "items": [
+                      {
+                        "session_id": "55555555-5555-4555-8555-555555555555",
+                        "persona": "barista",
+                        "level": "A2",
+                        "status": "active",
+                        "exchanges": 0,
+                        "max_exchanges": 30,
+                        "vocabulary": [
+                          {
+                            "card_id": "30000000-0000-4000-8000-000000000001",
+                            "word": "coffee",
+                            "used_count": 0,
+                            "first_used_turn": null
+                          }
+                        ],
+                        "created_at": "2026-12-12T03:00:00.000Z",
+                        "updated_at": "2026-12-12T03:00:00.000Z",
+                        "expires_at": "2026-12-12T03:30:00.000Z"
+                      }
+                    ],
+                    "pagination": {
+                      "limit": 20,
+                      "offset": 0,
+                      "has_more": false
+                    }
+                  },
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/roleplay/sessions/{id}": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Get history and final report",
+        "operationId": "getRoleplaySession",
+        "x-implementation-status": "implemented",
+        "x-contract-status": "provisional",
+        "description": "PROVISIONAL (NGU-05). Only the owner can read it; anything else is 404.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "session_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "persona": {
+                          "type": "string",
+                          "enum": [
+                            "barista",
+                            "airport_staff",
+                            "job_interviewer",
+                            "friend"
+                          ]
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "A1",
+                            "A2",
+                            "B1",
+                            "B2",
+                            "C1",
+                            "C2",
+                            null
+                          ],
+                          "nullable": true
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "completed",
+                            "expired"
+                          ]
+                        },
+                        "exchanges": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "max_exchanges": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "vocabulary": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "card_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "word": {
+                                "type": "string"
+                              },
+                              "used_count": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "first_used_turn": {
+                                "type": "integer",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "card_id",
+                              "word",
+                              "used_count",
+                              "first_used_turn"
+                            ]
+                          }
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "reply": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "user",
+                                "assistant"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "client_message_id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "nullable": true
+                            },
+                            "correction": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "category": {
+                                  "type": "string",
+                                  "enum": [
+                                    "grammar",
+                                    "vocabulary",
+                                    "coherence"
+                                  ]
+                                },
+                                "original": {
+                                  "type": "string"
+                                },
+                                "suggestion": {
+                                  "type": "string"
+                                },
+                                "explanation": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "category",
+                                "original",
+                                "suggestion",
+                                "explanation"
+                              ],
+                              "nullable": true
+                            },
+                            "suggest_end": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "role",
+                            "message",
+                            "at"
+                          ]
+                        },
+                        "messages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "user",
+                                  "assistant"
+                                ]
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "client_message_id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "correction": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "category": {
+                                    "type": "string",
+                                    "enum": [
+                                      "grammar",
+                                      "vocabulary",
+                                      "coherence"
+                                    ]
+                                  },
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "suggestion": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "category",
+                                  "original",
+                                  "suggestion",
+                                  "explanation"
+                                ],
+                                "nullable": true
+                              },
+                              "suggest_end": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "role",
+                              "message",
+                              "at"
+                            ]
+                          }
+                        },
+                        "report": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "grammar": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "vocabulary": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "coherence": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "grammar_mistakes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "correction": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "original",
+                                  "correction",
+                                  "explanation"
+                                ]
+                              }
+                            },
+                            "natural_alternatives": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "suggestion": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "original",
+                                  "suggestion",
+                                  "explanation"
+                                ]
+                              }
+                            },
+                            "encouragement": {
+                              "type": "string"
+                            },
+                            "next_steps": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "pronunciation": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "assessed": {
+                                  "type": "boolean",
+                                  "enum": [
+                                    false
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "assessed",
+                                "reason"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "grammar",
+                            "vocabulary",
+                            "coherence",
+                            "grammar_mistakes",
+                            "natural_alternatives",
+                            "encouragement",
+                            "next_steps",
+                            "pronunciation"
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "session_id",
+                        "persona",
+                        "level",
+                        "status",
+                        "exchanges",
+                        "max_exchanges",
+                        "vocabulary",
+                        "created_at",
+                        "updated_at",
+                        "expires_at",
+                        "messages",
+                        "report"
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data",
+                    "error",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "status": "ok",
+                  "data": {
+                    "session_id": "55555555-5555-4555-8555-555555555555",
+                    "persona": "barista",
+                    "level": "A2",
+                    "status": "completed",
+                    "exchanges": 1,
+                    "max_exchanges": 30,
+                    "vocabulary": [
+                      {
+                        "card_id": "30000000-0000-4000-8000-000000000001",
+                        "word": "coffee",
+                        "used_count": 1,
+                        "first_used_turn": 1
+                      }
+                    ],
+                    "created_at": "2026-12-12T03:00:00.000Z",
+                    "updated_at": "2026-12-12T03:00:00.000Z",
+                    "expires_at": "2026-12-12T03:30:00.000Z",
+                    "messages": [
+                      {
+                        "role": "assistant",
+                        "message": "Hi! What can I get for you?",
+                        "at": "2026-12-12T03:00:00.000Z",
+                        "correction": null,
+                        "suggest_end": false
+                      },
+                      {
+                        "role": "user",
+                        "message": "I wants a coffee.",
+                        "at": "2026-12-12T03:00:00.000Z",
+                        "client_message_id": null
+                      },
+                      {
+                        "role": "assistant",
+                        "message": "Sure. What size?",
+                        "at": "2026-12-12T03:00:00.000Z",
+                        "correction": {
+                          "category": "grammar",
+                          "original": "I wants",
+                          "suggestion": "I want",
+                          "explanation": "Chủ ngữ I đi với động từ nguyên mẫu."
+                        },
+                        "suggest_end": false
+                      }
+                    ],
+                    "report": {
+                      "grammar": {
+                        "rating": "developing",
+                        "comment": "Cần chú ý chia động từ."
+                      },
+                      "vocabulary": {
+                        "rating": "good",
+                        "comment": "Dùng từ phù hợp."
+                      },
+                      "coherence": {
+                        "rating": "good",
+                        "comment": "Trả lời đúng ngữ cảnh."
+                      },
+                      "grammar_mistakes": [
+                        {
+                          "original": "I wants",
+                          "correction": "I want",
+                          "explanation": "Chia động từ."
+                        }
+                      ],
+                      "natural_alternatives": [],
+                      "encouragement": "Bạn làm tốt lắm!",
+                      "next_steps": [
+                        "Luyện câu hỏi lịch sự."
+                      ],
+                      "pronunciation": {
+                        "assessed": false,
+                        "reason": "Text-only session: no audio was analysed."
+                      }
+                    }
+                  },
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/roleplay/sessions/{id}/messages": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Send a learner message",
+        "operationId": "sendRoleplayMessage",
+        "x-implementation-status": "implemented",
+        "x-contract-status": "provisional",
+        "description": "PROVISIONAL (NGU-05). reply is the new assistant turn. Repeating client_message_id returns the stored reply without calling Gemini. 409: session ended, 30-message limit, or a concurrent change. 410: expired.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "client_message_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "message"
+                ]
+              },
+              "example": {
+                "message": "I wants a coffee."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "session_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "persona": {
+                          "type": "string",
+                          "enum": [
+                            "barista",
+                            "airport_staff",
+                            "job_interviewer",
+                            "friend"
+                          ]
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "A1",
+                            "A2",
+                            "B1",
+                            "B2",
+                            "C1",
+                            "C2",
+                            null
+                          ],
+                          "nullable": true
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "completed",
+                            "expired"
+                          ]
+                        },
+                        "exchanges": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "max_exchanges": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "vocabulary": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "card_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "word": {
+                                "type": "string"
+                              },
+                              "used_count": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "first_used_turn": {
+                                "type": "integer",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "card_id",
+                              "word",
+                              "used_count",
+                              "first_used_turn"
+                            ]
+                          }
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "reply": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "user",
+                                "assistant"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "client_message_id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "nullable": true
+                            },
+                            "correction": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "category": {
+                                  "type": "string",
+                                  "enum": [
+                                    "grammar",
+                                    "vocabulary",
+                                    "coherence"
+                                  ]
+                                },
+                                "original": {
+                                  "type": "string"
+                                },
+                                "suggestion": {
+                                  "type": "string"
+                                },
+                                "explanation": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "category",
+                                "original",
+                                "suggestion",
+                                "explanation"
+                              ],
+                              "nullable": true
+                            },
+                            "suggest_end": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "role",
+                            "message",
+                            "at"
+                          ]
+                        },
+                        "messages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "user",
+                                  "assistant"
+                                ]
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "client_message_id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "correction": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "category": {
+                                    "type": "string",
+                                    "enum": [
+                                      "grammar",
+                                      "vocabulary",
+                                      "coherence"
+                                    ]
+                                  },
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "suggestion": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "category",
+                                  "original",
+                                  "suggestion",
+                                  "explanation"
+                                ],
+                                "nullable": true
+                              },
+                              "suggest_end": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "role",
+                              "message",
+                              "at"
+                            ]
+                          }
+                        },
+                        "report": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "grammar": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "vocabulary": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "coherence": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "grammar_mistakes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "correction": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "original",
+                                  "correction",
+                                  "explanation"
+                                ]
+                              }
+                            },
+                            "natural_alternatives": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "suggestion": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "original",
+                                  "suggestion",
+                                  "explanation"
+                                ]
+                              }
+                            },
+                            "encouragement": {
+                              "type": "string"
+                            },
+                            "next_steps": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "pronunciation": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "assessed": {
+                                  "type": "boolean",
+                                  "enum": [
+                                    false
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "assessed",
+                                "reason"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "grammar",
+                            "vocabulary",
+                            "coherence",
+                            "grammar_mistakes",
+                            "natural_alternatives",
+                            "encouragement",
+                            "next_steps",
+                            "pronunciation"
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "session_id",
+                        "persona",
+                        "level",
+                        "status",
+                        "exchanges",
+                        "max_exchanges",
+                        "vocabulary",
+                        "created_at",
+                        "updated_at",
+                        "expires_at",
+                        "messages",
+                        "report"
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data",
+                    "error",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "status": "ok",
+                  "data": {
+                    "session_id": "55555555-5555-4555-8555-555555555555",
+                    "persona": "barista",
+                    "level": "A2",
+                    "status": "active",
+                    "exchanges": 1,
+                    "max_exchanges": 30,
+                    "vocabulary": [
+                      {
+                        "card_id": "30000000-0000-4000-8000-000000000001",
+                        "word": "coffee",
+                        "used_count": 1,
+                        "first_used_turn": 1
+                      }
+                    ],
+                    "created_at": "2026-12-12T03:00:00.000Z",
+                    "updated_at": "2026-12-12T03:00:00.000Z",
+                    "expires_at": "2026-12-12T03:30:00.000Z",
+                    "reply": {
+                      "role": "assistant",
+                      "message": "Sure. What size?",
+                      "at": "2026-12-12T03:00:00.000Z",
+                      "correction": {
+                        "category": "grammar",
+                        "original": "I wants",
+                        "suggestion": "I want",
+                        "explanation": "Chủ ngữ I đi với động từ nguyên mẫu."
+                      },
+                      "suggest_end": false
+                    },
+                    "messages": [
+                      {
+                        "role": "assistant",
+                        "message": "Hi! What can I get for you?",
+                        "at": "2026-12-12T03:00:00.000Z",
+                        "correction": null,
+                        "suggest_end": false
+                      },
+                      {
+                        "role": "user",
+                        "message": "I wants a coffee.",
+                        "at": "2026-12-12T03:00:00.000Z",
+                        "client_message_id": null
+                      },
+                      {
+                        "role": "assistant",
+                        "message": "Sure. What size?",
+                        "at": "2026-12-12T03:00:00.000Z",
+                        "correction": {
+                          "category": "grammar",
+                          "original": "I wants",
+                          "suggestion": "I want",
+                          "explanation": "Chủ ngữ I đi với động từ nguyên mẫu."
+                        },
+                        "suggest_end": false
+                      }
+                    ],
+                    "report": null
+                  },
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "410": {
+            "description": "Session expired (SESSION_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/roleplay/sessions/{id}/end": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "End a session and evaluate it",
+        "operationId": "endRoleplaySession",
+        "x-implementation-status": "implemented",
+        "x-contract-status": "provisional",
+        "description": "PROVISIONAL (NGU-05). Idempotent. Allowed after expiry. report is null if the learner sent nothing. Pronunciation is never assessed from text.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "session_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "persona": {
+                          "type": "string",
+                          "enum": [
+                            "barista",
+                            "airport_staff",
+                            "job_interviewer",
+                            "friend"
+                          ]
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "A1",
+                            "A2",
+                            "B1",
+                            "B2",
+                            "C1",
+                            "C2",
+                            null
+                          ],
+                          "nullable": true
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "completed",
+                            "expired"
+                          ]
+                        },
+                        "exchanges": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "max_exchanges": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "vocabulary": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "card_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "word": {
+                                "type": "string"
+                              },
+                              "used_count": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "first_used_turn": {
+                                "type": "integer",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "card_id",
+                              "word",
+                              "used_count",
+                              "first_used_turn"
+                            ]
+                          }
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "reply": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "user",
+                                "assistant"
+                              ]
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "client_message_id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "nullable": true
+                            },
+                            "correction": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "category": {
+                                  "type": "string",
+                                  "enum": [
+                                    "grammar",
+                                    "vocabulary",
+                                    "coherence"
+                                  ]
+                                },
+                                "original": {
+                                  "type": "string"
+                                },
+                                "suggestion": {
+                                  "type": "string"
+                                },
+                                "explanation": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "category",
+                                "original",
+                                "suggestion",
+                                "explanation"
+                              ],
+                              "nullable": true
+                            },
+                            "suggest_end": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "role",
+                            "message",
+                            "at"
+                          ]
+                        },
+                        "messages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "user",
+                                  "assistant"
+                                ]
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "client_message_id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "correction": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "category": {
+                                    "type": "string",
+                                    "enum": [
+                                      "grammar",
+                                      "vocabulary",
+                                      "coherence"
+                                    ]
+                                  },
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "suggestion": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "category",
+                                  "original",
+                                  "suggestion",
+                                  "explanation"
+                                ],
+                                "nullable": true
+                              },
+                              "suggest_end": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "role",
+                              "message",
+                              "at"
+                            ]
+                          }
+                        },
+                        "report": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "grammar": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "vocabulary": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "coherence": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "rating": {
+                                  "type": "string",
+                                  "enum": [
+                                    "needs_practice",
+                                    "developing",
+                                    "good",
+                                    "strong"
+                                  ]
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "comment"
+                              ]
+                            },
+                            "grammar_mistakes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "correction": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "original",
+                                  "correction",
+                                  "explanation"
+                                ]
+                              }
+                            },
+                            "natural_alternatives": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "original": {
+                                    "type": "string"
+                                  },
+                                  "suggestion": {
+                                    "type": "string"
+                                  },
+                                  "explanation": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "original",
+                                  "suggestion",
+                                  "explanation"
+                                ]
+                              }
+                            },
+                            "encouragement": {
+                              "type": "string"
+                            },
+                            "next_steps": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "pronunciation": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "assessed": {
+                                  "type": "boolean",
+                                  "enum": [
+                                    false
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "assessed",
+                                "reason"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "grammar",
+                            "vocabulary",
+                            "coherence",
+                            "grammar_mistakes",
+                            "natural_alternatives",
+                            "encouragement",
+                            "next_steps",
+                            "pronunciation"
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "session_id",
+                        "persona",
+                        "level",
+                        "status",
+                        "exchanges",
+                        "max_exchanges",
+                        "vocabulary",
+                        "created_at",
+                        "updated_at",
+                        "expires_at",
+                        "messages",
+                        "report"
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data",
+                    "error",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "status": "ok",
+                  "data": {
+                    "session_id": "55555555-5555-4555-8555-555555555555",
+                    "persona": "barista",
+                    "level": "A2",
+                    "status": "completed",
+                    "exchanges": 1,
+                    "max_exchanges": 30,
+                    "vocabulary": [
+                      {
+                        "card_id": "30000000-0000-4000-8000-000000000001",
+                        "word": "coffee",
+                        "used_count": 1,
+                        "first_used_turn": 1
+                      }
+                    ],
+                    "created_at": "2026-12-12T03:00:00.000Z",
+                    "updated_at": "2026-12-12T03:00:00.000Z",
+                    "expires_at": "2026-12-12T03:30:00.000Z",
+                    "messages": [
+                      {
+                        "role": "assistant",
+                        "message": "Hi! What can I get for you?",
+                        "at": "2026-12-12T03:00:00.000Z",
+                        "correction": null,
+                        "suggest_end": false
+                      },
+                      {
+                        "role": "user",
+                        "message": "I wants a coffee.",
+                        "at": "2026-12-12T03:00:00.000Z",
+                        "client_message_id": null
+                      },
+                      {
+                        "role": "assistant",
+                        "message": "Sure. What size?",
+                        "at": "2026-12-12T03:00:00.000Z",
+                        "correction": {
+                          "category": "grammar",
+                          "original": "I wants",
+                          "suggestion": "I want",
+                          "explanation": "Chủ ngữ I đi với động từ nguyên mẫu."
+                        },
+                        "suggest_end": false
+                      }
+                    ],
+                    "report": {
+                      "grammar": {
+                        "rating": "developing",
+                        "comment": "Cần chú ý chia động từ."
+                      },
+                      "vocabulary": {
+                        "rating": "good",
+                        "comment": "Dùng từ phù hợp."
+                      },
+                      "coherence": {
+                        "rating": "good",
+                        "comment": "Trả lời đúng ngữ cảnh."
+                      },
+                      "grammar_mistakes": [
+                        {
+                          "original": "I wants",
+                          "correction": "I want",
+                          "explanation": "Chia động từ."
+                        }
+                      ],
+                      "natural_alternatives": [],
+                      "encouragement": "Bạn làm tốt lắm!",
+                      "next_steps": [
+                        "Luyện câu hỏi lịch sự."
+                      ],
+                      "pronunciation": {
+                        "assessed": false,
+                        "reason": "Text-only session: no audio was analysed."
+                      }
+                    }
+                  },
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
           },
           "422": {
             "$ref": "#/components/responses/422"

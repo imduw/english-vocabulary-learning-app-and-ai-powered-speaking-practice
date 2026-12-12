@@ -71,7 +71,7 @@ test('PostgreSQL schema, migration history and ownership constraints', async (t)
         await assert.rejects(db.query('INSERT INTO app.decks(id,user_id,name) VALUES ($1,$2,$3)', ['20000000-0000-4000-8000-000000000099', userA, 'Denied']), { code: '42501' });
       } finally { await db.exec('RESET ROLE'); }
       const protectedTables = (await db.query("SELECT count(*)::int AS count FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='app' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity")).rows[0].count;
-      assert.equal(protectedTables, 13);
+      assert.equal(protectedTables, 14);
     });
   } finally { await db.close(); }
 });

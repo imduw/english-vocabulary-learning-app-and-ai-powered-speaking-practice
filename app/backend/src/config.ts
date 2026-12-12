@@ -8,7 +8,7 @@ export interface AppConfig {
   auth?: { issuer: string; jwksUrl: string; publishableKey?: string };
   ocr?: { warmup: boolean; engine?: 'native'|'wasm' };
   /** Absent without GEMINI_API_KEY: AI routes then answer 503. */
-  ai?: { apiKey: string; vocabularyModel: string; roleplayModel: string; timeoutMs: number; requestsPerMinute: number; requestsPerDay: number };
+  ai?: { apiKey: string; vocabularyModel: string; roleplayModel: string; timeoutMs: number; requestsPerMinute: number; requestsPerDay: number; roleplayIdleMinutes: number };
 }
 
 function integer(env: NodeJS.ProcessEnv, key: string, fallback: number, max: number): number {
@@ -71,6 +71,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     return value;
   };
   const aiSettings = {
+    roleplayIdleMinutes: integer(env, 'AI_ROLEPLAY_IDLE_MINUTES', 30, 1440),
     vocabularyModel: model('GEMINI_VOCABULARY_MODEL', 'gemini-3.5-flash-lite'),
     roleplayModel: model('GEMINI_ROLEPLAY_MODEL', 'gemini-3.8-flash'),
     timeoutMs: integer(env, 'AI_TIMEOUT_MS', 10000, 60000),

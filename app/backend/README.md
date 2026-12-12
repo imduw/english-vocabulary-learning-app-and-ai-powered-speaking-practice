@@ -165,3 +165,5 @@ Kiểm tra quyền truy cập model (tốn vài token): `npm run ai:check`.
 - Hạn mức theo tài khoản nằm trong bộ nhớ của từng process: mất khi khởi động lại, không chia sẻ giữa nhiều replica.
 - Hội thoại không được lưu ở server: `history` do client gửi nên chỉ được coi là dữ liệu không tin cậy, và `session_id` chỉ dùng để đối chiếu.
 - Chống prompt injection bằng cách tách system instruction khỏi dữ liệu và kiểm tra cấu trúc phản hồi. Cách này giảm rủi ro, không loại bỏ hoàn toàn.
+
+Role-play sessions (NGU-05): see [docs/ai-roleplay.md](../../docs/ai-roleplay.md). Run `npm run db:migrate` to apply migration 008.

@@ -19,7 +19,7 @@ class Attempt extends Error {
   constructor(readonly failure: Failure, readonly retryAfterMs?: number) { super(failure); }
 }
 
-interface Generation<T> {
+export interface Generation<T> {
   feature: AiFeature;
   model: string;
   systemInstruction: string;
@@ -80,6 +80,11 @@ export class AiService {
       turn: { role: 'assistant', ...result.turn },
       is_completed: result.is_completed, feedback: result.feedback,
     };
+  }
+
+  /** Entry point for other AI features: same quota, retry and validation. */
+  structured<T>(user: string, generation: Omit<Generation<T>, 'model'>): Promise<T> {
+    return this.run(user, ai => this.generate<T>({ ...generation, model: ai.roleplayModel }));
   }
 
   private async run<T>(user: string, work: (ai: NonNullable<AppConfig['ai']>) => Promise<T>): Promise<T> {

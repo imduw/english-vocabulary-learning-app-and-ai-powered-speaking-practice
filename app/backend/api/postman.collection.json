@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CAM Backend API — 0.9.0-draft",
-    "description": "30 implemented operations including public Supabase-backed Auth. Import a local environment and replace fictional credential/UUID examples before individual requests. Never export real tokens/passwords; do not run the full collection on shared data.",
+    "description": "36 implemented operations including public Supabase-backed Auth. Import a local environment and replace fictional credential/UUID examples before individual requests. Never export real tokens/passwords; do not run the full collection on shared data.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -34,6 +34,10 @@
     {
       "key": "base_version",
       "value": "1"
+    },
+    {
+      "key": "session_id",
+      "value": "55555555-5555-4555-8555-555555555555"
     }
   ],
   "item": [
@@ -664,6 +668,104 @@
           "raw": "{\"scenario\":\"cafe\",\"level\":\"A2\"}"
         },
         "description": "Provisional AI contract. Calls Gemini and spends quota."
+      },
+      "response": []
+    },
+    {
+      "name": "[implemented] listRoleplayPersonas",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/ai/roleplay/personas",
+        "description": "Provisional NGU-05 contract. Set session_id from createRoleplaySession."
+      },
+      "response": []
+    },
+    {
+      "name": "[implemented] createRoleplaySession",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/ai/roleplay/sessions",
+        "description": "Provisional NGU-05 contract. Set session_id from createRoleplaySession.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"persona\": \"barista\", \"level\": \"A2\"}"
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "[implemented] listRoleplaySessions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/ai/roleplay/sessions",
+        "description": "Provisional NGU-05 contract. Set session_id from createRoleplaySession."
+      },
+      "response": []
+    },
+    {
+      "name": "[implemented] getRoleplaySession",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/ai/roleplay/sessions/{{session_id}}",
+        "description": "Provisional NGU-05 contract. Set session_id from createRoleplaySession."
+      },
+      "response": []
+    },
+    {
+      "name": "[implemented] sendRoleplayMessage",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/ai/roleplay/sessions/{{session_id}}/messages",
+        "description": "Provisional NGU-05 contract. Set session_id from createRoleplaySession.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"message\": \"I wants a coffee.\"}"
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "[implemented] endRoleplaySession",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/ai/roleplay/sessions/{{session_id}}/end",
+        "description": "Provisional NGU-05 contract. Set session_id from createRoleplaySession."
       },
       "response": []
     }

@@ -10,7 +10,7 @@ services:
       - "127.0.0.1:54329:5432"
     volumes:
       - cam_pgdata:/var/lib/postgresql/data
-      - ./database/local/bootstrap.sql:/docker-entrypoint-initdb.d/001-bootstrap.sql:ro
+      - ./database/local/bootstrap.sql:/docker-entrypoint-initdb.d/001-bootstrap.sql:ro,Z
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cam_migrator -d vocabulary"]
       interval: 3s

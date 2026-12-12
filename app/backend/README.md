@@ -147,3 +147,21 @@ Sau khi migration được dùng ở môi trường chia sẻ, thêm file `002_.
 Xem [tiến độ](../../docs/cam/implementation-status.md) và [từ điển schema](../../docs/cam/database-core.md). Backend đã kiểm chứng PostgreSQL local/Supabase thật; còn review, schema/module bổ sung và các kiểm tra nêu trong tiến độ trước khi đóng issue.
 
 Tài liệu đã đối chiếu: [NestJS](https://docs.nestjs.com/first-steps), [pg pooling](https://node-postgres.com/features/pooling), [pg SSL](https://node-postgres.com/features/ssl), [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [PGlite](https://pglite.dev/docs/).
+
+## AI (Gemini) — NGU-02
+
+Backend là nơi duy nhất gọi Gemini. Contract dưới đây là **tạm thời**, chờ nhóm thống nhất (`docs/ai-specification.md`, mục 10).
+
+| Route (POST, cần Bearer JWT) | Nội dung |
+|---|---|
+| `/api/v1/ai/vocabulary/explanations` | `{word, level?, language?}` |
+| `/api/v1/ai/vocabulary/examples` | `{word, level?, meaning?, topic?}` |
+| `/api/v1/ai/roleplay/turns` | Mở phiên: `{scenario, level?}`. Tiếp: `{session_id, scenario, level?, history, message}` hoặc `end: true` |
+
+Cấu hình: đặt `GEMINI_API_KEY` trong `.env` (không commit); các biến còn lại xem `.env.example`. Không có key thì route AI trả `503`.
+Kiểm tra quyền truy cập model (tốn vài token): `npm run ai:check`.
+
+- Mỗi yêu cầu gọi Gemini tối đa 2 lần; timeout mỗi lần là `AI_TIMEOUT_MS`.
+- Hạn mức theo tài khoản nằm trong bộ nhớ của từng process: mất khi khởi động lại, không chia sẻ giữa nhiều replica.
+- Hội thoại không được lưu ở server: `history` do client gửi nên chỉ được coi là dữ liệu không tin cậy, và `session_id` chỉ dùng để đối chiếu.
+- Chống prompt injection bằng cách tách system instruction khỏi dữ liệu và kiểm tra cấu trúc phản hồi. Cách này giảm rủi ro, không loại bỏ hoàn toàn.

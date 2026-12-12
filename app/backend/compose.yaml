@@ -10,7 +10,7 @@ services:
       - "127.0.0.1:54329:5432"
     volumes:
       - cam_pgdata:/var/lib/postgresql/data
-      - ./database/local/bootstrap.sql:/docker-entrypoint-initdb.d/001-bootstrap.sql:ro
+      - ./database/local/bootstrap.sql:/docker-entrypoint-initdb.d/001-bootstrap.sql:ro,Z
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cam_migrator -d vocabulary"]
       interval: 3s
@@ -44,6 +44,7 @@ services:
       AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-10000}
       AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-10}
       AI_REQUESTS_PER_DAY: ${AI_REQUESTS_PER_DAY:-100}
+      AI_ROLEPLAY_IDLE_MINUTES: ${AI_ROLEPLAY_IDLE_MINUTES:-30}
       OCR_ENGINE: native
       OCR_WARMUP: "true"
     ports:

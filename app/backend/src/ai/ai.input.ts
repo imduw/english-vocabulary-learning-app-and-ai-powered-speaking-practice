@@ -28,8 +28,9 @@ function text(value: unknown, max: number): string {
   if (!result || result.length > max) throw invalid(`Text must contain 1 to ${max} characters`);
   return result;
 }
+export const message = (value: unknown) => text(value, MAX_MESSAGE);
 const optionalText = (value: unknown, max: number) => value === undefined || value === null ? null : text(value, max);
-function level(value: unknown): Level {
+export function level(value: unknown): Level {
   if (value === undefined || value === null) return null;
   if (!LEVELS.includes(value as typeof LEVELS[number])) throw invalid('Level must be A1 to C2');
   return value as Level;

@@ -12,7 +12,7 @@ export async function checkConsistency(admin) {
     FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace
     JOIN pg_class pt ON pt.oid=c.confrelid JOIN pg_namespace pn ON pn.oid=pt.relnamespace
     WHERE c.contype='f' AND n.nspname='app' ORDER BY t.relname,c.conname`)).rows;
-  assert.equal(new Set(foreignKeys.map(fk=>fk.child)).size,13,'Every application table must appear in FK inventory');
+  assert.equal(new Set(foreignKeys.map(fk=>fk.child)).size,14,'Every application table must appear in FK inventory');
   const checks=[];
   for(const fk of foreignKeys){
     assert.equal(fk.convalidated,true,'Unvalidated FK: '+fk.conname);
@@ -26,7 +26,7 @@ export async function checkConsistency(admin) {
   const invalid=(await admin.query(`SELECT indexrelid::regclass::text AS name FROM pg_index i JOIN pg_class t ON t.oid=i.indrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='app' AND (NOT i.indisvalid OR NOT i.indisready)`)).rows;
   assert.deepEqual(invalid,[],'Invalid/unready indexes');
   const rls=(await admin.query(`SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class t JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='app' AND relkind='r'`)).rows;
-  assert.equal(rls.length,13);assert.ok(rls.every(t=>t.relrowsecurity&&t.relforcerowsecurity));
+  assert.equal(rls.length,14);assert.ok(rls.every(t=>t.relrowsecurity&&t.relforcerowsecurity));
   return {foreign_keys:checks,orphan_rows:0,invalid_indexes:invalid,force_rls_tables:rls.length,
     index_review:checks.filter(c=>!c.has_leading_index).map(c=>({table:c.table,constraint:c.constraint})),
     note:'FK index findings require workload review; not every child FK needs a dedicated index. Query plans/latency have separate evidence.'};

@@ -369,6 +369,8 @@ Ví dụ phản hồi trong một lượt hội thoại:
 }
 ```
 
+> Implementation note (NGU-05): sessions are now managed and stored by the backend, and feedback has a provisional structure. See [ai-roleplay.md](ai-roleplay.md). The examples in this section predate it and are not the API contract.
+
 #### 5.3.2. Prompt mẫu
 
 Mẫu Prompt dùng để yêu cầu AI tham gia hội thoại nhập vai:

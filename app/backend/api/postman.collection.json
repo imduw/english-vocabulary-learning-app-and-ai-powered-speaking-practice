@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CAM Backend API — 0.9.0-draft",
-    "description": "25 implemented operations including public Supabase-backed Auth. Import a local environment and replace fictional credential/UUID examples before individual requests. Never export real tokens/passwords; do not run the full collection on shared data.",
+    "description": "30 implemented operations including public Supabase-backed Auth. Import a local environment and replace fictional credential/UUID examples before individual requests. Never export real tokens/passwords; do not run the full collection on shared data.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -607,6 +607,63 @@
           ]
         },
         "description": "Revokes the current local refresh-token session. The access JWT may remain valid until expiry under offline verification."
+      },
+      "response": []
+    },
+    {
+      "name": "[implemented] explainVocabulary",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/ai/vocabulary/explanations",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"word\":\"abandon\",\"level\":\"B1\"}"
+        },
+        "description": "Provisional AI contract. Calls Gemini and spends quota."
+      },
+      "response": []
+    },
+    {
+      "name": "[implemented] generateExamples",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/ai/vocabulary/examples",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"word\":\"abandon\",\"level\":\"B1\"}"
+        },
+        "description": "Provisional AI contract. Calls Gemini and spends quota."
+      },
+      "response": []
+    },
+    {
+      "name": "[implemented] roleplayTurn",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/ai/roleplay/turns",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"scenario\":\"cafe\",\"level\":\"A2\"}"
+        },
+        "description": "Provisional AI contract. Calls Gemini and spends quota."
       },
       "response": []
     }

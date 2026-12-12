@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -18,18 +19,31 @@ class FlashcardDetailScreen extends ConsumerWidget {
     final confirmed = await LexiConfirmDialog.show(
       context,
       title: 'Xóa từ vựng?',
-      message:
-          'Bạn có chắc muốn xóa từ này khỏi kho từ vựng? Hành động này không thể hoàn tác.',
+      message: 'Bạn có chắc muốn xóa từ này khỏi kho từ vựng? Hành động này không thể hoàn tác.',
       cancelLabel: 'Hủy',
       confirmLabel: 'Xóa',
     );
     if (!confirmed || !context.mounted) return;
 
-    await ref.read(vocabularyControllerProvider.notifier).deleteCard(cardId);
+    try {
+      await ref.read(vocabularyControllerProvider.notifier).deleteCard(cardId);
+    } on StateError catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error.message == 'Pending review events must sync before deletion'
+                  ? 'Hãy đồng bộ lượt ôn đang chờ trước khi xóa thẻ.'
+                  : 'Không thể xóa thẻ đang hoạt động.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã xóa từ vựng.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Đã xóa từ vựng.')));
       context.pop();
     }
   }
@@ -78,7 +92,10 @@ class FlashcardDetailScreen extends ConsumerWidget {
                 onBack: () => context.pop(),
               ),
               LexiCard(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 24,
+                ),
                 child: Column(
                   children: [
                     LexiTag(
@@ -106,9 +123,7 @@ class FlashcardDetailScreen extends ConsumerWidget {
                           selected: false,
                           onTap: () {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Phát âm: ${item.word}'),
-                              ),
+                              SnackBar(content: Text('Phát âm: ${item.word}')),
                             );
                           },
                         ),
@@ -172,7 +187,9 @@ class FlashcardDetailScreen extends ConsumerWidget {
               Center(
                 child: Text(
                   'Mọi thay đổi được lưu cục bộ và tự động xếp hàng đồng bộ.',
-                  style: AppTypography.note.copyWith(color: AppColors.textMuted),
+                  style: AppTypography.note.copyWith(
+                    color: AppColors.textMuted,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -201,4 +218,3 @@ class _HistoryRow extends StatelessWidget {
     );
   }
 }
-

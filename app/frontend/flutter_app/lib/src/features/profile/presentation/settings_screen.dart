@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../core/network/connectivity_provider.dart';
+import '../../auth/application/auth_controller.dart';
 import '../../vocabulary/application/vocabulary_controller.dart';
 import '../application/sync_controller.dart';
 
@@ -15,7 +17,8 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncControllerProvider);
-    final syncCtrl = ref.read(syncControllerProvider.notifier);
+    final auth = ref.watch(authControllerProvider);
+    final isOnline = ref.watch(isOnlineProvider).value ?? false;
     final pendingCount = ref
         .watch(vocabularyControllerProvider)
         .pendingSyncCount;
@@ -89,37 +92,36 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                         ),
                         LexiTag(
-                          label: pendingCount > 0
+                          label: !auth.isAuthenticated
+                              ? 'Chỉ lưu trên thiết bị'
+                              : sync.isSyncing
+                              ? 'Đang đồng bộ'
+                              : !isOnline
+                              ? 'Ngoại tuyến'
+                              : pendingCount > 0
                               ? '$pendingCount chờ đồng bộ'
                               : 'Đã đồng bộ',
-                          tone: pendingCount > 0
+                          tone: !auth.isAuthenticated || !isOnline
+                              ? LexiTagTone.warning
+                              : pendingCount > 0 || sync.isSyncing
                               ? LexiTagTone.warning
                               : LexiTagTone.info,
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    Text(
+                      auth.isAuthenticated
+                          ? isOnline
+                                ? 'Từ vựng được tự động đồng bộ khi có mạng.'
+                                : 'Từ vựng được lưu trên thiết bị và tự đồng bộ khi có mạng trở lại.'
+                          : 'Đăng nhập để đồng bộ từ vựng lên đám mây. Dữ liệu Guest chỉ lưu trên thiết bị.',
+                      style: AppTypography.note,
+                    ),
                     if (sync.errorMessage != null) ...[
                       const SizedBox(height: 8),
                       Text(sync.errorMessage!, style: AppTypography.note),
                     ],
-                    const SizedBox(height: 14),
-                    LexiButton(
-                      label: 'Đồng bộ ngay',
-                      icon: Icons.sync_rounded,
-                      variant: LexiButtonVariant.soft,
-                      fullWidth: true,
-                      isLoading: sync.isSyncing,
-                      onPressed: () async {
-                        final ok = await syncCtrl.syncNow();
-                        if (context.mounted && ok) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Đã hoàn tất đồng bộ đám mây.'),
-                            ),
-                          );
-                        }
-                      },
-                    ),
                   ],
                 ),
               ),

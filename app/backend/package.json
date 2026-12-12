@@ -12,6 +12,7 @@
     "supabase:check": "node --env-file=.env.supabase.local scripts/check-supabase.mjs",
     "test:supabase": "npm run build && node --env-file=.env.supabase.local scripts/verify-supabase-auth.mjs",
     "test:supabase:sessions": "node --env-file=.env.supabase.local scripts/verify-supabase-sessions.mjs",
+    "test:supabase:progress-flutter": "node --env-file=.env.supabase.local scripts/verify-supabase-progress-flutter.mjs",
     "test:supabase:registration:begin": "npm run build && node --env-file=.env.supabase.local scripts/verify-supabase-registration.mjs --begin",
     "test:supabase:registration:complete": "node --env-file=.env.supabase.local scripts/verify-supabase-registration.mjs --complete",
     "benchmark:progress": "npm run build && node scripts/benchmark-progress.mjs",

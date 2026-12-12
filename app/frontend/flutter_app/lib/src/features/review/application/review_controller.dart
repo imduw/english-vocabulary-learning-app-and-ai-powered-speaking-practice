@@ -1,5 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sqflite_common/sqlite_api.dart';
+
+import '../../../data/local/app_database.dart';
 import '../../vocabulary/application/vocabulary_controller.dart';
+import '../../profile/application/profile_controller.dart';
+import 'progress_controller.dart';
 
 enum ReviewRating { forgot, hard, good, easy }
 
@@ -12,6 +17,8 @@ class ReviewSessionState {
     this.goodOrEasyCount = 0,
     this.startedAt,
     this.isCompleted = false,
+    this.isSavingReview = false,
+    this.errorMessage,
   });
 
   final List<VocabCardItem> queue;
@@ -21,11 +28,14 @@ class ReviewSessionState {
   final int goodOrEasyCount;
   final DateTime? startedAt;
   final bool isCompleted;
+  final bool isSavingReview;
+  final String? errorMessage;
 
   int get total => queue.length;
   VocabCardItem? get currentCard =>
       currentIndex < queue.length ? queue[currentIndex] : null;
-  double get progress => total == 0 ? 0 : (currentIndex / total).clamp(0.0, 1.0);
+  double get progress =>
+      total == 0 ? 0 : (currentIndex / total).clamp(0.0, 1.0);
   int get accuracyPercent =>
       ratedCount == 0 ? 100 : ((goodOrEasyCount / ratedCount) * 100).round();
 
@@ -43,6 +53,9 @@ class ReviewSessionState {
     int? goodOrEasyCount,
     DateTime? startedAt,
     bool? isCompleted,
+    bool? isSavingReview,
+    String? errorMessage,
+    bool clearError = false,
   }) {
     return ReviewSessionState(
       queue: queue ?? this.queue,
@@ -52,6 +65,8 @@ class ReviewSessionState {
       goodOrEasyCount: goodOrEasyCount ?? this.goodOrEasyCount,
       startedAt: startedAt ?? this.startedAt,
       isCompleted: isCompleted ?? this.isCompleted,
+      isSavingReview: isSavingReview ?? this.isSavingReview,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
@@ -75,6 +90,7 @@ class ReviewController extends Notifier<ReviewSessionState> {
       goodOrEasyCount: 0,
       startedAt: DateTime.now(),
       isCompleted: false,
+      isSavingReview: false,
     );
   }
 
@@ -84,23 +100,46 @@ class ReviewController extends Notifier<ReviewSessionState> {
 
   Future<bool> rateCurrent(ReviewRating rating) async {
     final card = state.currentCard;
-    if (card == null) return false;
-
-    final newTag = (rating == ReviewRating.good || rating == ReviewRating.easy)
-        ? 'Đã học'
-        : 'Đến hạn';
+    if (card == null || state.isSavingReview) return false;
+    state = state.copyWith(isSavingReview: true, clearError: true);
     try {
       final repo = await ref.read(learningRepositoryProvider.future);
-      await repo.update('card', card.id, {
-        'tags': [newTag],
-      });
-    } catch (_) {
-      // Keep session responsive offline even if update fails
+      await repo.recordReview(
+        eventId: newId(),
+        cardId: card.id,
+        quality: switch (rating) {
+          ReviewRating.forgot => 0,
+          ReviewRating.hard => 2,
+          ReviewRating.good => 4,
+          ReviewRating.easy => 5,
+        },
+        reviewedAt: DateTime.now(),
+        timezone: ref.read(profileControllerProvider).timezone,
+      );
+    } on ArgumentError {
+      state = state.copyWith(
+        isSavingReview: false,
+        errorMessage: 'Mức đánh giá hoặc thời điểm ôn tập không hợp lệ.',
+      );
+      return false;
+    } on StateError {
+      state = state.copyWith(
+        isSavingReview: false,
+        errorMessage: 'Không thể lưu lượt ôn cho thẻ này trên thiết bị.',
+      );
+      return false;
+    } on DatabaseException {
+      state = state.copyWith(
+        isSavingReview: false,
+        errorMessage: 'Không thể ghi lượt ôn vào cơ sở dữ liệu trên thiết bị.',
+      );
+      return false;
     }
 
     final nextIndex = state.currentIndex + 1;
     final nextRated = state.ratedCount + 1;
-    final nextGood = (rating == ReviewRating.good || rating == ReviewRating.easy)
+    final nextGood =
+        (rating == ReviewRating.good || rating == ReviewRating.easy)
         ? state.goodOrEasyCount + 1
         : state.goodOrEasyCount;
 
@@ -111,7 +150,13 @@ class ReviewController extends Notifier<ReviewSessionState> {
       ratedCount: nextRated,
       goodOrEasyCount: nextGood,
       isCompleted: done,
+      isSavingReview: false,
+      clearError: true,
     );
+    Future<void>.microtask(() async {
+      await ref.read(progressControllerProvider.notifier).refreshLocal();
+      await ref.read(progressControllerProvider.notifier).syncNow();
+    });
 
     if (done) {
       await ref.read(vocabularyControllerProvider.notifier).load();
@@ -122,6 +167,5 @@ class ReviewController extends Notifier<ReviewSessionState> {
 
 final reviewControllerProvider =
     NotifierProvider<ReviewController, ReviewSessionState>(
-  ReviewController.new,
-);
-
+      ReviewController.new,
+    );

@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../review/application/progress_controller.dart';
 import '../../vocabulary/application/vocabulary_controller.dart';
 import '../application/profile_controller.dart';
 
@@ -20,6 +21,7 @@ class ProfileScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final profile = ref.watch(profileControllerProvider);
     final vocab = ref.watch(vocabularyControllerProvider);
+    final progress = ref.watch(progressControllerProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -96,7 +98,15 @@ class ProfileScreen extends ConsumerWidget {
                 items: [
                   StatItem(value: '${vocab.totalCount}', label: 'Từ vựng'),
                   const StatItem(value: '12.5h', label: 'Thời gian học'),
-                  const StatItem(value: '5 🔥', label: 'Streak'),
+                  StatItem(
+                    value:
+                        progress.isLoading &&
+                            progress.summary == null &&
+                            progress.localStreak == 0
+                        ? '—'
+                        : '${progress.currentStreak} 🔥',
+                    label: 'Ngày học liên tiếp',
+                  ),
                 ],
               ),
               const LexiSectionTitle(title: 'Tài khoản'),

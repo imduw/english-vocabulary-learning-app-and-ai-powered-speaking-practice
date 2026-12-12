@@ -18,7 +18,7 @@ void main() {
       late AppDatabase db;
       await tester.runAsync(() async {
         db = await AppDatabase.open(
-          factory: databaseFactoryFfi,
+          factory: databaseFactoryFfiNoIsolate,
           path: inMemoryDatabasePath,
           owner: kDefaultLocalOwnerId,
         );

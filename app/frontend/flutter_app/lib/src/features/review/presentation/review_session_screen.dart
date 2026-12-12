@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -43,8 +44,9 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
   }
 
   Future<void> _rate(ReviewRating rating) async {
-    final completed =
-        await ref.read(reviewControllerProvider.notifier).rateCurrent(rating);
+    final completed = await ref
+        .read(reviewControllerProvider.notifier)
+        .rateCurrent(rating);
     if (completed && mounted) {
       context.pushReplacement(AppRoutes.reviewResult);
     }
@@ -70,8 +72,7 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
                 LexiEmptyState(
                   icon: Icons.psychology_rounded,
                   title: 'Chưa có thẻ để ôn tập',
-                  description:
-                      'Hãy thêm từ vựng hoặc quét văn bản mới để bắt đầu phiên ôn tập.',
+                  description: 'Hãy thêm từ vựng hoặc quét văn bản mới để bắt đầu phiên ôn tập.',
                   ctaLabel: 'Quét văn bản ngay',
                   ctaIcon: Icons.photo_camera_rounded,
                   onCta: () => context.push(AppRoutes.ocrScan),
@@ -99,7 +100,8 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
               children: [
                 LexiAppBar(
                   title: 'Ôn tập hôm nay',
-                  subtitle: 'Thẻ ${session.currentIndex + 1} / ${session.total}',
+                  subtitle:
+                      'Thẻ ${session.currentIndex + 1} / ${session.total}',
                   showBack: true,
                   onBack: _handleBack,
                 ),
@@ -126,7 +128,9 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
                       ),
                       decoration: BoxDecoration(
                         gradient: AppColors.flashcardGradient,
-                        borderRadius: BorderRadius.circular(AppRadius.flashcard),
+                        borderRadius: BorderRadius.circular(
+                          AppRadius.flashcard,
+                        ),
                         border: Border.all(color: AppColors.flashcardBorder),
                       ),
                       child: Column(
@@ -146,12 +150,14 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
                           Text(
                             session.isFlipped
                                 ? (card.example.isNotEmpty
-                                    ? '“${card.example}”'
-                                    : card.word)
+                                      ? '“${card.example}”'
+                                      : card.word)
                                 : (card.phonetic.isNotEmpty
-                                    ? card.phonetic
-                                    : '—'),
-                            style: AppTypography.phonetic.copyWith(fontSize: 13),
+                                      ? card.phonetic
+                                      : '—'),
+                            style: AppTypography.phonetic.copyWith(
+                              fontSize: 13,
+                            ),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 24),
@@ -165,31 +171,57 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
                       ),
                     ),
                   ),
-                const LexiSectionTitle(title: 'Bạn nhớ từ này tốt đến mức nào?'),
+                const LexiSectionTitle(
+                  title: 'Bạn nhớ từ này tốt đến mức nào?',
+                ),
+                if (session.errorMessage != null) ...[
+                  Text(
+                    session.errorMessage!,
+                    style: AppTypography.note.copyWith(color: AppColors.red),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (session.isSavingReview) ...[
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(8),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                ],
                 Row(
                   children: [
                     _SrsButton(
                       label: 'Chưa nhớ',
                       color: AppColors.red,
-                      onTap: () => _rate(ReviewRating.forgot),
+                      onTap: session.isSavingReview
+                          ? null
+                          : () => _rate(ReviewRating.forgot),
                     ),
                     const SizedBox(width: 6),
                     _SrsButton(
                       label: 'Khó',
                       color: AppColors.orangeButton,
-                      onTap: () => _rate(ReviewRating.hard),
+                      onTap: session.isSavingReview
+                          ? null
+                          : () => _rate(ReviewRating.hard),
                     ),
                     const SizedBox(width: 6),
                     _SrsButton(
                       label: 'Tốt',
                       color: AppColors.green,
-                      onTap: () => _rate(ReviewRating.good),
+                      onTap: session.isSavingReview
+                          ? null
+                          : () => _rate(ReviewRating.good),
                     ),
                     const SizedBox(width: 6),
                     _SrsButton(
                       label: 'Dễ',
                       color: AppColors.primary,
-                      onTap: () => _rate(ReviewRating.easy),
+                      onTap: session.isSavingReview
+                          ? null
+                          : () => _rate(ReviewRating.easy),
                     ),
                   ],
                 ),
@@ -217,7 +249,7 @@ class _SrsButton extends StatelessWidget {
 
   final String label;
   final Color color;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -248,4 +280,3 @@ class _SrsButton extends StatelessWidget {
     );
   }
 }
-

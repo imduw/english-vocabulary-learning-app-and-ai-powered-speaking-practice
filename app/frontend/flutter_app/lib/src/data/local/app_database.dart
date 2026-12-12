@@ -73,13 +73,13 @@ class AppDatabase {
     required String path,
     required String owner,
     Clock? clock,
-    int schemaVersion = 2,
+    int schemaVersion = 3,
     bool wal = false,
     bool singleInstance = false,
     bool closeConnection = true,
   }) async {
     final user = checkedId(owner);
-    if (schemaVersion < 1 || schemaVersion > 2) {
+    if (schemaVersion < 1 || schemaVersion > 3) {
       throw ArgumentError('Unsupported schema');
     }
     final db = await factory.openDatabase(

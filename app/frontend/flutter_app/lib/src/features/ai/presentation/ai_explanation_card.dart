@@ -84,7 +84,9 @@ class _AiExplanationCardState extends ConsumerState<AiExplanationCard> {
           const SizedBox(height: 8),
           Text(
             _error!,
-            style: AppTypography.note.copyWith(color: AppColors.red),
+            style: AppTypography.note.copyWith(
+              color: AppColors.of(context).red,
+            ),
           ),
         ],
         if (_explanation case final explanation?) ...[
@@ -142,7 +144,9 @@ class _ExplanationEntry extends StatelessWidget {
           if (title.isNotEmpty)
             Text(
               title,
-              style: AppTypography.button.copyWith(color: AppColors.primary),
+              style: AppTypography.button.copyWith(
+                color: AppColors.of(context).primary,
+              ),
             ),
           if (entry.definition?.isNotEmpty == true)
             Padding(

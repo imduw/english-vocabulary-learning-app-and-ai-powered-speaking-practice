@@ -165,7 +165,7 @@ class FlashcardDetailScreen extends ConsumerWidget {
                     const SizedBox(height: 8),
                     const _HistoryRow(
                       label: 'Chế độ lưu trữ',
-                      value: 'Offline SQLite',
+                      value: 'Offline',
                     ),
                   ],
                 ),
@@ -191,7 +191,7 @@ class FlashcardDetailScreen extends ConsumerWidget {
                 child: Text(
                   'Mọi thay đổi được lưu cục bộ và tự động xếp hàng đồng bộ.',
                   style: AppTypography.note.copyWith(
-                    color: AppColors.textMuted,
+                    color: AppColors.of(context).textMuted,
                   ),
                   textAlign: TextAlign.center,
                 ),

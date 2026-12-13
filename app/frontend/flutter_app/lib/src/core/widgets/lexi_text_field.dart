@@ -39,7 +39,7 @@ class LexiTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.sm),
-      borderSide: const BorderSide(color: AppColors.line, width: 1.5),
+      borderSide: BorderSide(color: AppColors.of(context).line, width: 1.5),
     );
 
     return Column(
@@ -61,21 +61,31 @@ class LexiTextField extends StatelessWidget {
           onChanged: onChanged,
           onSubmitted: onSubmitted,
           style: AppTypography.meaning.copyWith(
-            color: enabled ? AppColors.ink : AppColors.tabInactive,
+            color: enabled
+                ? AppColors.of(context).ink
+                : AppColors.of(context).tabInactive,
           ),
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: AppTypography.kicker,
             errorText: errorText,
-            errorStyle: AppTypography.note.copyWith(color: AppColors.red),
+            errorStyle: AppTypography.note.copyWith(
+              color: AppColors.of(context).red,
+            ),
             filled: true,
-            fillColor: enabled ? AppColors.surface : AppColors.background,
+            fillColor: enabled
+                ? AppColors.of(context).surface
+                : AppColors.of(context).background,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 13,
               vertical: 12,
             ),
             prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, size: 18, color: AppColors.textMuted)
+                ? Icon(
+                    prefixIcon,
+                    size: 18,
+                    color: AppColors.of(context).textMuted,
+                  )
                 : null,
             suffixIcon: isLoading
                 ? const Padding(
@@ -92,18 +102,24 @@ class LexiTextField extends StatelessWidget {
             disabledBorder: border,
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              borderSide: const BorderSide(
-                color: AppColors.primary,
+              borderSide: BorderSide(
+                color: AppColors.of(context).primary,
                 width: 1.8,
               ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              borderSide: const BorderSide(color: AppColors.red, width: 1.5),
+              borderSide: BorderSide(
+                color: AppColors.of(context).red,
+                width: 1.5,
+              ),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              borderSide: const BorderSide(color: AppColors.red, width: 1.8),
+              borderSide: BorderSide(
+                color: AppColors.of(context).red,
+                width: 1.8,
+              ),
             ),
           ),
         ),

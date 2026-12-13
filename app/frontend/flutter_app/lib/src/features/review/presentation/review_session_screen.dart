@@ -127,11 +127,13 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
                         vertical: 32,
                       ),
                       decoration: BoxDecoration(
-                        gradient: AppColors.flashcardGradient,
+                        gradient: AppColors.flashcardGradient(context),
                         borderRadius: BorderRadius.circular(
                           AppRadius.flashcard,
                         ),
-                        border: Border.all(color: AppColors.flashcardBorder),
+                        border: Border.all(
+                          color: AppColors.of(context).flashcardBorder,
+                        ),
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -177,7 +179,9 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
                 if (session.errorMessage != null) ...[
                   Text(
                     session.errorMessage!,
-                    style: AppTypography.note.copyWith(color: AppColors.red),
+                    style: AppTypography.note.copyWith(
+                      color: AppColors.of(context).red,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
@@ -194,7 +198,7 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
                   children: [
                     _SrsButton(
                       label: 'Chưa nhớ',
-                      color: AppColors.red,
+                      color: AppColors.of(context).red,
                       onTap: session.isSavingReview
                           ? null
                           : () => _rate(ReviewRating.forgot),
@@ -202,7 +206,7 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
                     const SizedBox(width: 6),
                     _SrsButton(
                       label: 'Khó',
-                      color: AppColors.orangeButton,
+                      color: AppColors.of(context).orangeButton,
                       onTap: session.isSavingReview
                           ? null
                           : () => _rate(ReviewRating.hard),
@@ -210,7 +214,7 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
                     const SizedBox(width: 6),
                     _SrsButton(
                       label: 'Tốt',
-                      color: AppColors.green,
+                      color: AppColors.of(context).green,
                       onTap: session.isSavingReview
                           ? null
                           : () => _rate(ReviewRating.good),
@@ -218,7 +222,7 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
                     const SizedBox(width: 6),
                     _SrsButton(
                       label: 'Dễ',
-                      color: AppColors.primary,
+                      color: AppColors.of(context).primary,
                       onTap: session.isSavingReview
                           ? null
                           : () => _rate(ReviewRating.easy),

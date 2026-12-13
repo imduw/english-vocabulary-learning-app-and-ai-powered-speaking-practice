@@ -138,6 +138,28 @@ void main() {
       expect(find.text('Đồng bộ đám mây'), findsOneWidget);
       expect(find.text('Đăng nhập để đồng bộ'), findsOneWidget);
       expect(find.textContaining('72 MB'), findsNothing);
+      expect(find.text('Giao diện sáng'), findsOneWidget);
+      expect(find.text('Giao diện tối'), findsOneWidget);
+      expect(find.text('Tự động theo giao diện thiết bị'), findsOneWidget);
+
+      await tester.tap(find.text('Tối'));
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.text('Cài đặt'))).brightness,
+        Brightness.dark,
+      );
+      await tester.tap(find.text('Sáng'));
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.text('Cài đặt'))).brightness,
+        Brightness.light,
+      );
+      await tester.tap(find.text('Theo hệ thống'));
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.text('Cài đặt'))).brightness,
+        Brightness.light,
+      );
     },
   );
 }

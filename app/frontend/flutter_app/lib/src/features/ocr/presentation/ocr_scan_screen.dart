@@ -201,9 +201,9 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                 height: 300,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  gradient: AppColors.flashcardGradient,
+                  gradient: AppColors.flashcardGradient(context),
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(color: AppColors.line),
+                  border: Border.all(color: AppColors.of(context).line),
                 ),
                 child: Stack(
                   children: [
@@ -217,13 +217,13 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (_cameraInitializing)
-                                const CircularProgressIndicator(
-                                  color: AppColors.primary,
+                                CircularProgressIndicator(
+                                  color: AppColors.of(context).primary,
                                 )
                               else
-                                const Icon(
+                                Icon(
                                   Icons.no_photography_outlined,
-                                  color: AppColors.textSecondary,
+                                  color: AppColors.of(context).textSecondary,
                                   size: 38,
                                 ),
                               const SizedBox(height: 12),
@@ -233,7 +233,7 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                                     : _cameraError ?? 'Camera chưa sẵn sàng.',
                                 textAlign: TextAlign.center,
                                 style: AppTypography.kicker.copyWith(
-                                  color: AppColors.ink,
+                                  color: AppColors.of(context).ink,
                                 ),
                               ),
                               if (!_cameraInitializing && _supportsCamera) ...[
@@ -265,7 +265,7 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                             margin: const EdgeInsets.all(15),
                             decoration: BoxDecoration(
                               border: Border.all(
-                                color: AppColors.primary,
+                                color: AppColors.of(context).primary,
                                 width: 2,
                               ),
                               borderRadius: BorderRadius.circular(
@@ -276,12 +276,12 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                         ),
                       ),
                     if (ocr.isProcessing)
-                      const Positioned.fill(
+                      Positioned.fill(
                         child: ColoredBox(
                           color: Color(0x99000000),
                           child: Center(
                             child: CircularProgressIndicator(
-                              color: AppColors.primary,
+                              color: AppColors.of(context).primary,
                             ),
                           ),
                         ),
@@ -293,7 +293,9 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                 const SizedBox(height: 10),
                 Text(
                   ocr.errorMessage!,
-                  style: AppTypography.note.copyWith(color: AppColors.red),
+                  style: AppTypography.note.copyWith(
+                    color: AppColors.of(context).red,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -336,7 +338,7 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                     width: 66,
                     height: 66,
                     child: Material(
-                      color: AppColors.primary,
+                      color: AppColors.of(context).primary,
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
@@ -356,10 +358,10 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                     width: AppSpacing.minTouchTarget,
                     height: AppSpacing.minTouchTarget,
                     child: Material(
-                      color: AppColors.surface,
+                      color: AppColors.of(context).surface,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.sm),
-                        side: const BorderSide(color: AppColors.line),
+                        side: BorderSide(color: AppColors.of(context).line),
                       ),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -370,8 +372,8 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                               : Icons.flash_off_rounded,
                           size: 20,
                           color: ocr.flashOn
-                              ? AppColors.primary
-                              : AppColors.ink,
+                              ? AppColors.of(context).primary
+                              : AppColors.of(context).ink,
                         ),
                       ),
                     ),

@@ -45,7 +45,7 @@ class SpeakingFeedbackScreen extends ConsumerWidget {
                           TextSpan(
                             text: '/100',
                             style: AppTypography.sectionTitle.copyWith(
-                              color: AppColors.primary,
+                              color: AppColors.of(context).primary,
                               fontSize: 15,
                             ),
                           ),
@@ -78,8 +78,8 @@ class SpeakingFeedbackScreen extends ConsumerWidget {
                           token.word,
                           style: AppTypography.body.copyWith(
                             color: token.matched
-                                ? AppColors.green
-                                : AppColors.red,
+                                ? AppColors.of(context).green
+                                : AppColors.of(context).red,
                             fontWeight: token.matched
                                 ? FontWeight.w700
                                 : FontWeight.w500,

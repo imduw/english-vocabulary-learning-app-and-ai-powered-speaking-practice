@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -49,16 +50,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       icon: Icons.auto_stories_rounded,
       badge: '02 / 03',
       title: 'Lưu từ theo ngữ cảnh thực tế',
-      description:
-          'Chạm vào từ mới trong văn bản đã quét để xem nghĩa và lưu thành Flashcard.',
+      description: 'Chạm vào từ mới trong văn bản đã quét để xem nghĩa và lưu thành Flashcard.',
       cta: 'Tiếp tục',
     ),
     _OnboardingSlideData(
       icon: Icons.record_voice_over_rounded,
       badge: '03 / 03',
       title: 'Ôn tập & Luyện nói cùng AI',
-      description:
-          'Ghi nhớ lâu hơn với Spaced Repetition và thực hành hội thoại thực tế.',
+      description: 'Ghi nhớ lâu hơn với Spaced Repetition và thực hành hội thoại thực tế.',
       cta: 'Bắt đầu ngay',
     ),
   ];
@@ -108,7 +107,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: PageView.builder(
                   controller: _pageController,
                   itemCount: _slides.length,
-                  onPageChanged: (index) => setState(() => _currentPage = index),
+                  onPageChanged: (index) =>
+                      setState(() => _currentPage = index),
                   itemBuilder: (context, index) {
                     final item = _slides[index];
                     return Column(
@@ -118,21 +118,28 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           height: 255,
                           width: double.infinity,
                           decoration: BoxDecoration(
-                            gradient: AppColors.onboardingGradient,
-                            borderRadius: BorderRadius.circular(AppRadius.sheet),
-                            border: Border.all(color: AppColors.line),
+                            gradient: AppColors.onboardingGradient(context),
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.sheet,
+                            ),
+                            border: Border.all(
+                              color: AppColors.of(context).line,
+                            ),
                           ),
                           alignment: Alignment.center,
                           child: Container(
                             width: 96,
                             height: 96,
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: AppColors.of(context).surface,
                               borderRadius: BorderRadius.circular(28),
-                              border: Border.all(color: AppColors.line),
+                              border: Border.all(
+                                color: AppColors.of(context).line,
+                              ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary.withValues(alpha: 0.25),
+                                  color: AppColors.of(context).primary
+                                      .withValues(alpha: 0.25),
                                   blurRadius: 30,
                                   offset: const Offset(0, 12),
                                 ),
@@ -141,7 +148,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             child: Icon(
                               item.icon,
                               size: 44,
-                              color: AppColors.primary,
+                              color: AppColors.of(context).primary,
                             ),
                           ),
                         ),
@@ -150,7 +157,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         const SizedBox(height: 14),
                         Text(
                           item.title,
-                          style: AppTypography.screenTitle.copyWith(fontSize: 24),
+                          style: AppTypography.screenTitle.copyWith(
+                            fontSize: 24,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 8),

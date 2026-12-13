@@ -45,7 +45,7 @@ class AiRoleplayResultScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Hoàn thành buổi luyện!',
+                      'Bạn đã hoàn thành',
                       style: AppTypography.screenTitle.copyWith(
                         color: Colors.white,
                         fontSize: 23,
@@ -75,6 +75,28 @@ class AiRoleplayResultScreen extends ConsumerWidget {
                   ),
                 ),
               const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              Text(
+                'Đánh giá dựa trên nội dung chữ; hệ thống không phân tích phát âm.',
+                style: AppTypography.note,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenHorizontal,
+            8,
+            AppSpacing.screenHorizontal,
+            8,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               LexiButton(
                 label: 'Luyện phiên mới',
                 icon: Icons.replay_rounded,
@@ -94,12 +116,6 @@ class AiRoleplayResultScreen extends ConsumerWidget {
                 variant: LexiButtonVariant.outline,
                 fullWidth: true,
                 onPressed: () => context.pop(),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Đánh giá dựa trên nội dung chữ; hệ thống không phân tích phát âm.',
-                style: AppTypography.note,
-                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -166,7 +182,7 @@ class _RoleplayReport extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.primarySoft,
+                color: AppColors.of(context).primarySoft,
                 borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Text(encouragement, style: AppTypography.meaning),
@@ -182,9 +198,9 @@ class _RoleplayReport extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.arrow_right_alt_rounded,
-                      color: AppColors.primary,
+                      color: AppColors.of(context).primary,
                       size: 20,
                     ),
                     const SizedBox(width: 4),
@@ -214,9 +230,9 @@ class _AssessmentRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.check_circle_outline_rounded,
-            color: AppColors.primary,
+            color: AppColors.of(context).primary,
             size: 20,
           ),
           const SizedBox(width: 9),
@@ -236,13 +252,13 @@ class _AssessmentRow extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
+                          color: AppColors.of(context).primarySoft,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           _ratingLabel(rating),
                           style: AppTypography.kicker.copyWith(
-                            color: AppColors.primary,
+                            color: AppColors.of(context).primary,
                           ),
                         ),
                       ),
@@ -280,7 +296,7 @@ class _CorrectionItem extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.background,
+          color: AppColors.of(context).background,
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),
         child: Column(
@@ -292,7 +308,9 @@ class _CorrectionItem extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 '→ ${suggestion as String}',
-                style: AppTypography.button.copyWith(color: AppColors.primary),
+                style: AppTypography.button.copyWith(
+                  color: AppColors.of(context).primary,
+                ),
               ),
             ],
             if (explanation is String &&

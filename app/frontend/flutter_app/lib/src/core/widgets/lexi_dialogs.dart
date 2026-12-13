@@ -86,7 +86,7 @@ class LexiConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppColors.surfaceElevated,
+      backgroundColor: AppColors.of(context).surfaceElevated,
       title: Text(
         title,
         style: AppTypography.sectionTitle.copyWith(fontSize: 16),
@@ -136,7 +136,7 @@ class LexiBottomSheet extends StatelessWidget {
       isScrollControlled: true,
       enableDrag: true,
       useSafeArea: true,
-      backgroundColor: AppColors.surfaceElevated,
+      backgroundColor: AppColors.of(context).surfaceElevated,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppRadius.sheet),
@@ -161,7 +161,7 @@ class LexiBottomSheet extends StatelessWidget {
               width: 38,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.line,
+                color: AppColors.of(context).line,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
             ),
@@ -187,8 +187,8 @@ class LexiBottomSheet extends StatelessWidget {
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded, size: 20),
                   style: IconButton.styleFrom(
-                    backgroundColor: AppColors.background,
-                    foregroundColor: AppColors.ink,
+                    backgroundColor: AppColors.of(context).background,
+                    foregroundColor: AppColors.of(context).ink,
                     minimumSize: const Size(
                       AppSpacing.minTouchTarget,
                       AppSpacing.minTouchTarget,
@@ -232,9 +232,9 @@ class LexiEmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 32),
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.line, width: 1.5),
+        border: Border.all(color: AppColors.of(context).line, width: 1.5),
       ),
       child: Column(
         children: [

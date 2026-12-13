@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
@@ -24,9 +25,9 @@ class LexiBottomNavBar extends StatelessWidget {
     ];
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.line)),
+      decoration: BoxDecoration(
+        color: AppColors.of(context).surface,
+        border: Border(top: BorderSide(color: AppColors.of(context).line)),
       ),
       child: SafeArea(
         top: false,
@@ -37,8 +38,9 @@ class LexiBottomNavBar extends StatelessWidget {
             children: List.generate(items.length, (index) {
               final item = items[index];
               final isActive = index == currentIndex;
-              final color =
-                  isActive ? AppColors.primary : AppColors.tabInactive;
+              final color = isActive
+                  ? AppColors.of(context).primary
+                  : AppColors.of(context).tabInactive;
 
               return Expanded(
                 child: InkWell(
@@ -52,8 +54,9 @@ class LexiBottomNavBar extends StatelessWidget {
                         item.label,
                         style: AppTypography.bottomTab.copyWith(
                           color: color,
-                          fontWeight:
-                              isActive ? FontWeight.w800 : FontWeight.w500,
+                          fontWeight: isActive
+                              ? FontWeight.w800
+                              : FontWeight.w500,
                         ),
                       ),
                     ],
@@ -67,4 +70,3 @@ class LexiBottomNavBar extends StatelessWidget {
     );
   }
 }
-

@@ -167,12 +167,15 @@ class _PlanSummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.primaryBorder, width: 1.2),
+        border: Border.all(
+          color: AppColors.of(context).primaryBorder,
+          width: 1.2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.10),
+            color: AppColors.of(context).primary.withValues(alpha: 0.10),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -190,14 +193,14 @@ class _PlanSummaryCard extends StatelessWidget {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
+                      color: AppColors.of(context).primarySoft,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       Icons.insights_rounded,
                       size: 20,
-                      color: AppColors.primary,
+                      color: AppColors.of(context).primary,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -279,18 +282,19 @@ class _TimelineStepTile extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isDone
-                        ? AppColors.green
-                        : AppColors.surfaceElevated,
+                        ? AppColors.of(context).green
+                        : AppColors.of(context).surfaceElevated,
                     border: Border.all(
                       color: isDone
-                          ? AppColors.green
-                          : AppColors.primaryBorder,
+                          ? AppColors.of(context).green
+                          : AppColors.of(context).primaryBorder,
                       width: isDone ? 0 : 2,
                     ),
                     boxShadow: isDone
                         ? [
                             BoxShadow(
-                              color: AppColors.green.withValues(alpha: 0.35),
+                              color: AppColors.of(context).green
+                                  .withValues(alpha: 0.35),
                               blurRadius: 10,
                             ),
                           ]
@@ -306,7 +310,7 @@ class _TimelineStepTile extends StatelessWidget {
                       : Text(
                           '$stepNumber',
                           style: AppTypography.button.copyWith(
-                            color: AppColors.primary,
+                            color: AppColors.of(context).primary,
                             fontSize: 13,
                           ),
                         ),
@@ -318,8 +322,8 @@ class _TimelineStepTile extends StatelessWidget {
                       width: 2,
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       color: isDone
-                          ? AppColors.green.withValues(alpha: 0.5)
-                          : AppColors.line,
+                          ? AppColors.of(context).green.withValues(alpha: 0.5)
+                          : AppColors.of(context).line,
                     ),
                   ),
               ],
@@ -334,13 +338,14 @@ class _TimelineStepTile extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: isDone
-                    ? AppColors.surface.withValues(alpha: 0.70)
-                    : AppColors.surface,
+                    ? AppColors.of(context).surface.withValues(alpha: 0.70)
+                    : AppColors.of(context).surface,
                 borderRadius: BorderRadius.circular(AppRadius.card),
                 border: Border.all(
                   color: isDone
-                      ? AppColors.line
-                      : AppColors.primaryBorder.withValues(alpha: 0.6),
+                      ? AppColors.of(context).line
+                      : AppColors.of(context).primaryBorder
+                            .withValues(alpha: 0.6),
                 ),
               ),
               child: Column(
@@ -362,8 +367,8 @@ class _TimelineStepTile extends StatelessWidget {
                                     ? TextDecoration.lineThrough
                                     : TextDecoration.none,
                                 color: isDone
-                                    ? AppColors.textMuted
-                                    : AppColors.ink,
+                                    ? AppColors.of(context).textMuted
+                                    : AppColors.of(context).ink,
                               ),
                             ),
                             const SizedBox(height: 3),

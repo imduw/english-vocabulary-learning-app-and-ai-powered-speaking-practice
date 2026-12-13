@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/route_paths.dart';
+import '../../../core/network/connectivity_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -18,6 +19,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
+    final isOnline = ref.watch(isOnlineProvider).value ?? true;
     final vocab = ref.watch(vocabularyControllerProvider);
     final progress = ref.watch(progressControllerProvider);
     final firstName = auth.userName.trim().isEmpty
@@ -31,7 +33,7 @@ class HomeScreen extends ConsumerWidget {
             progress.summary == null &&
             progress.localStreak == 0
         ? '—'
-        : '${progress.currentStreak} 🔥';
+        : progress.currentStreak.toString();
 
     return Scaffold(
       body: SafeArea(
@@ -42,17 +44,23 @@ class HomeScreen extends ConsumerWidget {
             children: [
               // 1. Header with Greeting & Profile Avatar
               LexiAppBar(
-                titleWidget: ShaderMask(
-                  shaderCallback: (bounds) =>
-                      AppColors.logoGradient.createShader(bounds),
-                  child: Text(
-                    'LEXI',
-                    style: AppTypography.screenTitle.copyWith(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
+                titleWidget: RichText(
+                  text: TextSpan(
+                    style: AppTypography.brandSplash.copyWith(
+                      fontSize: 48,
+                      color: AppColors.of(context).ink,
                     ),
+                    children: [
+                      const TextSpan(text: 'Lex'),
+                      TextSpan(
+                        text: 'i',
+                        style: AppTypography.brandSplash.copyWith(fontSize: 48),
+                      ),
+                      TextSpan(
+                        text: '.',
+                        style: TextStyle(color: AppColors.of(context).primary),
+                      ),
+                    ],
                   ),
                 ),
                 trailing: GestureDetector(
@@ -62,29 +70,64 @@ class HomeScreen extends ConsumerWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: AppColors.primaryBorder,
+                        color: AppColors.of(context).primaryBorder,
                         width: 1.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.20),
+                          color: AppColors.of(context).primary
+                              .withValues(alpha: 0.20),
                           blurRadius: 10,
                         ),
                       ],
                     ),
                     child: CircleAvatar(
                       radius: 17,
-                      backgroundColor: AppColors.primarySoft,
+                      backgroundColor: AppColors.of(context).primarySoft,
                       child: Text(
                         initial,
                         style: AppTypography.sectionTitle.copyWith(
-                          color: AppColors.primary,
+                          color: AppColors.of(context).primary,
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
+
+              if (!isOnline) ...[
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: AppColors.of(context).orangeSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.cloud_off_rounded,
+                        size: 16,
+                        color: AppColors.of(context).orangeText,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Chế độ Offline — Dữ liệu sẽ tự động đồng bộ khi có mạng.',
+                          style: AppTypography.note.copyWith(
+                            color: AppColors.of(context).orangeText,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
               // 2. Featured Hero Card
               _HomeHeroCard(
@@ -113,9 +156,10 @@ class HomeScreen extends ConsumerWidget {
                 subtitle: 'Học từ hình ảnh hoặc sách',
                 badgeText: 'SCAN & OCR',
                 badgeTone: LexiTagTone.info,
-                iconColor: AppColors.primary,
-                iconBgColor: AppColors.primarySoft,
-                borderColor: AppColors.primaryBorder.withValues(alpha: 0.6),
+                iconColor: AppColors.of(context).primary,
+                iconBgColor: AppColors.of(context).primarySoft,
+                borderColor: AppColors.of(context).primaryBorder
+                    .withValues(alpha: 0.6),
                 onTap: () => context.push(AppRoutes.ocrScan),
               ),
               _DistinctActionCard(
@@ -124,9 +168,9 @@ class HomeScreen extends ConsumerWidget {
                 subtitle: 'Ôn các từ đã lưu theo thẻ ghi nhớ',
                 badgeText: 'SPACED REPETITION',
                 badgeTone: LexiTagTone.success,
-                iconColor: AppColors.green,
-                iconBgColor: AppColors.mint,
-                borderColor: AppColors.line,
+                iconColor: AppColors.of(context).green,
+                iconBgColor: AppColors.of(context).mint,
+                borderColor: AppColors.of(context).line,
                 onTap: () => context.push(AppRoutes.review),
               ),
               _DistinctActionCard(
@@ -135,9 +179,9 @@ class HomeScreen extends ConsumerWidget {
                 subtitle: 'Thực hành giao tiếp theo tình huống',
                 badgeText: 'AI PRACTICE',
                 badgeTone: LexiTagTone.warning,
-                iconColor: AppColors.orangeText,
-                iconBgColor: AppColors.orangeSoft,
-                borderColor: AppColors.line,
+                iconColor: AppColors.of(context).orangeText,
+                iconBgColor: AppColors.of(context).orangeSoft,
+                borderColor: AppColors.of(context).line,
                 onTap: () => context.push(
                   AppRoutes.aiRoleplay,
                   extra: GoRouterState.of(context).uri.toString(),
@@ -213,7 +257,7 @@ class _HomeHeroCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.hero),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.25),
+            color: AppColors.of(context).primary.withValues(alpha: 0.25),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -322,15 +366,15 @@ class _GamifiedStatsShowcase extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.of(context).surface,
               borderRadius: BorderRadius.circular(AppRadius.card),
               border: Border.all(
-                color: AppColors.orange.withValues(alpha: 0.35),
+                color: AppColors.of(context).orange.withValues(alpha: 0.35),
                 width: 1.2,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.orange.withValues(alpha: 0.08),
+                  color: AppColors.of(context).orange.withValues(alpha: 0.08),
                   blurRadius: 12,
                   offset: const Offset(0, 3),
                 ),
@@ -339,29 +383,27 @@ class _GamifiedStatsShowcase extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: AppColors.orangeSoft,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                Text(
+                  'STREAK',
+                  style: AppTypography.tag.copyWith(
+                    color: AppColors.of(context).orangeText,
+                    fontSize: 14,
+                    letterSpacing: 0.8,
                   ),
-                  alignment: Alignment.center,
-                  child: const Text('🔥', style: TextStyle(fontSize: 15)),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   streakValue,
                   style: AppTypography.scoreDisplay.copyWith(
                     fontSize: 22,
-                    color: AppColors.orangeText,
+                    color: AppColors.of(context).orangeText,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'CHUỖI HỌC LIÊN TIẾP',
                   style: AppTypography.tag.copyWith(
-                    color: AppColors.textMuted,
+                    color: AppColors.of(context).textMuted,
                     fontSize: 8,
                   ),
                 ),
@@ -380,16 +422,16 @@ class _GamifiedStatsShowcase extends StatelessWidget {
                 icon: Icons.menu_book_rounded,
                 value: totalWords,
                 label: 'Từ vựng đã lưu',
-                iconColor: AppColors.primary,
-                bgColor: AppColors.primarySoft,
+                iconColor: AppColors.of(context).primary,
+                bgColor: AppColors.of(context).primarySoft,
               ),
               const SizedBox(height: 6),
               _MiniStatTile(
                 icon: Icons.psychology_rounded,
                 value: dueWords,
                 label: 'Từ vựng cần ôn',
-                iconColor: AppColors.green,
-                bgColor: AppColors.mint,
+                iconColor: AppColors.of(context).green,
+                bgColor: AppColors.of(context).mint,
               ),
             ],
           ),
@@ -419,9 +461,9 @@ class _MiniStatTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.stat),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: AppColors.of(context).line),
       ),
       child: Row(
         children: [
@@ -449,7 +491,7 @@ class _MiniStatTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.tag.copyWith(
-                    color: AppColors.textMuted,
+                    color: AppColors.of(context).textMuted,
                     fontSize: 9,
                     fontWeight: FontWeight.w400,
                   ),
@@ -492,7 +534,7 @@ class _DistinctActionCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(color: borderColor),
       ),

@@ -29,20 +29,25 @@ class LexiButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final (bg, fg, border) = switch (variant) {
-      LexiButtonVariant.primary => (AppColors.primary, Colors.white, null),
-      LexiButtonVariant.light => (Colors.white, AppColors.primaryDark, null),
-      LexiButtonVariant.outline => (
-        AppColors.surface,
-        AppColors.ink,
-        const BorderSide(color: AppColors.line, width: 1.5),
-      ),
-      LexiButtonVariant.soft => (
-        AppColors.primarySoft,
-        AppColors.primary,
+      LexiButtonVariant.primary => (
+        colors.primary,
+        Theme.of(context).colorScheme.onPrimary,
         null,
       ),
-      LexiButtonVariant.danger => (AppColors.red, Colors.white, null),
+      LexiButtonVariant.light => (colors.surface, colors.primaryDark, null),
+      LexiButtonVariant.outline => (
+        colors.surface,
+        colors.ink,
+        BorderSide(color: colors.line, width: 1.5),
+      ),
+      LexiButtonVariant.soft => (colors.primarySoft, colors.primary, null),
+      LexiButtonVariant.danger => (
+        colors.red,
+        Theme.of(context).colorScheme.onError,
+        null,
+      ),
     };
 
     final effectiveOnPressed = isLoading ? null : onPressed;

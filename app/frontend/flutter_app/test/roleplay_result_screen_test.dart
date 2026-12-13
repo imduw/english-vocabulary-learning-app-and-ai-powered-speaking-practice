@@ -106,7 +106,7 @@ void main() {
   testWidgets('roleplay result is shown on a separate scrollable screen', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(430, 932);
+    tester.view.physicalSize = const Size(430, 600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -130,12 +130,25 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Hoàn thành buổi luyện!'), findsOneWidget);
+    expect(find.text('Bạn đã hoàn thành'), findsOneWidget);
     expect(find.text('Nhận xét buổi luyện'), findsOneWidget);
     expect(find.text('Ngữ pháp'), findsOneWidget);
     expect(find.text('→ I went yesterday.'), findsOneWidget);
     expect(find.text('Luyện phiên mới'), findsOneWidget);
     expect(find.text('Quay lại hội thoại'), findsOneWidget);
+    final newSessionButtonPosition = tester.getTopLeft(
+      find.text('Luyện phiên mới'),
+    );
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Luyện phiên mới')),
+      newSessionButtonPosition,
+    );
+    expect(find.text('Bước tiếp theo'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -5,7 +5,6 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:flutter_app/src/app/app.dart';
 import 'package:flutter_app/src/core/network/token_storage.dart';
-import 'package:flutter_app/src/core/widgets/lexi_stat_grid.dart';
 import 'package:flutter_app/src/data/local/app_database.dart';
 import 'package:flutter_app/src/features/auth/application/auth_controller.dart';
 import 'package:flutter_app/src/features/vocabulary/application/vocabulary_controller.dart';

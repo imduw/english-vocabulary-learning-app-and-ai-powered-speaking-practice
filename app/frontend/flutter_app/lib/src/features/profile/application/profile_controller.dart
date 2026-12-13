@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_config.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/data/auth_api_client.dart';
 import '../data/profile_api_client.dart';
@@ -16,8 +15,8 @@ final profileApiClientProvider = Provider<ProfileApiClient>((ref) {
 class ProfileState {
   const ProfileState({
     this.displayName = 'Khách',
-    this.avatarBg = AppColors.primarySoft,
-    this.avatarColor = AppColors.primary,
+    this.avatarBg,
+    this.avatarColor,
     this.joinedLabel = 'Hành trình học từ vựng',
     this.lastSyncLabel = 'Chưa đồng bộ',
     this.timezone = 'Asia/Ho_Chi_Minh',
@@ -28,8 +27,8 @@ class ProfileState {
   });
 
   final String displayName;
-  final Color avatarBg;
-  final Color avatarColor;
+  final Color? avatarBg;
+  final Color? avatarColor;
   final String joinedLabel;
   final String lastSyncLabel;
   final String timezone;

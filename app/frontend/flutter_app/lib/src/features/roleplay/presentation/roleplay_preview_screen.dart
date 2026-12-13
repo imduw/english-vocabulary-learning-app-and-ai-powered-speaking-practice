@@ -102,10 +102,10 @@ class AiRoleplayPreviewScreen extends ConsumerWidget {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.circle,
                                     size: 6,
-                                    color: AppColors.primary,
+                                    color: AppColors.of(context).primary,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -223,7 +223,7 @@ class _ErrorNotice extends StatelessWidget {
     padding: const EdgeInsets.only(top: 8),
     child: Text(
       message,
-      style: AppTypography.note.copyWith(color: AppColors.red),
+      style: AppTypography.note.copyWith(color: AppColors.of(context).red),
     ),
   );
 }

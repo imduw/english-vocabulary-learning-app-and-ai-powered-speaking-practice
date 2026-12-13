@@ -268,7 +268,7 @@ test('quota table is bounded and drops only previous days', () => {
 test('without a key the AI is unavailable; invalid settings fail at startup', async () => {
   assert.equal(readConfig(local).ai, undefined);
   await rejects(setup([], readConfig(local)).service.explain('a', { word: 'cat' }), 503, 'AI_UNAVAILABLE');
-  assert.equal(config().ai?.roleplayModel, 'gemini-3.5-flash');
+  assert.equal(config().ai?.roleplayModel, 'gemini-3.5-flash-lite');
   assert.equal(config({ GEMINI_VOCABULARY_MODEL: '' }).ai?.vocabularyModel, 'gemini-3.5-flash-lite');
   for (const [key, value] of [['GEMINI_API_KEY', 'bad key'], ['GEMINI_ROLEPLAY_MODEL', '../x'], ['AI_TIMEOUT_MS', '0'], ['AI_REQUESTS_PER_DAY', 'x']] as const) {
     assert.throws(() => config({ [key]: value }), new RegExp(key));

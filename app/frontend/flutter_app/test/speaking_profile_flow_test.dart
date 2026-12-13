@@ -102,6 +102,14 @@ void main() {
       await tester.tap(find.text('Chỉnh sửa hồ sơ'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Linh Nguyen');
+      await tester.enterText(find.byType(TextField), 'Khách');
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Thay đổi chưa được lưu'), findsNothing);
+
+      await tester.tap(find.text('Chỉnh sửa hồ sơ'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Linh Nguyen');
       await tester.tap(find.text('Lưu thay đổi'));
       await tester.pumpAndSettle();
       expect(find.text('Linh Nguyen'), findsOneWidget);
@@ -111,6 +119,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Chế độ ngoại tuyến'), findsOneWidget);
       expect(find.text('Đồng bộ đám mây'), findsOneWidget);
+      expect(find.text('Đăng nhập để đồng bộ'), findsOneWidget);
+      expect(find.textContaining('72 MB'), findsNothing);
     },
   );
 }

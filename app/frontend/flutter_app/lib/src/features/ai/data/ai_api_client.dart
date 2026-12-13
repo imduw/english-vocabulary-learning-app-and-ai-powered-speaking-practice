@@ -653,6 +653,14 @@ class AiApiClient {
         (404, '/api/v1/ai/roleplay/personas') => 'Backend chưa có API tình huống Role-play. Hãy cập nhật hoặc khởi động lại backend.',
         (404, '/api/v1/ai/roleplay/scenarios') => 'Backend chưa có API tạo kịch bản Role-play. Hãy cập nhật backend và chạy migration mới.',
         (404, '/api/v1/ai/roleplay/sessions') => 'Backend chưa có API phiên Role-play mới. Hãy cập nhật backend và chạy migration mới.',
+        _ when status == 429 && code == 'AI_REQUEST_IN_PROGRESS' =>
+          'Yêu cầu AI trước vẫn đang xử lý. Chờ phản hồi rồi gửi tiếp.',
+        _ when status == 429 && code == 'AI_RATE_LIMITED' =>
+          'Đã chạm giới hạn yêu cầu AI trong phút này. Vui lòng đợi rồi thử lại.',
+        _ when status == 429 && code == 'AI_DAILY_QUOTA_EXCEEDED' =>
+          'Đã chạm hạn mức AI trong ngày của tài khoản. Vui lòng thử lại sau khi hạn mức được làm mới.',
+        _ when status == 429 && code == 'AI_PROVIDER_BUSY' =>
+          'Gemini đang giới hạn yêu cầu hoặc quota. Hãy kiểm tra hạn mức Gemini và thử lại sau.',
         _ when status >= 500 && code == 'AI_UNAVAILABLE' =>
           'AI chưa sẵn sàng. Hãy kiểm tra GEMINI_API_KEY và log backend.',
         _ => switch (status) {
@@ -661,7 +669,7 @@ class AiApiClient {
           409 => 'Phiên hội thoại đã thay đổi hoặc kết thúc. Hãy tải lại.',
           410 => 'Phiên hội thoại đã hết hạn. Hãy bắt đầu phiên mới.',
           422 => 'Nội dung chưa thể xử lý. Hãy thử cách diễn đạt khác.',
-          429 => 'Bạn đang gửi yêu cầu quá nhanh. Vui lòng chờ rồi thử lại.',
+          429 => 'Dịch vụ AI đang giới hạn yêu cầu. Vui lòng đợi rồi thử lại.',
           >= 500 => 'Dịch vụ AI tạm thời không khả dụng. Hãy thử lại sau.',
           _ => 'Yêu cầu AI không thành công ($code).',
         },

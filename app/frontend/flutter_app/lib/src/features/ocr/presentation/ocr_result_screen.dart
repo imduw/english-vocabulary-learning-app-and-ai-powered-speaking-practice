@@ -97,9 +97,9 @@ class _OcrResultScreenState extends ConsumerState<OcrResultScreen> {
             text: token,
             recognizer: recognizer,
             style: AppTypography.serifContext.copyWith(
-              color: AppColors.primaryDark,
+              color: AppColors.primary,
               fontWeight: FontWeight.w700,
-              backgroundColor: const Color(0xFFDFE4FF),
+              backgroundColor: AppColors.primarySoft,
             ),
           ),
         );
@@ -276,4 +276,3 @@ class _OcrResultScreenState extends ConsumerState<OcrResultScreen> {
     );
   }
 }
-

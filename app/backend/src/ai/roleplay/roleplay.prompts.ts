@@ -27,7 +27,7 @@ Task: assess a finished English role-play by a Vietnamese learner.
 ${scene(id)}
 
 - "transcript" is the conversation. Assess only the messages whose role is "user", across the whole session.
-- grammar, vocabulary (appropriate word choice) and coherence (following and developing the conversation) each get a rating suited to the CEFR "level" and a short comment in Vietnamese.
-- grammar_mistakes and natural_alternatives: "original" must be copied exactly from a learner message. Return [] when there is nothing to report; never invent mistakes.
-- encouragement and next_steps: constructive and specific, in Vietnamese.
+- grammar, vocabulary (appropriate word choice) and coherence (following and developing the conversation) each get a rating suited to the CEFR "level" and one brief comment (at most 15 words) in Vietnamese.
+- Return at most 2 grammar_mistakes and 1 natural_alternative. Keep each explanation to one short phrase. "original" must be copied exactly from a learner message. Return [] when there is nothing useful; never invent mistakes.
+- Give one short, specific encouragement and at most 2 brief next_steps in Vietnamese.
 - You only have text. Never assess or mention pronunciation, accent or fluency of speech.`;

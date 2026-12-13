@@ -120,6 +120,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           decoration: BoxDecoration(
                             gradient: AppColors.onboardingGradient,
                             borderRadius: BorderRadius.circular(AppRadius.sheet),
+                            border: Border.all(color: AppColors.line),
                           ),
                           alignment: Alignment.center,
                           child: Container(
@@ -128,9 +129,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             decoration: BoxDecoration(
                               color: AppColors.surface,
                               borderRadius: BorderRadius.circular(28),
+                              border: Border.all(color: AppColors.line),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary.withValues(alpha: 0.14),
+                                  color: AppColors.primary.withValues(alpha: 0.25),
                                   blurRadius: 30,
                                   offset: const Offset(0, 12),
                                 ),
@@ -194,4 +196,3 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 }
-

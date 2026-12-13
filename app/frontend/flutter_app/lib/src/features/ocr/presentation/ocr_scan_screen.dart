@@ -135,12 +135,9 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                 height: 300,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFDCE8E2), Color(0xFFF5EAD9)],
-                  ),
+                  gradient: AppColors.flashcardGradient,
                   borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: AppColors.line),
                 ),
                 child: Stack(
                   children: [
@@ -160,13 +157,14 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                                 vertical: 22,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFFDF7),
+                                color: AppColors.surfaceElevated,
                                 borderRadius: BorderRadius.circular(AppRadius.xs),
-                                boxShadow: const [
+                                border: Border.all(color: AppColors.line),
+                                boxShadow: [
                                   BoxShadow(
-                                    color: Color(0x2039483A),
+                                    color: Colors.black.withValues(alpha: 0.3),
                                     blurRadius: 22,
-                                    offset: Offset(0, 8),
+                                    offset: const Offset(0, 8),
                                   ),
                                 ],
                               ),
@@ -174,7 +172,7 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                                 'The best way to learn is to stay curious. Every small discovery can lead to a new opportunity. Be consistent and enjoy the journey.',
                                 style: AppTypography.serifContext.copyWith(
                                   fontSize: 13,
-                                  color: const Color(0xFF34443E),
+                                  color: AppColors.ink,
                                 ),
                               ),
                             ),
@@ -186,7 +184,7 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                         child: Container(
                           margin: const EdgeInsets.all(15),
                           decoration: BoxDecoration(
-                            border: Border.all(color: Colors.white, width: 2),
+                            border: Border.all(color: AppColors.primary, width: 2),
                             borderRadius: BorderRadius.circular(AppRadius.iconBox),
                           ),
                         ),
@@ -195,9 +193,9 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                     if (ocr.isProcessing)
                       const Positioned.fill(
                         child: ColoredBox(
-                          color: Color(0x66000000),
+                          color: Color(0x99000000),
                           child: Center(
-                            child: CircularProgressIndicator(color: Colors.white),
+                            child: CircularProgressIndicator(color: AppColors.primary),
                           ),
                         ),
                       ),

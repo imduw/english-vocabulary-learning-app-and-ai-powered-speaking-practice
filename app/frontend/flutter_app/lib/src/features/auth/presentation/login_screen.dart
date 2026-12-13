@@ -77,6 +77,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       hintText: 'you@example.com',
                       keyboardType: TextInputType.emailAddress,
                       errorText: _emailError,
+                      prefixIcon: Icons.email_outlined,
                       onChanged: (_) {
                         if (_emailError != null) {
                           setState(() => _emailError = null);
@@ -89,6 +90,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       hintText: '••••••••',
                       obscureText: true,
                       errorText: _passwordError,
+                      prefixIcon: Icons.lock_outline_rounded,
                       onChanged: (_) {
                         if (_passwordError != null) {
                           setState(() => _passwordError = null);
@@ -106,13 +108,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                     if (auth.errorMessage != null) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(
-                          auth.errorMessage!,
-                          style: AppTypography.note.copyWith(
-                            color: AppColors.red,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.redSoft,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          border: Border.all(
+                            color: AppColors.red.withValues(alpha: 0.3),
                           ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 16,
+                              color: AppColors.red,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                auth.errorMessage!,
+                                style: AppTypography.note.copyWith(
+                                  color: AppColors.red,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],

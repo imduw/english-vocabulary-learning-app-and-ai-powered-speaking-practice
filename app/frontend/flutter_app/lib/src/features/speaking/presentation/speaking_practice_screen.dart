@@ -11,7 +11,7 @@ import '../../speech/application/speech_messages.dart';
 import '../../speech/domain/speech_models.dart';
 import '../application/speaking_controller.dart';
 
-/// 13 · Speaking Practice Screen
+/// 13 · Speaking Practice Screen - Emerald Green Dark Mode
 class SpeakingPracticeScreen extends ConsumerStatefulWidget {
   const SpeakingPracticeScreen({super.key});
 
@@ -114,7 +114,9 @@ class _SpeakingPracticeScreenState
                         label: speaking.isSpeaking
                             ? 'Đang phát câu mẫu'
                             : 'Nghe câu mẫu',
-                        onPressed: controller.playSample,
+                        onPressed: speech.isBusy || speaking.isSpeaking
+                            ? null
+                            : controller.playSample,
                       ),
                     ],
                   ),
@@ -135,6 +137,11 @@ class _SpeakingPracticeScreenState
                         ? AppColors.waveSuccess
                         : AppColors.primarySoft,
                     borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(
+                      color: speaking.hasTranscript
+                          ? AppColors.green.withValues(alpha: 0.3)
+                          : AppColors.primaryBorder,
+                    ),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -150,7 +157,7 @@ class _SpeakingPracticeScreenState
                         height: height,
                         margin: const EdgeInsets.symmetric(horizontal: 2.5),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF687CF0),
+                          color: AppColors.primary,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       );
@@ -219,18 +226,24 @@ class _SpeakingPracticeScreenState
                   ),
                 ],
                 Center(
-                  child: DropdownButton<String>(
-                    value: speaking.language,
-                    items: [
-                      for (final accent in _accents.entries)
-                        DropdownMenuItem(
-                          value: accent.key,
-                          child: Text(accent.value, style: AppTypography.note),
-                        ),
-                    ],
-                    onChanged: speech.isBusy
-                        ? null
-                        : (value) => controller.setLanguage(value!),
+                  child: Theme(
+                    data: Theme.of(context).copyWith(
+                      canvasColor: AppColors.surfaceElevated,
+                    ),
+                    child: DropdownButton<String>(
+                      value: speaking.language,
+                      dropdownColor: AppColors.surfaceElevated,
+                      items: [
+                        for (final accent in _accents.entries)
+                          DropdownMenuItem(
+                            value: accent.key,
+                            child: Text(accent.value, style: AppTypography.note),
+                          ),
+                      ],
+                      onChanged: speech.isBusy
+                          ? null
+                          : (value) => controller.setLanguage(value!),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),

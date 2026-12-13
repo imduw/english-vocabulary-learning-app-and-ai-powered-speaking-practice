@@ -169,6 +169,7 @@ test('role-play sessions over HTTP with PostgreSQL constraints and RLS', async t
       });
       assert.equal(preview.status, 201);
       assert.deepEqual(preview.data, generatedScenario);
+      assert.equal(calls.at(-1).thinking, 'minimal');
       assert.equal(calls.at(-1).data.description, description);
       assert.equal(calls.at(-1).data.level, 'A2');
       assert.match(calls.at(-1).systemInstruction, /scenario description/i);
@@ -181,6 +182,8 @@ test('role-play sessions over HTTP with PostgreSQL constraints and RLS', async t
       assert.equal(created.data.persona, generatedScenario.title);
       assert.deepEqual(created.data.scenario, generatedScenario);
       assert.equal(created.data.level, 'A2');
+      assert.equal(calls.at(-1).thinking, 'minimal');
+      assert.equal(calls.at(-1).maxOutputTokens, 1024);
       assert.deepEqual(calls.at(-1).data.scenario, generatedScenario);
       assert.equal(calls.at(-1).data.level, 'A2');
       assert.match(calls.at(-1).systemInstruction, /stay in those roles/i);
@@ -188,6 +191,8 @@ test('role-play sessions over HTTP with PostgreSQL constraints and RLS', async t
       next.push(turn('Could you show me your booking confirmation?'));
       const reply = await say(created.data.session_id, 'My name is Linh.');
       assert.equal(reply.status, 200);
+      assert.equal(calls.at(-1).thinking, 'minimal');
+      assert.equal(calls.at(-1).maxOutputTokens, 1024);
       assert.deepEqual(calls.at(-1).data.scenario, generatedScenario);
       assert.deepEqual(
         (await api('GET', `${sessions}/${created.data.session_id}`)).data.scenario,
@@ -236,6 +241,8 @@ test('role-play sessions over HTTP with PostgreSQL constraints and RLS', async t
     await t.test('twelve exchanges keep context, then the report is validated and stored', async () => {
       const session = await open({ persona: 'barista', card_ids: [coffee, order] });
       const id = session.session_id;
+      assert.equal(calls.at(-1).thinking, 'minimal');
+      assert.equal(calls.at(-1).maxOutputTokens, 1024);
       next.push(turn('What size?', { correction: { category: 'grammar', original: 'I wants', suggestion: 'I want', explanation: 'x' } }));
       const first = await say(id, 'I wants a coffee');
       assert.equal(first.status, 200);
@@ -253,6 +260,10 @@ test('role-play sessions over HTTP with PostgreSQL constraints and RLS', async t
       const ended = await api('POST', `${sessions}/${id}/end`);
       assert.equal(ended.status, 200);
       assert.equal(ended.data.status, 'completed');
+      assert.equal(calls.at(-1).thinking, 'minimal');
+      assert.equal(calls.at(-1).maxOutputTokens, 512);
+      assert.equal(calls.at(-1).responseSchema.properties.grammar_mistakes.maxItems, 2);
+      assert.equal(calls.at(-1).responseSchema.properties.natural_alternatives.maxItems, 1);
       assert.equal(calls.at(-1).data.transcript.filter(m => m.role === 'user').length, 12);
       assert.deepEqual(ended.data.report.grammar_mistakes.map(m => m.original), ['I wants']);
       assert.equal(ended.data.report.natural_alternatives.length, 1);

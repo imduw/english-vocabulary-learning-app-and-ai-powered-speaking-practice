@@ -66,6 +66,7 @@ class _AiRoleplayScreenState extends ConsumerState<AiRoleplayScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surfaceElevated,
         title: const Text('Xóa hội thoại?'),
         content: const Text(
           'Toàn bộ nội dung và nhận xét của phiên sẽ bị xóa vĩnh viễn. '
@@ -246,43 +247,49 @@ class _AiRoleplayScreenState extends ConsumerState<AiRoleplayScreen> {
                               style: AppTypography.fieldLabel,
                             ),
                             const SizedBox(height: 6),
-                            DropdownButtonFormField<String?>(
-                              initialValue: _selectedLevel,
-                              decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
+                            Theme(
+                              data: Theme.of(context).copyWith(
+                                canvasColor: AppColors.surfaceElevated,
                               ),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: null,
-                                  child: Text('Thông dụng'),
+                              child: DropdownButtonFormField<String?>(
+                                initialValue: _selectedLevel,
+                                dropdownColor: AppColors.surfaceElevated,
+                                decoration: const InputDecoration(
+                                  border: OutlineInputBorder(),
                                 ),
-                                DropdownMenuItem(
-                                  value: 'A1',
-                                  child: Text('A1 · Mới bắt đầu'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'A2',
-                                  child: Text('A2 · Cơ bản'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'B1',
-                                  child: Text('B1 · Trung cấp'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'B2',
-                                  child: Text('B2 · Trên trung cấp'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'C1',
-                                  child: Text('C1 · Nâng cao'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'C2',
-                                  child: Text('C2 · Thành thạo'),
-                                ),
-                              ],
-                              onChanged: (value) =>
-                                  setState(() => _selectedLevel = value),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: null,
+                                    child: Text('Thông dụng'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'A1',
+                                    child: Text('A1 · Mới bắt đầu'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'A2',
+                                    child: Text('A2 · Cơ bản'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'B1',
+                                    child: Text('B1 · Trung cấp'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'B2',
+                                    child: Text('B2 · Trên trung cấp'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'C1',
+                                    child: Text('C1 · Nâng cao'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'C2',
+                                    child: Text('C2 · Thành thạo'),
+                                  ),
+                                ],
+                                onChanged: (value) =>
+                                    setState(() => _selectedLevel = value),
+                              ),
                             ),
                             const SizedBox(height: 16),
                             Text(

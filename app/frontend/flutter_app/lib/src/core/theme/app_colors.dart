@@ -1,62 +1,63 @@
 import 'package:flutter/material.dart';
 
-/// Color tokens extracted from the Lexi UX/UI Design System.
+/// Dark Mode Color tokens for the Lexi Design System.
+/// Philosophy: Emerald Green × Premium Dark Mode × Modern Gen Z × Gamified Learning
 abstract final class AppColors {
-  // Brand & Primary
-  static const Color primary = Color(0xFF5267E8);
-  static const Color primaryDark = Color(0xFF4054D5);
-  static const Color primarySoft = Color(0xFFEEF0FF);
-  static const Color primaryBorder = Color(0xFFDFE3FF);
-  static const Color flashcardBorder = Color(0xFFE1E5FF);
+  // Brand & Primary Green
+  static const Color primary = Color(0xFF22C55E);          // Primary Green #22C55E
+  static const Color primaryDark = Color(0xFF16A34A);      // Darker Green for text on light CTA
+  static const Color primarySoft = Color(0x2622C55E);      // 15% Green Tint
+  static const Color primaryBorder = Color(0x5922C55E);    // 35% Green Border
+  static const Color flashcardBorder = Color(0xFF26382F);
 
   static const LinearGradient logoGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF6478F1), Color(0xFF8B9AFF)],
+    colors: [Color(0xFF22C55E), Color(0xFF10B981)],
   );
 
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF5369E9), Color(0xFF8292FF)],
+    colors: [Color(0xFF15803D), Color(0xFF059669)],
   );
 
   static const LinearGradient flashcardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFF0F2FF), Color(0xFFFFFFFF)],
+    colors: [Color(0xFF1B2922), Color(0xFF121C18)],
   );
 
   static const LinearGradient onboardingGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFE7EAFF), Color(0xFFF7F8FF)],
+    colors: [Color(0xFF182620), Color(0xFF0B110F)],
   );
 
-  // Neutrals & Surfaces
-  static const Color background = Color(0xFFF4F6FB);
-  static const Color screenBackground = Color(0xFFFBFCFF);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color ink = Color(0xFF182230);
-  static const Color textSecondary = Color(0xFF536174);
-  static const Color textSubtle = Color(0xFF687589);
-  static const Color textMuted = Color(0xFF718096);
-  static const Color tabInactive = Color(0xFF9AA5B4);
-  static const Color line = Color(0xFFE8EDF3);
-  static const Color progressTrack = Color(0xFFEDF0F6);
-  static const Color overlayDark = Color(0xFF202938);
+  // Neutrals & Dark Forest Surfaces
+  static const Color background = Color(0xFF121C18);       // Dark Input / Surface
+  static const Color screenBackground = Color(0xFF0B110F); // #0B110F Dark Forest Obsidian
+  static const Color surface = Color(0xFF121C18);          // #121C18 Level 1 Forest Surface
+  static const Color surfaceElevated = Color(0xFF1B2922);  // #1B2922 Level 2 Forest Surface
+  static const Color ink = Color(0xFFF3F4F6);              // #F3F4F6 Primary Text
+  static const Color textSecondary = Color(0xFF9CA3AF);     // #9CA3AF Secondary Text
+  static const Color textSubtle = Color(0xFF6B7280);        // Cool Gray
+  static const Color textMuted = Color(0xFF64748B);         // Slate Gray
+  static const Color tabInactive = Color(0xFF64748B);
+  static const Color line = Color(0xFF26382F);              // #26382F Forest Border
+  static const Color progressTrack = Color(0xFF182620);
+  static const Color overlayDark = Color(0xFF1B2922);
 
-  // Semantic Colors
-  static const Color mint = Color(0xFFDFF7EE);
-  static const Color waveSuccess = Color(0xFFE3F7EF);
-  static const Color green = Color(0xFF16865F);
+  // Semantic & Gamified Accent Colors
+  static const Color mint = Color(0x2610B981);            // 15% Emerald Tint
+  static const Color waveSuccess = Color(0x1F10B981);
+  static const Color green = Color(0xFF10B981);           // #10B981 Emerald
 
-  static const Color orangeSoft = Color(0xFFFFF3DF);
-  static const Color orangeText = Color(0xFFB7791F);
-  static const Color orange = Color(0xFFF4A340);
-  static const Color orangeButton = Color(0xFFE8A13D);
+  static const Color orangeSoft = Color(0x26F59E0B);       // 15% Amber Tint
+  static const Color orangeText = Color(0xFFF59E0B);       // #F59E0B Glowing Streak Amber 🔥
+  static const Color orange = Color(0xFFF59E0B);
+  static const Color orangeButton = Color(0xFFD97706);
 
-  static const Color redSoft = Color(0xFFFFF0F1);
-  static const Color red = Color(0xFFD95B65);
+  static const Color redSoft = Color(0x26EF4444);          // 15% Crimson Tint
+  static const Color red = Color(0xFFEF4444);              // #EF4444 Crimson Error
 }
-

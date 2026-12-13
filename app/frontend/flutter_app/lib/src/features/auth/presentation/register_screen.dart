@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/route_paths.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/validators.dart';
@@ -108,6 +109,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       label: 'Họ và tên',
                       controller: _nameController,
                       hintText: 'Tên của bạn',
+                      prefixIcon: Icons.person_outline_rounded,
                       errorText: _nameError,
                     ),
                     LexiTextField(
@@ -115,6 +117,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: _emailController,
                       hintText: 'you@example.com',
                       keyboardType: TextInputType.emailAddress,
+                      prefixIcon: Icons.email_outlined,
                       errorText: _emailError,
                     ),
                     LexiTextField(
@@ -122,6 +125,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: _passwordController,
                       hintText: 'Tối thiểu 8 ký tự',
                       obscureText: true,
+                      prefixIcon: Icons.lock_outline_rounded,
                       errorText: _passwordError,
                     ),
                     LexiTextField(
@@ -129,15 +133,41 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: _confirmController,
                       hintText: 'Nhập lại mật khẩu',
                       obscureText: true,
+                      prefixIcon: Icons.lock_outline_rounded,
                       errorText: _confirmError,
                     ),
                     const SizedBox(height: 18),
                     if (auth.errorMessage != null) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(
-                          auth.errorMessage!,
-                          style: AppTypography.note,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.redSoft,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          border: Border.all(
+                            color: AppColors.red.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 16,
+                              color: AppColors.red,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                auth.errorMessage!,
+                                style: AppTypography.note.copyWith(
+                                  color: AppColors.red,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],

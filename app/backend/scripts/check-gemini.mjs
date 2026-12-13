@@ -8,7 +8,7 @@ if (!apiKey) { console.error('GEMINI_API_KEY is not set'); process.exit(1); }
 const ai = new GoogleGenAI({ apiKey, vertexai: false });
 const models = [
   process.env.GEMINI_VOCABULARY_MODEL || 'gemini-3.5-flash-lite',
-  process.env.GEMINI_ROLEPLAY_MODEL || 'gemini-3.5-flash',
+  process.env.GEMINI_ROLEPLAY_MODEL || 'gemini-3.5-flash-lite',
 ];
 for (const model of models) {
   const started = performance.now();

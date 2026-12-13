@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/validators.dart';
@@ -38,7 +39,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     if (!ok || !mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      const SnackBar(
         content: Text(
           'Nếu email này có tài khoản, hướng dẫn đặt lại mật khẩu sẽ được gửi.',
         ),
@@ -74,11 +75,42 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                       controller: _emailController,
                       hintText: 'you@example.com',
                       keyboardType: TextInputType.emailAddress,
+                      prefixIcon: Icons.email_outlined,
                       errorText: _emailError,
                     ),
                     if (auth.errorMessage != null) ...[
                       const SizedBox(height: 8),
-                      Text(auth.errorMessage!, style: AppTypography.note),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.redSoft,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          border: Border.all(
+                            color: AppColors.red.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 16,
+                              color: AppColors.red,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                auth.errorMessage!,
+                                style: AppTypography.note.copyWith(
+                                  color: AppColors.red,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                     const SizedBox(height: 18),
                     LexiButton(
@@ -90,9 +122,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: 8),
               Text(
                 'Kiểm tra hộp thư đến hoặc thư mục spam sau khi gửi yêu cầu.',
                 style: AppTypography.note,
+                textAlign: TextAlign.center,
               ),
             ],
           ),

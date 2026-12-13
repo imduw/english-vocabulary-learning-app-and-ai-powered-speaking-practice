@@ -34,33 +34,59 @@ class ProfileScreen extends ConsumerWidget {
                 title: 'Hồ sơ của bạn',
                 subtitle: 'Hành trình học tập của bạn',
               ),
-              LexiCard(
+              Container(
+                margin: const EdgeInsets.only(bottom: AppSpacing.md),
                 padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  gradient: AppColors.heroGradient,
+                  borderRadius: BorderRadius.circular(AppRadius.hero),
+                ),
                 child: Column(
                   children: [
-                    CircleAvatar(
-                      radius: 33,
-                      backgroundColor: profile.avatarBg,
-                      child: Text(
-                        profile.initial,
-                        style: AppTypography.screenTitle.copyWith(
-                          color: profile.avatarColor,
-                          fontSize: 24,
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: CircleAvatar(
+                        radius: 34,
+                        backgroundColor: profile.avatarBg,
+                        child: Text(
+                          profile.initial,
+                          style: AppTypography.screenTitle.copyWith(
+                            color: profile.avatarColor,
+                            fontSize: 25,
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Text(
                       profile.displayName,
-                      style: AppTypography.sectionTitle.copyWith(fontSize: 16),
+                      textAlign: TextAlign.center,
+                      style: AppTypography.sectionTitle.copyWith(
+                        color: Colors.white,
+                        fontSize: 18,
+                      ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(profile.joinedLabel, style: AppTypography.kicker),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 4),
+                    Text(
+                      auth.isAuthenticated
+                          ? 'Hồ sơ được liên kết với tài khoản của bạn'
+                          : 'Hồ sơ khách · Dữ liệu lưu trên thiết bị',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.kicker.copyWith(
+                        color: Colors.white.withValues(alpha: 0.78),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                     LexiButton(
                       label: 'Chỉnh sửa hồ sơ',
                       icon: Icons.edit_rounded,
-                      variant: LexiButtonVariant.soft,
+                      variant: LexiButtonVariant.light,
                       small: true,
                       onPressed:
                           profile.isLoading ||
@@ -78,7 +104,7 @@ class ProfileScreen extends ConsumerWidget {
                       Text(
                         profile.errorMessage!,
                         style: AppTypography.kicker.copyWith(
-                          color: AppColors.red,
+                          color: Colors.white,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -88,16 +114,20 @@ class ProfileScreen extends ConsumerWidget {
                             : () => ref
                                   .read(profileControllerProvider.notifier)
                                   .load(),
-                        child: const Text('Tải lại hồ sơ'),
+                        child: const Text(
+                          'Tải lại hồ sơ',
+                          style: TextStyle(color: Colors.white),
+                        ),
                       ),
                     ],
                   ],
                 ),
               ),
+              const LexiSectionTitle(title: 'Tiến độ học tập'),
               StatGridRow(
                 items: [
                   StatItem(value: '${vocab.totalCount}', label: 'Từ vựng'),
-                  const StatItem(value: '12.5h', label: 'Thời gian học'),
+                  StatItem(value: '${vocab.dueCount}', label: 'Đến hạn ôn'),
                   StatItem(
                     value:
                         progress.isLoading &&
@@ -114,6 +144,8 @@ class ProfileScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const LexiIconBox(icon: Icons.manage_accounts_rounded),
+                    const SizedBox(height: 12),
                     Text(
                       auth.isAuthenticated
                           ? auth.userEmail
@@ -174,20 +206,25 @@ class ProfileScreen extends ConsumerWidget {
               LexiCard(
                 onTap: () => context.push(AppRoutes.settings),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Cài đặt', style: AppTypography.sectionTitle),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('Mở', style: AppTypography.link),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 16,
-                          color: AppColors.primary,
-                        ),
-                      ],
+                    const LexiIconBox(icon: Icons.tune_rounded),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Cài đặt', style: AppTypography.sectionTitle),
+                          Text(
+                            'Ngoại tuyến, đồng bộ và quyền ứng dụng',
+                            style: AppTypography.kicker,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 15,
+                      color: AppColors.textMuted,
                     ),
                   ],
                 ),

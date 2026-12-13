@@ -369,6 +369,46 @@ void main() {
     },
   );
 
+  test('distinguishes backend and provider AI rate limits', () async {
+    const messages = {
+      'AI_REQUEST_IN_PROGRESS':
+          'Yêu cầu AI trước vẫn đang xử lý. Chờ phản hồi rồi gửi tiếp.',
+      'AI_RATE_LIMITED':
+          'Đã chạm giới hạn yêu cầu AI trong phút này. Vui lòng đợi rồi thử lại.',
+      'AI_DAILY_QUOTA_EXCEEDED':
+          'Đã chạm hạn mức AI trong ngày của tài khoản. Vui lòng thử lại sau khi hạn mức được làm mới.',
+      'AI_PROVIDER_BUSY':
+          'Gemini đang giới hạn yêu cầu hoặc quota. Hãy kiểm tra hạn mức Gemini và thử lại sau.',
+    };
+
+    for (final entry in messages.entries) {
+      final client = AiApiClient(
+        baseUri: Uri.parse('https://api.lexi.test'),
+        session: () async =>
+            AccessSession(owner: _owner, accessToken: 'access-token'),
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'status': 'error',
+              'data': null,
+              'error': {'code': entry.key, 'message': 'private upstream detail'},
+              'metadata': {},
+            }),
+            429,
+          ),
+        ),
+      );
+      await expectLater(
+        client.explain(word: 'test'),
+        throwsA(
+          isA<AiApiException>()
+              .having((error) => error.code, 'code', entry.key)
+              .having((error) => error.message, 'message', entry.value),
+        ),
+      );
+    }
+  });
+
   test(
     'rejects unsafe API origins and malformed successful envelopes',
     () async {

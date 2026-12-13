@@ -47,6 +47,73 @@
     }
   ],
   "paths": {
+    "/api/v1/speech/token": {
+      "post": {
+        "tags": [
+          "Speech"
+        ],
+        "summary": "Issue a temporary speech-to-text token",
+        "operationId": "createSpeechToken",
+        "x-implementation-status": "implemented",
+        "description": "Requires a verified Supabase JWT. Exchanges the server-held Deepgram key for a token valid for 30 seconds; audio is streamed by the app directly to the provider and never reaches this backend. 10 tokens/minute/user/process. Missing configuration or provider failure returns 503.",
+        "security": [
+          {
+            "SupabaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeechTokenRequest"
+              },
+              "example": {
+                "language": "en-US"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Temporary provider token and the server-controlled streaming URL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeechTokenResponse"
+                },
+                "example": {
+                  "status": "ok",
+                  "data": {
+                    "access_token": "temporary-token-example",
+                    "expires_in": 30,
+                    "websocket_url": "wss://api.deepgram.com/v1/listen?model=nova-3&language=en-US&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=true&smart_format=true&endpointing=300&mip_opt_out=true",
+                    "max_session_seconds": 30
+                  },
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "operationId": "getReadiness",
@@ -6684,6 +6751,70 @@
       }
     },
     "schemas": {
+      "SpeechTokenRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "en-US",
+              "en-GB",
+              "en-AU",
+              "en-IN",
+              "en-NZ"
+            ]
+          }
+        }
+      },
+      "SpeechTokenResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "data",
+          "error",
+          "metadata"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "access_token",
+              "expires_in",
+              "websocket_url",
+              "max_session_seconds"
+            ],
+            "properties": {
+              "access_token": {
+                "type": "string"
+              },
+              "expires_in": {
+                "type": "number"
+              },
+              "websocket_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "max_session_seconds": {
+                "type": "integer"
+              }
+            }
+          },
+          "error": {
+            "type": "object",
+            "nullable": true
+          },
+          "metadata": {
+            "type": "object"
+          }
+        }
+      },
       "Metadata": {
         "type": "object",
         "additionalProperties": false,

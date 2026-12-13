@@ -7,9 +7,11 @@ import 'package:flutter_app/src/app/app.dart';
 import 'package:flutter_app/src/core/network/token_storage.dart';
 import 'package:flutter_app/src/data/local/app_database.dart';
 import 'package:flutter_app/src/features/auth/application/auth_controller.dart';
-import 'package:flutter_app/src/features/speaking/application/speaking_controller.dart';
-import 'package:flutter_app/src/features/speaking/data/speaking_audio_service.dart';
+import 'package:flutter_app/src/features/speech/application/speech_providers.dart';
+import 'package:flutter_app/src/features/speech/application/speech_session.dart';
 import 'package:flutter_app/src/features/vocabulary/application/vocabulary_controller.dart';
+
+import 'speech/speech_fakes.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -17,7 +19,6 @@ void main() {
   testWidgets(
     'Speaking, AI Roleplay, Profile, Edit Profile, and Settings work',
     (WidgetTester tester) async {
-      final audio = _FakeSpeakingAudioService();
       late AppDatabase db;
       await tester.runAsync(() async {
         db = await AppDatabase.open(
@@ -29,13 +30,21 @@ void main() {
       addTearDown(() async {
         await tester.runAsync(() => db.close());
       });
+      final capture = FakeCapture();
+      final transcriber = FakeTranscriber();
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             learningDatabaseProvider.overrideWith((ref) async => db),
             tokenStorageProvider.overrideWithValue(InMemoryTokenStorage()),
-            speakingAudioServiceProvider.overrideWithValue(audio),
+            speechSessionFactoryProvider.overrideWithValue(
+              () => SpeechSession(
+                permission: FakePermission(),
+                capture: capture,
+                connect: connectTo(transcriber),
+              ),
+            ),
           ],
           child: const LexiApp(),
         ),
@@ -68,6 +77,7 @@ void main() {
       await tester.tap(find.text('Bắt đầu nói'));
       await tester.pumpAndSettle();
       expect(find.text('Dừng ghi âm'), findsOneWidget);
+      capture.speak(500);
 
       await tester.tap(find.text('Dừng ghi âm'));
       await tester.pumpAndSettle();
@@ -103,37 +113,4 @@ void main() {
       expect(find.text('Đồng bộ đám mây'), findsOneWidget);
     },
   );
-}
-
-class _FakeSpeakingAudioService implements SpeakingAudioService {
-  void Function(String)? _onResult;
-  void Function(String)? _onStatus;
-
-  @override
-  Future<bool> initialize({
-    required void Function(String) onResult,
-    required void Function(String) onStatus,
-    required void Function(String) onError,
-  }) async {
-    _onResult = onResult;
-    _onStatus = onStatus;
-    return true;
-  }
-
-  @override
-  Future<void> startListening() async {
-    _onStatus?.call('listening');
-  }
-
-  @override
-  Future<void> stopListening() async {
-    _onResult?.call('I try to learn something new every day.');
-    _onStatus?.call('notListening');
-  }
-
-  @override
-  Future<void> speak(String text) async {}
-
-  @override
-  Future<void> stopSpeaking() async {}
 }

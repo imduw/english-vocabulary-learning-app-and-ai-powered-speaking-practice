@@ -17,8 +17,9 @@ Sản phẩm hướng tới hỗ trợ người học tiếp thu từ vựng ti�
 
 **Stack đã xác minh trong source**
 
-- **Frontend:** Flutter/Dart; `README.md` nêu Android và Web là nền tảng mục tiêu. `app/frontend/flutter_app/pubspec.yaml` có Flutter, Riverpod, GoRouter, SQLite (`sqflite*`), HTTP, secure storage, connectivity, camera/image picker, Google ML Kit text recognition, speech-to-text và text-to-speech. AI API client gọi backend; Gemini key không nằm trong Flutter.
+- **Frontend:** Flutter/Dart; `README.md` nêu Android và Web là nền tảng mục tiêu. `app/frontend/flutter_app/pubspec.yaml` có Flutter, Riverpod, GoRouter, SQLite (`sqflite*`), HTTP, secure storage, connectivity, camera/image picker, Google ML Kit text recognition và `flutter_tts`. STT dùng audio capture Android và Deepgram streaming qua token tạm thời từ Backend; AI client không chứa Gemini key.
 - **Backend:** NestJS/TypeScript, PostgreSQL (`pg`), Supabase Auth/JWT verification, OpenAPI 3.0.3. Dependency/script ở `app/backend/package.json`; kiểm tra cấu hình môi trường ở `app/backend/src/config.ts`.
+- **Speech:** Backend cấp Deepgram token tạm thời cho user đã xác thực; Flutter Android gửi PCM trực tiếp tới Deepgram qua WebSocket. Web/iOS chưa được hỗ trợ theo tài liệu hiện tại.
 - **OCR:** Backend Tesseract (native hoặc Tesseract.js/WASM, có cấu hình lựa chọn); xử lý ảnh chạy phía server.
 - **AI:** Backend có Gemini provider cho giải thích/tạo ví dụ từ vựng và hội thoại roleplay; Flutter có client cho vocabulary AI và roleplay. Không có backend AI Speaking hoặc đánh giá phát âm; chất lượng hội thoại nhiều lượt/SLA chưa được xác minh đầy đủ.
 
@@ -53,6 +54,8 @@ Sản phẩm hướng tới hỗ trợ người học tiếp thu từ vựng ti�
 6. Backend OCR nhận ảnh upload, xử lý trong bộ nhớ và trả dữ liệu nhận dạng. Không tạo source document/card và không lưu ảnh upload.
 
 Các thành phần UI/data layer khởi tạo theo feature. Vocabulary vẫn dùng SQLite/outbox; Profile đã nối API cho Auth owner; Progress Phase 5 ghi review event SQLite bền vững và nối API/summary/history. Flutter `ProgressApiClient`/worker đã được kiểm chứng bằng HTTP thật qua NestJS tới PostgreSQL local Docker; Supabase Production chưa được dùng hoặc xác minh. OCR trên thiết bị chưa gọi Backend.
+
+Speaking dùng Backend để lấy token ngắn hạn rồi truyền audio từ Android tới Deepgram; Backend không nhận hoặc lưu audio. Flutter TTS phát câu mẫu bằng nền tảng. Transcript được so với câu mẫu cục bộ; không có đánh giá phát âm.
 
 ### API origin và giao tiếp
 
@@ -111,6 +114,7 @@ Mọi business route bên dưới cần header `Authorization` mang Supabase Bea
 | Progress `GET` | `/api/v1/progress/history` | Query `card_id?`, `limit?`, `offset?`; lịch sử có phân trang. |
 | Progress `GET` | `/api/v1/progress/changes` | Cursor review-event riêng; trả `{events,has_more,next_cursor}`. |
 | OCR `POST` | `/api/v1/ocr/process` | Multipart có auth, field `image`; một ảnh JPEG/PNG/WebP ≤10 MiB. `200` trả OCR text, words, sentences, language và image geometry. Không lưu trữ. |
+| Speech `POST` | `/api/v1/speech/token` | Cần Auth; cấp token Deepgram tạm thời và giới hạn phiên/ngôn ngữ. Audio đi từ Flutter trực tiếp tới Deepgram, không qua Backend. |
 | AI vocabulary `POST` | `/api/v1/ai/vocabulary/explanations`, `/api/v1/ai/vocabulary/examples` | Cần Auth; gọi Gemini qua backend để tạo giải thích và ví dụ có cấu trúc. Thiếu `GEMINI_API_KEY` thì dịch vụ AI không khả dụng. |
 | AI roleplay | `/api/v1/ai/roleplay/scenarios`, `/sessions`, `/sessions/{id}`, `/sessions/{id}/messages`, `/sessions/{id}/end` và `/sessions/{id}` `DELETE` | Cần Auth; preview kịch bản, tạo/đọc/xóa phiên, trao đổi lượt và tạo báo cáo. Session/transcript lưu trong PostgreSQL; retry message hỗ trợ `client_message_id`. |
 
@@ -137,7 +141,7 @@ Backend README mô tả 13 bảng learning/progress; migration 008 bổ sung `ro
 
 ### Module Backend chưa tìm thấy
 
-Không có endpoint/backend AI Speaking, ghi âm, STT/TTS hoặc đánh giá phát âm trong `app/backend/src/` hay OpenAPI. STT/TTS hiện chạy qua API nền tảng ở Flutter; điểm khớp transcript được tính cục bộ, không phải đánh giá ngữ âm. Gemini vocabulary và roleplay đã có endpoint backend.
+Không có Backend AI Speaking, endpoint nhận/lưu audio, TTS hoặc đánh giá phát âm. Backend chỉ cấp token STT Deepgram; audio được gửi trực tiếp từ Flutter Android tới provider. Điểm so khớp transcript được tính cục bộ, không phải đánh giá ngữ âm. Gemini vocabulary và roleplay đã có endpoint backend.
 
 ### Điểm vào source Backend
 
@@ -150,6 +154,7 @@ Không có endpoint/backend AI Speaking, ghi âm, STT/TTS hoặc đánh giá ph�
 | Offline Sync server | `app/backend/src/sync/sync.controller.ts`, `app/backend/src/sync/sync.service.ts`, `app/backend/src/sync/sync-input.ts` |
 | Progress/SM-2 | `app/backend/src/progress/progress.controller.ts`, `app/backend/src/progress/progress.service.ts`, `app/backend/src/progress/progress-input.ts`, `app/backend/src/progress/sm2.ts` |
 | AI vocabulary/roleplay | `app/backend/src/ai/ai.controller.ts`, `app/backend/src/ai/ai.service.ts`, `app/backend/src/ai/gemini.client.ts`, `app/backend/src/ai/roleplay/roleplay.controller.ts`, `app/backend/src/ai/roleplay/roleplay.service.ts`, `app/backend/src/ai/roleplay/roleplay.repository.ts` |
+| Speech token | `app/backend/src/speech/speech.controller.ts`, `app/backend/src/speech/speech-token.service.ts` |
 | OCR | `app/backend/src/ocr/ocr.controller.ts`, `app/backend/src/ocr/ocr.service.ts`, `app/backend/src/ocr/ocr-engine.ts`, `app/backend/src/ocr/ocr-image.ts`, `app/backend/src/ocr/ocr-result.ts` |
 
 ## D. Trạng thái Frontend
@@ -162,7 +167,7 @@ Không có endpoint/backend AI Speaking, ghi âm, STT/TTS hoặc đánh giá ph�
 - `lib/src/features/profile/`: profile/settings UI gọi `GET/PATCH /api/v1/user/profile` cho Auth owner; Guest giữ tên local.
 - `lib/src/features/review/`: review UI ghi event bền vững vào SQLite v3 cùng transaction cập nhật card/outbox; Progress client đẩy event theo Auth owner, tải summary/history và review changes bằng cursor riêng. Guest lưu local, không gọi API hoặc chuyển event sang account.
 - `lib/src/features/ocr/`: camera/image picker/Google ML Kit OCR trên mobile. Có sample text fallback cho desktop/test, hardcoded dictionary candidates và chưa gọi Backend Tesseract OCR.
-- `lib/src/features/speaking/`: STT/TTS qua plugin nền tảng; điểm khớp từ được tính cục bộ theo thứ tự transcript, không đánh giá phát âm. `lib/src/features/roleplay/` và `lib/src/features/ai/`: client/controller/UI gọi Backend AI cho giải thích từ, ví dụ và roleplay nhiều lượt; cần tài khoản Auth. Gemini key chỉ ở backend.
+- `lib/src/features/speech/` + `lib/src/features/speaking/`: Android audio capture, streaming STT qua Deepgram, TTS câu mẫu bằng `flutter_tts`, đối chiếu từ cục bộ theo thứ tự; không đánh giá phát âm. Web/iOS chưa hỗ trợ STT theo tài liệu hiện tại. `lib/src/features/roleplay/` và `lib/src/features/ai/`: client/controller/UI gọi Backend AI cho giải thích từ, ví dụ và roleplay nhiều lượt; cần tài khoản Auth. Gemini key chỉ ở backend.
 - `lib/src/core/network/api_config.dart`: origin cấu hình qua `LEXI_API_BASE_URL`; default local Android emulator URL.
 - `app/frontend/flutter_app/lib/src/data/local/app_database.dart`: SQLite gắn owner, JSON records, metadata, kiểm tra version dạng bigint string.
 - `app/frontend/flutter_app/lib/src/data/local/migrations.dart`: schema v1→v3, gồm learning outbox/conflict recovery và review queue/cache/cursor riêng.
@@ -188,7 +193,7 @@ Không có endpoint/backend AI Speaking, ghi âm, STT/TTS hoặc đánh giá ph�
 | Offline Sync | Outbox/worker nối Settings; trạng thái success/retry/block/auth rõ, prepared replay và badge đếm toàn queue; owner-fenced | Batch receipts, delta feed, tombstone, server version đã triển khai | Integrated (local end-to-end) | `verify-local.mjs --offline-client` PASS; 5/5 Flutter/Dart HTTP↔SQLite↔PostgreSQL sync checks đạt. Chưa xác minh với Supabase thật/production. Giữ nguyên idempotency/version/cursor/tombstones. |
 | OCR | Camera/image picker và Google ML Kit chạy trên thiết bị mobile; desktop/test có sample fallback | Authenticated Tesseract OCR endpoint đã triển khai | Partially Implemented | Chưa có Backend OCR client; candidates/dictionary hardcoded; xác định rõ offline vs server strategy và response mapping. |
 | AI vocabulary explanation/examples | Flutter client gọi Backend từ vocabulary UI | Gemini provider, schema validation, quota/cache và fallback dictionary | Integrated | Cần Auth; Gemini key chỉ ở backend. OCR candidates vẫn có dữ liệu demo. |
-| AI Speaking | Flutter dùng platform STT/TTS và tính word-match score cục bộ | Không có AI Speaking/STT/TTS API | Partially Implemented | Score dựa transcript, không đánh giá phát âm; hỗ trợ/thực tế phụ thuộc thiết bị/nền tảng. |
+| AI Speaking | Android capture/Deepgram streaming STT, platform TTS và word-match score cục bộ | Cấp Deepgram token tạm thời; không nhận audio hay đánh giá phát âm | Partially Implemented | Cần Auth/Internet; Web/iOS chưa hỗ trợ theo tài liệu. Điểm dựa transcript, không đánh giá phát âm; luồng Deepgram chưa được xác minh thực tế sau khi nhập thay đổi từ `develop`. |
 | Roleplay | Flutter hỗ trợ preview, tạo/tiếp tục session, gửi/retry lượt, xem report và xóa session | Gemini, session PostgreSQL theo owner, scenario, giới hạn lượt, retry ID, report và owner-scoped delete | Integrated | Người dùng báo đã thử luồng Luyện nói và Hội thoại thành công; nền tảng kiểm thử chưa được xác minh độc lập. Chất lượng hội thoại nhiều lượt và mục tiêu latency chưa được đo đầy đủ. |
 
 ## F. Vấn đề và rủi ro đã biết
@@ -218,16 +223,16 @@ Không có endpoint/backend AI Speaking, ghi âm, STT/TTS hoặc đánh giá ph�
 
 - Flutter có secure token storage, nhưng session restore/refresh/expiry/logout lifecycle chưa hoàn chỉnh. Không lưu bearer/refresh token trong learning SQLite.
 - Owner scoping của SQLite không đồng nghĩa với mã hóa dữ liệu lưu trữ hoặc authorization phía server.
-- Backend dùng Supabase publishable key phía server cho Auth proxy, không dùng service-role key. Gemini key chỉ cấu hình ở backend. Tuyệt đối không đưa Gemini key, Supabase service-role/secret key, password hoặc credential vào Flutter, docs, logs hay commits.
+- Backend dùng Supabase publishable key phía server cho Auth proxy, không dùng service-role key. Gemini và Deepgram key chỉ cấu hình ở backend; Deepgram token cấp cho phiên có thời hạn ngắn. Tuyệt đối không đưa Gemini key, Deepgram key, Supabase service-role/secret key, password hoặc credential vào Flutter, docs, logs hay commits.
 - Theo CAM, Auth/OCR rate limit hiện theo từng process; khi chạy nhiều replica cần edge/shared policy.
-- Roleplay gửi nội dung hội thoại tới Gemini từ backend và lưu transcript tới khi người dùng xóa session. Speaking dùng dịch vụ STT/TTS của nền tảng; không có backend AI audio hoặc đánh giá phát âm. Kiểm tra consent, quyền microphone và hỗ trợ nền tảng trước khi phát hành.
+- Roleplay gửi nội dung hội thoại tới Gemini từ backend và lưu transcript tới khi người dùng xóa session. Speaking gửi audio từ Android trực tiếp tới Deepgram; xác nhận consent, quyền microphone, chi phí provider và giới hạn nền tảng trước khi phát hành rộng.
 
 ### OCR và AI
 
 - Backend OCR dùng Tesseract; Flutter hiện có Google ML Kit local OCR trên Android/iOS. Đây là hai engine chưa được thống nhất thành một contract/UX; xác định offline requirement, fallback, normalization và sai khác kết quả trước khi mở rộng.
 - OCR trên desktop/test có thể hiện sample text thay vì xử lý ảnh thật; known dictionary/meaning/phonetic và fallback definitions là static demo data.
 - `docs/ai-specification.md` đang ở trạng thái phân tích. Model/pricing, prompt, CEFR source và response example đề xuất là **Unverified** như quyết định triển khai; cần kiểm tra lại trước khi sử dụng.
-- Roleplay contract/session, retention tới khi người dùng xóa, endpoint xóa theo owner và client Flutter đã triển khai; kiểm thử live nhiều lượt/chất lượng/latency vẫn cần thực hiện. AI Speaking backend, recording pipeline và đánh giá phát âm chưa được triển khai.
+- Roleplay contract/session, retention tới khi người dùng xóa, endpoint xóa theo owner và client Flutter đã triển khai; kiểm thử live nhiều lượt/chất lượng/latency vẫn cần thực hiện. AI Speaking backend/evaluation chưa có; STT token và Android streaming cần kiểm thử end-to-end thực tế sau merge.
 
 ## G. Lộ trình tích hợp
 
@@ -242,7 +247,7 @@ Không redesign UI/UX. Sau khi xác nhận UI được duyệt và trách nhiệ
 | 6 | Kiểm chứng Offline Sync end-to-end, giữ nguyên bất biến. | `app/frontend/flutter_app/lib/src/data/offline_learning_session.dart` và `lib/src/data/sync/`; integration tests | Chạy với PostgreSQL/backend; lost ACK replay idempotent; cursor ổn định; version dạng string; tombstone/conflict được giữ; queue tồn tại sau restart. |
 | 7 | Tích hợp Progress API và offline review queue. Phạm vi offline đã chốt; migration SQLite phải bổ sung, không sửa migration cũ. | `app/frontend/flutter_app/lib/src/data/progress/`, `features/review/`, `data/local/migrations.dart`; tests | Client gửi/replay cùng event ID, validate owner/envelope, lưu queue/cursor riêng, hiển thị summary/history; kiểm tra migration/restart/rollback. Backend giữ thẩm quyền tính SM-2; chạy integration với backend/PostgreSQL trước khi gọi là full-stack verified. |
 | 8 | Thống nhất Google ML Kit local và Tesseract Backend (hoặc chọn một chiến lược); nối Backend OCR client nếu cần. | `lib/src/features/ocr/`, `lib/src/data/` hoặc client mới, `pubspec.yaml` chỉ khi được duyệt; tests | Camera/gallery, permission, offline behavior, upload size/error, text mapping và candidate generation rõ; không hiển thị sample như kết quả thật. |
-| 9 | AI vocabulary và roleplay đã có backend Gemini, contract/schema, Flutter client; tiếp tục kiểm thử live nhiều lượt, latency và trải nghiệm trên các nền tảng mục tiêu. AI Speaking backend/đánh giá phát âm là phạm vi chưa triển khai. | `app/backend/src/ai/`, OpenAPI; Flutter `features/ai/`, `features/roleplay/`, `features/speaking/`; migration roleplay 008–010 | Giữ Gemini secret ở backend; kiểm tra role consistency, retry/idempotency, session owner/delete, timeout/quota và consent; không tuyên bố đánh giá phát âm từ transcript score. |
+| 9 | AI vocabulary và roleplay đã có backend Gemini, contract/schema, Flutter client; tiếp tục kiểm thử live nhiều lượt, latency và trải nghiệm. AI Speaking backend/đánh giá phát âm chưa triển khai; STT Deepgram cần nghiệm thu thực tế. | `app/backend/src/ai/`, `app/backend/src/speech/`, OpenAPI; Flutter `features/ai/`, `features/roleplay/`, `features/speech/`, `features/speaking/`; migration roleplay 008–010 | Giữ Gemini/Deepgram secret ở backend; kiểm tra role consistency, retry/idempotency, owner/delete, timeout/quota, consent và giới hạn nền tảng; không tuyên bố đánh giá phát âm từ transcript score. |
 
 ### Kế hoạch kiểm thử / cổng tích hợp
 

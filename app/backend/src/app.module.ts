@@ -23,9 +23,11 @@ import { AuthController } from './auth/auth.controller';
 import { AuthSessionService } from './auth/auth-session.service';
 import { AuthRateGuard } from './auth/auth-rate.guard';
 import { aiControllers, aiProviders } from './ai/ai.module';
+import { SpeechController } from './speech/speech.controller';
+import { SPEECH_CLOCK, SPEECH_FETCH, SpeechTokenService } from './speech/speech-token.service';
 
 @Module({
-  controllers: [HealthController, ProfilesController, DecksController, VocabularyController, SyncController, ProgressController, OcrController, AuthController, ...aiControllers],
+  controllers: [HealthController, ProfilesController, DecksController, VocabularyController, SyncController, ProgressController, OcrController, AuthController, SpeechController, ...aiControllers],
   providers: [
     { provide: APP_CONFIG, useFactory: () => readConfig() },
     DatabaseService, HealthService,
@@ -36,6 +38,7 @@ import { aiControllers, aiProviders } from './ai/ai.module';
     ProgressService, {provide:PROGRESS_CLOCK,useValue:()=>new Date()},
     OcrBudget, OcrRequestGuard, OcrUploadErrors, OcrEngine, OcrImageProcessor, OcrService,
     ...aiProviders,
+    SpeechTokenService, {provide:SPEECH_FETCH,useValue:fetch}, {provide:SPEECH_CLOCK,useValue:()=>performance.now()},
   ],
 })
 export class AppModule {}

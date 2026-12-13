@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../speech/application/speech_providers.dart';
+import '../../speech/application/speech_session.dart';
+import '../../speech/domain/speech_models.dart';
 import '../data/speaking_audio_service.dart';
 
 class WordDiffToken {
@@ -14,22 +19,35 @@ class SpeakingState {
   const SpeakingState({
     this.levelTag = 'LEVEL A2 · DAILY LIFE',
     this.promptSentence = 'I try to learn something new every day.',
-    this.isRecording = false,
-    this.isInitializing = false,
+    this.language = 'en-US',
+    this.speech = const SpeechSnapshot(),
     this.isSpeaking = false,
-    this.hasTranscript = false,
-    this.transcript = '',
     this.errorMessage,
   });
 
   final String levelTag;
   final String promptSentence;
-  final bool isRecording;
-  final bool isInitializing;
+  final String language;
+  final SpeechSnapshot speech;
   final bool isSpeaking;
-  final bool hasTranscript;
-  final String transcript;
   final String? errorMessage;
+
+  bool get isRecording => speech.isRecording;
+
+  bool get isInitializing =>
+      speech.phase == SpeechPhase.requestingPermission ||
+      speech.phase == SpeechPhase.connecting ||
+      speech.phase == SpeechPhase.finalizing;
+
+  bool get hasTranscript =>
+      speech.phase == SpeechPhase.completed && transcript.trim().isNotEmpty;
+
+  String get transcript => speech.transcript.fullText;
+
+  List<String> get uncertainWords => [
+    for (final word in speech.transcript.words)
+      if (word.isUncertain) word.text,
+  ];
 
   List<WordDiffToken> get wordDiffs {
     final targetWords = _words(promptSentence);
@@ -95,28 +113,25 @@ class SpeakingState {
   }
 
   SpeakingState copyWith({
-    bool? isRecording,
-    bool? isInitializing,
+    String? language,
+    SpeechSnapshot? speech,
     bool? isSpeaking,
-    bool? hasTranscript,
-    String? transcript,
     String? errorMessage,
     bool clearError = false,
   }) {
     return SpeakingState(
       levelTag: levelTag,
       promptSentence: promptSentence,
-      isRecording: isRecording ?? this.isRecording,
-      isInitializing: isInitializing ?? this.isInitializing,
+      language: language ?? this.language,
+      speech: speech ?? this.speech,
       isSpeaking: isSpeaking ?? this.isSpeaking,
-      hasTranscript: hasTranscript ?? this.hasTranscript,
-      transcript: transcript ?? this.transcript,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
 
   static List<String> _words(String text) => text
-      .replaceAll(RegExp(r'[^\w\s]'), '')
+      .replaceAll('’', "'")
+      .replaceAll(RegExp(r"[^\w']"), ' ')
       .split(RegExp(r'\s+'))
       .where((word) => word.isNotEmpty)
       .toList();
@@ -124,106 +139,45 @@ class SpeakingState {
   static int _max(int left, int right) => left > right ? left : right;
 }
 
-final speakingAudioServiceProvider = Provider<SpeakingAudioService>(
-  (ref) => PlatformSpeakingAudioService(),
-);
-
 class SpeakingController extends Notifier<SpeakingState> {
+  late SpeechSession _session;
   late SpeakingAudioService _audio;
-  int _sessionId = 0;
-  bool _stoppingForNavigation = false;
 
   @override
   SpeakingState build() {
+    _session = ref.watch(speechSessionFactoryProvider)();
     _audio = ref.read(speakingAudioServiceProvider);
+    final subscription = _session.snapshots.listen(
+      (speech) => state = state.copyWith(speech: speech),
+    );
+    ref.onDispose(() {
+      unawaited(subscription.cancel());
+      unawaited(_session.dispose());
+    });
     return const SpeakingState();
   }
 
-  Future<void> toggleRecording() async {
-    if (state.isRecording) {
-      await stopRecording();
-    } else {
-      await startRecording();
+  Future<void> toggleRecording() => state.speech.isBusy
+      ? _session.stop()
+      : _session.start(language: state.language);
+
+  Future<void> togglePause() =>
+      state.speech.phase == SpeechPhase.paused
+          ? _session.resume()
+          : _session.pause();
+
+  Future<void> releaseMicrophone() async {
+    if (ref.mounted && _session.snapshot.isBusy) {
+      await _session.cancel();
     }
   }
 
-  Future<void> startRecording() async {
-    final sessionId = ++_sessionId;
-    state = state.copyWith(
-      isInitializing: true,
-      isRecording: false,
-      hasTranscript: false,
-      transcript: '',
-      clearError: true,
-    );
+  Future<void> openPermissionSettings() =>
+      ref.read(microphonePermissionProvider).openSettings();
 
-    try {
-      final available = await _audio.initialize(
-        onResult: (transcript) {
-          if (sessionId == _sessionId) _handleTranscript(transcript);
-        },
-        onStatus: (status) {
-          if (sessionId == _sessionId) _handleStatus(status);
-        },
-        onError: (error) {
-          if (sessionId == _sessionId) _handleSpeechError(error);
-        },
-      );
-      if (sessionId != _sessionId) return;
-      if (!available) {
-        state = state.copyWith(
-          isInitializing: false,
-          errorMessage: 'Không thể khởi tạo nhận dạng giọng nói. Hãy kiểm tra quyền microphone và dịch vụ giọng nói trên thiết bị.',
-        );
-        return;
-      }
-
-      state = state.copyWith(isInitializing: false, isRecording: true);
-      await _audio.startListening();
-    } on PlatformException catch (error) {
-      if (sessionId == _sessionId) {
-        state = state.copyWith(
-          isInitializing: false,
-          isRecording: false,
-          errorMessage: _platformErrorMessage(error),
-        );
-      }
-    } on MissingPluginException {
-      if (sessionId == _sessionId) {
-        state = state.copyWith(
-          isInitializing: false,
-          isRecording: false,
-          errorMessage:
-              'Nền tảng này chưa hỗ trợ nhận dạng giọng nói hoặc microphone.',
-        );
-      }
-    }
-  }
-
-  Future<void> stopRecording() async {
-    if (!state.isRecording) return;
-    try {
-      await _audio.stopListening();
-      state = state.copyWith(
-        isRecording: false,
-        hasTranscript: state.transcript.trim().isNotEmpty,
-      );
-      if (!state.hasTranscript) {
-        state = state.copyWith(
-          errorMessage: 'Chưa nhận diện được lời nói. Hãy thử nói lại rõ hơn.',
-        );
-      }
-    } on PlatformException catch (error) {
-      state = state.copyWith(
-        isRecording: false,
-        errorMessage: _platformErrorMessage(error),
-      );
-    } on MissingPluginException {
-      state = state.copyWith(
-        isRecording: false,
-        errorMessage:
-            'Nền tảng này chưa hỗ trợ nhận dạng giọng nói hoặc microphone.',
-      );
+  void setLanguage(String language) {
+    if (!state.speech.isBusy) {
+      state = state.copyWith(language: language);
     }
   }
 
@@ -232,99 +186,56 @@ class SpeakingController extends Notifier<SpeakingState> {
     try {
       await _audio.speak(state.promptSentence);
     } on PlatformException catch (error) {
-      state = state.copyWith(errorMessage: _platformErrorMessage(error));
+      if (ref.mounted) {
+        state = state.copyWith(errorMessage: _platformErrorMessage(error));
+      }
     } on MissingPluginException {
-      state = state.copyWith(
-        errorMessage: 'Nền tảng này chưa hỗ trợ phát giọng nói.',
-      );
+      if (ref.mounted) {
+        state = state.copyWith(
+          errorMessage: 'Nền tảng này chưa hỗ trợ phát giọng nói.',
+        );
+      }
     } finally {
-      state = state.copyWith(isSpeaking: false);
+      if (ref.mounted) state = state.copyWith(isSpeaking: false);
     }
   }
 
   void resetSession() {
-    ++_sessionId;
-    state = const SpeakingState();
+    unawaited(_session.cancel());
   }
 
   Future<void> stopForNavigation() async {
-    if (_stoppingForNavigation) return;
-    _stoppingForNavigation = true;
+    await releaseMicrophone();
+    if (!ref.mounted || !state.isSpeaking) return;
     try {
-      if (state.isInitializing) {
-        ++_sessionId;
-        state = state.copyWith(isInitializing: false);
+      await _audio.stopSpeaking();
+    } on PlatformException catch (error) {
+      if (ref.mounted) {
+        state = state.copyWith(errorMessage: _platformErrorMessage(error));
       }
-      if (state.isRecording) await stopRecording();
-      ++_sessionId;
-      if (state.isSpeaking) {
-        try {
-          await _audio.stopSpeaking();
-        } on PlatformException catch (error) {
-          state = state.copyWith(errorMessage: _platformErrorMessage(error));
-        } on MissingPluginException {
-          state = state.copyWith(
-            errorMessage: 'Nền tảng này chưa hỗ trợ phát giọng nói.',
-          );
-        } finally {
-          state = state.copyWith(isSpeaking: false);
-        }
+    } on MissingPluginException {
+      if (ref.mounted) {
+        state = state.copyWith(
+          errorMessage: 'Nền tảng này chưa hỗ trợ phát giọng nói.',
+        );
       }
     } finally {
-      _stoppingForNavigation = false;
+      if (ref.mounted) state = state.copyWith(isSpeaking: false);
     }
-  }
-
-  void _handleTranscript(String transcript) {
-    state = state.copyWith(
-      transcript: transcript,
-      hasTranscript: !state.isRecording && transcript.trim().isNotEmpty,
-    );
-  }
-
-  void _handleStatus(String status) {
-    if (status != 'done' && status != 'notListening') return;
-    final hasTranscript = state.transcript.trim().isNotEmpty;
-    state = state.copyWith(
-      isInitializing: false,
-      isRecording: false,
-      hasTranscript: hasTranscript,
-      errorMessage: hasTranscript
-          ? null
-          : 'Chưa nhận diện được lời nói. Hãy thử nói lại rõ hơn.',
-      clearError: hasTranscript,
-    );
-  }
-
-  void _handleSpeechError(String error) {
-    state = state.copyWith(
-      isInitializing: false,
-      isRecording: false,
-      hasTranscript: state.transcript.trim().isNotEmpty,
-      errorMessage: _speechErrorMessage(error),
-    );
   }
 
   String _platformErrorMessage(PlatformException error) {
-    return _speechErrorMessage('${error.code} ${error.message ?? ''}');
-  }
-
-  String _speechErrorMessage(String error) {
-    final normalized = error.toLowerCase();
-    if (normalized.contains('permission')) {
-      return 'Bạn chưa cấp quyền microphone. Hãy bật quyền trong cài đặt thiết bị rồi thử lại.';
+    final details = '${error.code} ${error.message ?? ''}'.toLowerCase();
+    if (details.contains('permission')) {
+      return 'Bạn chưa cấp quyền phát giọng nói trong cài đặt thiết bị.';
     }
-    if (normalized.contains('network')) {
-      return 'Dịch vụ nhận dạng giọng nói không kết nối được. Hãy kiểm tra mạng và thử lại.';
-    }
-    if (normalized.contains('no_match') ||
-        normalized.contains('no match') ||
-        normalized.contains('speech_timeout')) {
-      return 'Chưa nhận diện được lời nói. Hãy thử nói lại rõ hơn.';
-    }
-    return 'Nhận dạng giọng nói gặp lỗi: $error';
+    return 'Không thể phát giọng nói trên thiết bị này.';
   }
 }
+
+final speakingAudioServiceProvider = Provider<SpeakingAudioService>(
+  (_) => PlatformSpeakingAudioService(),
+);
 
 final speakingControllerProvider =
     NotifierProvider<SpeakingController, SpeakingState>(SpeakingController.new);

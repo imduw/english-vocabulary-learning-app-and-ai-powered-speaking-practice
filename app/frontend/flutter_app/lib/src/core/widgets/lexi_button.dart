@@ -30,7 +30,7 @@ class LexiButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg, border) = switch (variant) {
       LexiButtonVariant.primary => (AppColors.primary, Colors.white, null),
-      LexiButtonVariant.light => (AppColors.surface, AppColors.primary, null),
+      LexiButtonVariant.light => (Colors.white, AppColors.primaryDark, null),
       LexiButtonVariant.outline => (
           AppColors.surface,
           AppColors.ink,
@@ -99,4 +99,3 @@ class LexiButton extends StatelessWidget {
     );
   }
 }
-

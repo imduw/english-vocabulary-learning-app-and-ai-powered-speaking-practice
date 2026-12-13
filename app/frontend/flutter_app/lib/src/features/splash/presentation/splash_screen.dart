@@ -65,6 +65,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 decoration: BoxDecoration(
                   gradient: AppColors.logoGradient,
                   borderRadius: BorderRadius.circular(AppRadius.logoSplash),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.35),
+                      blurRadius: 28,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
                 ),
                 alignment: Alignment.center,
                 child: const Text(

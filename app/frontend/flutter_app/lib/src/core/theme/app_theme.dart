@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 
-/// Unified Material 3 ThemeData for Lexi across Android & iOS.
+/// Unified Material 3 Dark ThemeData for Lexi across Android & iOS.
 abstract final class AppTheme {
-  static ThemeData get light {
+  static ThemeData get dark {
     final baseScheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
-      brightness: Brightness.light,
+      brightness: Brightness.dark,
     ).copyWith(
       primary: AppColors.primary,
       onPrimary: Colors.white,
@@ -22,10 +22,11 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      brightness: Brightness.dark,
       colorScheme: baseScheme,
       scaffoldBackgroundColor: AppColors.screenBackground,
       fontFamily: 'Inter',
-      textTheme: ThemeData.light().textTheme.apply(
+      textTheme: ThemeData.dark().textTheme.apply(
         bodyColor: AppColors.ink,
         displayColor: AppColors.ink,
       ),
@@ -43,21 +44,21 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.overlayDark,
-        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 12),
+        contentTextStyle: const TextStyle(color: AppColors.ink, fontSize: 12),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.surfaceElevated,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.surfaceElevated,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
@@ -67,5 +68,7 @@ abstract final class AppTheme {
       ),
     );
   }
-}
 
+  /// Alias for backward compatibility while defaulting to dark theme.
+  static ThemeData get light => dark;
+}

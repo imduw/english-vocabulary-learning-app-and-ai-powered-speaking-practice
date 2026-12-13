@@ -85,6 +85,7 @@ class LexiConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      backgroundColor: AppColors.surfaceElevated,
       title: Text(title, style: AppTypography.sectionTitle.copyWith(fontSize: 16)),
       content: Text(message, style: AppTypography.meaning),
       actions: [
@@ -129,7 +130,7 @@ class LexiBottomSheet extends StatelessWidget {
       isScrollControlled: true,
       enableDrag: true,
       useSafeArea: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.surfaceElevated,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppRadius.sheet),
@@ -157,7 +158,7 @@ class LexiBottomSheet extends StatelessWidget {
               width: 38,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFDCE2EC),
+                color: AppColors.line,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
             ),
@@ -182,6 +183,7 @@ class LexiBottomSheet extends StatelessWidget {
                   icon: const Icon(Icons.close_rounded, size: 20),
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.background,
+                    foregroundColor: AppColors.ink,
                     minimumSize: const Size(
                       AppSpacing.minTouchTarget,
                       AppSpacing.minTouchTarget,
@@ -227,7 +229,7 @@ class LexiEmptyState extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: const Color(0xFFCFD7E6)),
+        border: Border.all(color: AppColors.line),
       ),
       child: Column(
         children: [
@@ -254,4 +256,3 @@ class LexiEmptyState extends StatelessWidget {
     );
   }
 }
-

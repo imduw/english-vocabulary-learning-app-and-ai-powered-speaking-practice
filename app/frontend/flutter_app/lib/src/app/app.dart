@@ -16,7 +16,9 @@ class LexiApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Lexi',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: AppTheme.dark,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.dark,
       routerConfig: router,
     );
   }

@@ -21,6 +21,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _nameController = TextEditingController();
   late Color _selectedBg;
   late Color _selectedFg;
+  late String _initialName;
+  late Color _initialBg;
+  late Color _initialFg;
   bool _isDirty = false;
   String? _nameError;
 
@@ -35,7 +38,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   void initState() {
     super.initState();
     final profile = ref.read(profileControllerProvider);
-    _nameController.text = profile.displayName;
+    _initialName = profile.displayName;
+    _initialBg = profile.avatarBg;
+    _initialFg = profile.avatarColor;
+    _nameController.text = _initialName;
     _selectedBg = profile.avatarBg;
     _selectedFg = profile.avatarColor;
   }
@@ -44,6 +50,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   void dispose() {
     _nameController.dispose();
     super.dispose();
+  }
+
+  void _updateDirtyState() {
+    _isDirty =
+        _nameController.text != _initialName ||
+        _selectedBg != _initialBg ||
+        _selectedFg != _initialFg;
   }
 
   Future<void> _handleBack() async {
@@ -93,7 +106,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final profile = ref.read(profileControllerProvider);
     if (profile.errorMessage == null && !profile.isLoading) {
       setState(() {
-        _nameController.text = profile.displayName;
+        _initialName = profile.displayName;
+        _initialBg = profile.avatarBg;
+        _initialFg = profile.avatarColor;
+        _nameController.text = _initialName;
+        _selectedBg = _initialBg;
+        _selectedFg = _initialFg;
         _isDirty = false;
         _nameError = null;
       });
@@ -151,30 +169,47 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           final active = opt.bg == _selectedBg;
                           return Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: GestureDetector(
-                              onTap: () => setState(() {
-                                _selectedBg = opt.bg;
-                                _selectedFg = opt.fg;
-                                _isDirty = true;
-                              }),
-                              child: Container(
-                                width: 46,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  color: opt.bg,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: active
-                                        ? AppColors.primary
-                                        : Colors.transparent,
-                                    width: 2,
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  initial,
-                                  style: AppTypography.sectionTitle.copyWith(
-                                    color: opt.fg,
+                            child: Semantics(
+                              button: true,
+                              selected: active,
+                              label: 'Màu ảnh đại diện',
+                              child: Material(
+                                color: Colors.transparent,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  onTap: profile.isSaving
+                                      ? null
+                                      : () => setState(() {
+                                          _selectedBg = opt.bg;
+                                          _selectedFg = opt.fg;
+                                          _updateDirtyState();
+                                        }),
+                                  customBorder: const CircleBorder(),
+                                  child: Container(
+                                    width: 48,
+                                    height: 48,
+                                    decoration: BoxDecoration(
+                                      color: opt.bg,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: active
+                                            ? AppColors.primary
+                                            : Colors.transparent,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: active
+                                        ? Icon(
+                                            Icons.check_rounded,
+                                            color: opt.fg,
+                                            size: 20,
+                                          )
+                                        : Text(
+                                            initial,
+                                            style: AppTypography.sectionTitle
+                                                .copyWith(color: opt.fg),
+                                          ),
                                   ),
                                 ),
                               ),
@@ -191,7 +226,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   errorText: _nameError,
                   enabled: !profile.isSaving,
                   onChanged: (_) => setState(() {
-                    _isDirty = true;
+                    _updateDirtyState();
                     _nameError = null;
                   }),
                 ),

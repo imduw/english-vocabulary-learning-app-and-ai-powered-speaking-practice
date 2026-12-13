@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
@@ -7,14 +8,16 @@ import '../theme/app_typography.dart';
 class LexiAppBar extends StatelessWidget {
   const LexiAppBar({
     super.key,
-    required this.title,
+    this.title,
+    this.titleWidget,
     this.subtitle,
     this.showBack = false,
     this.onBack,
     this.trailing,
-  });
+  }) : assert(title != null || titleWidget != null);
 
-  final String title;
+  final String? title;
+  final Widget? titleWidget;
   final String? subtitle;
   final bool showBack;
   final VoidCallback? onBack;
@@ -35,7 +38,7 @@ class LexiAppBar extends StatelessWidget {
                 color: AppColors.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  side: const BorderSide(color: AppColors.line),
+                  side: const BorderSide(color: AppColors.line, width: 1.5),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -55,7 +58,8 @@ class LexiAppBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: AppTypography.screenTitle),
+                titleWidget ??
+                    Text(title ?? '', style: AppTypography.screenTitle),
                 if (subtitle != null && subtitle!.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(subtitle!, style: AppTypography.kicker),
@@ -63,13 +67,9 @@ class LexiAppBar extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null) ...[
-            const SizedBox(width: 10),
-            trailing!,
-          ],
+          if (trailing != null) ...[const SizedBox(width: 10), trailing!],
         ],
       ),
     );
   }
 }
-

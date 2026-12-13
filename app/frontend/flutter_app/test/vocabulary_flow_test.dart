@@ -69,15 +69,12 @@ void main() {
     await tester.tap(find.text('Lưu thẻ từ'));
     await settleAsync();
 
-    // Verify listed in Vocabulary Library
+    // Saving a new flashcard opens its detail screen.
+    expect(find.text('Chi tiết từ vựng'), findsOneWidget);
     expect(find.text('resilient'), findsOneWidget);
     expect(find.text('kiên cường'), findsOneWidget);
 
-    // Open Detail (10)
-    await tester.tap(find.byType(WordListCard).first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Chi tiết từ vựng'), findsOneWidget);
+    // Delete from Detail (10)
     expect(find.text('Chỉnh sửa thẻ từ'), findsOneWidget);
 
     // Delete with confirmation AlertDialog

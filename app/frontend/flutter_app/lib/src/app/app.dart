@@ -8,6 +8,8 @@ import 'router.dart';
 class LexiApp extends ConsumerWidget {
   const LexiApp({super.key});
 
+  static const double _fontScale = 1.1;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(syncControllerProvider, (_, _) {});
@@ -20,6 +22,41 @@ class LexiApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.dark,
       routerConfig: router,
+      builder: (context, child) {
+        if (child == null) return const SizedBox.shrink();
+        final mediaQuery = MediaQuery.of(context);
+        return MediaQuery(
+          data: mediaQuery.copyWith(
+            textScaler: _ScaledTextScaler(
+              parent: mediaQuery.textScaler,
+              factor: _fontScale,
+            ),
+          ),
+          child: child,
+        );
+      },
     );
   }
+}
+
+class _ScaledTextScaler extends TextScaler {
+  const _ScaledTextScaler({required this.parent, required this.factor});
+
+  final TextScaler parent;
+  final double factor;
+
+  @override
+  double scale(double fontSize) => parent.scale(fontSize * factor);
+
+  @override
+  double get textScaleFactor => parent.scale(14 * factor) / 14;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ScaledTextScaler &&
+      other.parent == parent &&
+      other.factor == factor;
+
+  @override
+  int get hashCode => Object.hash(parent, factor);
 }

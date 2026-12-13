@@ -6,6 +6,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:flutter_app/src/app/app.dart';
 import 'package:flutter_app/src/core/network/token_storage.dart';
 import 'package:flutter_app/src/data/local/app_database.dart';
+import 'package:flutter_app/src/data/repositories/learning_repository.dart';
 import 'package:flutter_app/src/features/auth/application/auth_controller.dart';
 import 'package:flutter_app/src/features/speech/application/speech_providers.dart';
 import 'package:flutter_app/src/features/speech/application/speech_session.dart';
@@ -26,6 +27,16 @@ void main() {
           path: inMemoryDatabasePath,
           owner: kDefaultLocalOwnerId,
         );
+      });
+      await tester.runAsync(() async {
+        final repository = LearningRepository(db);
+        final deckId = await repository.create('deck', {'name': 'Luyện nói'});
+        await repository.create('card', {
+          'deck_id': deckId,
+          'word': 'evening',
+          'meaning': 'buổi tối',
+          'source_sentence': 'I enjoy reading books in the evening.',
+        });
       });
       addTearDown(() async {
         await tester.runAsync(() => db.close());
@@ -73,6 +84,12 @@ void main() {
       await tester.tap(find.text('Luyện nói').last);
       await tester.pumpAndSettle();
       expect(find.text('Bắt đầu nói'), findsOneWidget);
+      expect(find.text('Anh - Anh'), findsOneWidget);
+      expect(
+        find.text('“I enjoy reading books in the evening.”'),
+        findsOneWidget,
+      );
+      expect(find.byType(DropdownButton<String>), findsNothing);
 
       await tester.tap(find.text('Bắt đầu nói'));
       await tester.pumpAndSettle();

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_app/src/features/speech/data/deepgram_transcriber.dart';
 import 'package:flutter_app/src/features/speech/data/speech_token_client.dart';
 import 'package:flutter_app/src/features/speech/data/stt_socket.dart';
+import 'package:flutter_app/src/features/speech/data/stt_socket_io.dart';
 import 'package:flutter_app/src/features/speech/domain/speech_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -59,6 +60,34 @@ class FakeSocket implements SttSocket {
 }
 
 void main() {
+  test(
+    'maps Deepgram websocket handshake failures without exposing details',
+    () {
+      expect(
+        handshakeFailureCode(
+          'Connection was not upgraded, HTTP status code: 401',
+        ),
+        SpeechFailureCode.credentialsRejected,
+      );
+      expect(
+        handshakeFailureCode(
+          'Connection was not upgraded, HTTP status code: 429',
+        ),
+        SpeechFailureCode.providerRateLimited,
+      );
+      expect(
+        handshakeFailureCode(
+          'Connection was not upgraded, HTTP status code: 400',
+        ),
+        SpeechFailureCode.providerInvalidResponse,
+      );
+      expect(
+        handshakeFailureCode('unexpected websocket failure'),
+        SpeechFailureCode.serviceUnavailable,
+      );
+    },
+  );
+
   group('Deepgram protocol', () {
     late FakeSocket socket;
     late DeepgramTranscriber transcriber;
@@ -133,6 +162,21 @@ void main() {
       );
     });
 
+    test('provider error events expose only a safe failure category', () async {
+      socket.incoming.add(
+        jsonEncode({
+          'type': 'Error',
+          'description': 'Invalid authorization token',
+          'message': 'sensitive provider detail',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        (errors.single as SpeechFailure).code,
+        SpeechFailureCode.credentialsRejected,
+      );
+    });
+
     test('closing while finishing without the last words fails instead of losing them', () async {
       socket.result('I try', isFinal: false);
       final expectation = expectLater(
@@ -203,6 +247,60 @@ void main() {
       expect(
         await failureOf(client((_) async => http.Response('', 503))),
         SpeechFailureCode.serviceUnavailable,
+      );
+      expect(
+        await failureOf(
+          client(
+            (_) async => http.Response(
+              jsonEncode({
+                'error': {'code': 'STT_NOT_CONFIGURED'},
+              }),
+              503,
+            ),
+          ),
+        ),
+        SpeechFailureCode.notConfigured,
+      );
+      expect(
+        await failureOf(
+          client(
+            (_) async => http.Response(
+              jsonEncode({
+                'error': {'code': 'STT_CREDENTIALS_REJECTED'},
+              }),
+              503,
+            ),
+          ),
+        ),
+        SpeechFailureCode.credentialsRejected,
+      );
+      expect(
+        await failureOf(
+          client(
+            (_) async => http.Response(
+              jsonEncode({
+                'error': {'code': 'STT_UNAVAILABLE'},
+                'details': {'reason': 'network'},
+              }),
+              503,
+            ),
+          ),
+        ),
+        SpeechFailureCode.providerNetwork,
+      );
+      expect(
+        await failureOf(
+          client(
+            (_) async => http.Response(
+              jsonEncode({
+                'error': {'code': 'STT_UNAVAILABLE'},
+                'details': {'reason': 'status_429'},
+              }),
+              503,
+            ),
+          ),
+        ),
+        SpeechFailureCode.providerRateLimited,
       );
       expect(
         await failureOf(

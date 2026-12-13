@@ -17,6 +17,19 @@ import 'package:flutter_app/src/features/auth/application/auth_controller.dart';
 import 'package:flutter_app/src/features/auth/data/auth_api_client.dart';
 import 'package:flutter_app/src/features/vocabulary/application/vocabulary_controller.dart';
 
+class FailingTokenStorage implements TokenStorage {
+  @override
+  Future<void> clear() async {}
+
+  @override
+  Future<StoredAuthSession?> read() async => null;
+
+  @override
+  Future<void> write(StoredAuthSession session) async {
+    throw StateError('Storage unavailable');
+  }
+}
+
 void main() {
   sqfliteFfiInit();
 
@@ -207,6 +220,49 @@ void main() {
       expect(refreshCalls, 1);
     },
   );
+
+  test('AuthController ends loading when browser session storage fails', () async {
+    const userId = '00000000-0000-4000-8000-000000000099';
+    final api = AuthApiClient(
+      baseUri: Uri.parse('https://api.lexi.local'),
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'status': 'ok',
+            'data': {
+              'user': {'id': userId, 'email': 'test@lexi.app'},
+              'session': {
+                'access_token': 'access-token',
+                'refresh_token': 'refresh-token',
+                'token_type': 'bearer',
+                'expires_in': 3600,
+              },
+            },
+            'error': null,
+            'metadata': {},
+          }),
+          200,
+        ),
+      ),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        tokenStorageProvider.overrideWithValue(FailingTokenStorage()),
+        authApiClientProvider.overrideWithValue(api),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final result = await container
+        .read(authControllerProvider.notifier)
+        .login(email: 'test@lexi.app', password: 'valid-password');
+    final state = container.read(authControllerProvider);
+
+    expect(result, isFalse);
+    expect(state.isLoading, isFalse);
+    expect(state.isAuthenticated, isFalse);
+    expect(state.errorMessage, contains('lưu phiên đăng nhập'));
+  });
 
   test(
     'AuthController clears an expired session rejected by refresh',

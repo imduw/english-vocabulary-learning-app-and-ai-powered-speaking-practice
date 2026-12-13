@@ -1,5 +1,6 @@
 import type { PoolConfig } from 'pg';
 import { readFileSync } from 'node:fs';
+import { isIP } from 'node:net';
 
 export interface AppConfig {
   port: number;
@@ -18,6 +19,12 @@ function integer(env: NodeJS.ProcessEnv, key: string, fallback: number, max: num
     throw new Error(`Invalid ${key}`);
   }
   return Number(raw);
+}
+
+function isPrivateIpv4(host: string): boolean {
+  if (isIP(host) !== 4) return false;
+  const [first, second] = host.split('.').map(Number);
+  return first === 10 || (first === 172 && second >= 16 && second <= 31) || (first === 192 && second === 168);
 }
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -60,7 +67,9 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const corsOrigins=(env.CORS_ORIGINS??'').split(',').map(value=>value.trim()).filter(Boolean);
   for(const origin of corsOrigins){
     let url:URL;try{url=new URL(origin);}catch{throw new Error('Invalid CORS_ORIGINS');}
-    if(url.origin!==origin||url.username||url.password||!['https:','http:'].includes(url.protocol)||(url.protocol==='http:'&&(!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||env.NODE_ENV==='production')))throw new Error('Invalid CORS_ORIGINS');
+    const localHttpHost=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+    const privateDevelopmentHttp=env.NODE_ENV==='development'&&isPrivateIpv4(url.hostname);
+    if(url.origin!==origin||url.username||url.password||!['https:','http:'].includes(url.protocol)||(url.protocol==='http:'&&(env.NODE_ENV==='production'||(!localHttpHost&&!privateDevelopmentHttp))))throw new Error('Invalid CORS_ORIGINS');
   }
   if (!['true','false'].includes(ocrWarmup)) throw new Error('Invalid OCR_WARMUP');
   const ocrEngine=env.OCR_ENGINE??'wasm';

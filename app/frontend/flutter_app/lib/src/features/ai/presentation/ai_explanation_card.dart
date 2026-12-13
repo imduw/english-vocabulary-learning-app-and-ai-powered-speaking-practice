@@ -8,9 +8,14 @@ import '../application/ai_providers.dart';
 import '../data/ai_api_client.dart';
 
 class AiExplanationCard extends ConsumerStatefulWidget {
-  const AiExplanationCard({super.key, required this.word});
+  const AiExplanationCard({
+    super.key,
+    required this.word,
+    this.autoLoad = false,
+  });
 
   final String word;
+  final bool autoLoad;
 
   @override
   ConsumerState<AiExplanationCard> createState() => _AiExplanationCardState();
@@ -20,6 +25,16 @@ class _AiExplanationCardState extends ConsumerState<AiExplanationCard> {
   AiExplanation? _explanation;
   String? _error;
   bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoLoad) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load();
+      });
+    }
+  }
 
   Future<void> _load() async {
     setState(() {

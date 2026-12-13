@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
@@ -32,11 +33,15 @@ class LexiButton extends StatelessWidget {
       LexiButtonVariant.primary => (AppColors.primary, Colors.white, null),
       LexiButtonVariant.light => (Colors.white, AppColors.primaryDark, null),
       LexiButtonVariant.outline => (
-          AppColors.surface,
-          AppColors.ink,
-          const BorderSide(color: AppColors.line),
-        ),
-      LexiButtonVariant.soft => (AppColors.primarySoft, AppColors.primary, null),
+        AppColors.surface,
+        AppColors.ink,
+        const BorderSide(color: AppColors.line, width: 1.5),
+      ),
+      LexiButtonVariant.soft => (
+        AppColors.primarySoft,
+        AppColors.primary,
+        null,
+      ),
       LexiButtonVariant.danger => (AppColors.red, Colors.white, null),
     };
 

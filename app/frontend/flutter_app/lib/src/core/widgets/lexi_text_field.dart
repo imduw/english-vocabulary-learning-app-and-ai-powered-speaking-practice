@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
@@ -38,7 +39,7 @@ class LexiTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.sm),
-      borderSide: const BorderSide(color: AppColors.line),
+      borderSide: const BorderSide(color: AppColors.line, width: 1.5),
     );
 
     return Column(
@@ -91,15 +92,18 @@ class LexiTextField extends StatelessWidget {
             disabledBorder: border,
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+                width: 1.8,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              borderSide: const BorderSide(color: AppColors.red),
+              borderSide: const BorderSide(color: AppColors.red, width: 1.5),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              borderSide: const BorderSide(color: AppColors.red, width: 1.4),
+              borderSide: const BorderSide(color: AppColors.red, width: 1.8),
             ),
           ),
         ),
@@ -107,4 +111,3 @@ class LexiTextField extends StatelessWidget {
     );
   }
 }
-

@@ -81,6 +81,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Open Review Session (11)
+    await tester.ensureVisible(find.text('Ôn tập từ vựng'));
     await tester.tap(find.text('Ôn tập từ vựng'));
     await settleAsync();
     expect(find.text('Ôn tập hôm nay'), findsOneWidget);
@@ -98,7 +99,7 @@ void main() {
     expect(find.text('Làm tốt lắm!'), findsOneWidget);
     expect(find.text('Về trang chủ'), findsOneWidget);
     expect(
-      find.textContaining('lượt ôn được lưu trên thiết bị Guest'),
+      find.text('Guest: tiến độ và lượt ôn được lưu riêng trên thiết bị này.'),
       findsOneWidget,
     );
     final events = await tester.runAsync(

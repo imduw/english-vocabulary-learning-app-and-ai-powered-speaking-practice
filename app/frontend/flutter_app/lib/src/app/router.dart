@@ -94,6 +94,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           initialMeaning: state.uri.queryParameters['meaning'],
           initialPhonetic: state.uri.queryParameters['phonetic'],
           initialExample: state.uri.queryParameters['example'],
+          fromOcr: state.uri.queryParameters['fromOcr'] == 'true',
         ),
       ),
       GoRoute(

@@ -26,6 +26,12 @@ enum SpeechFailureCode {
   timeout,
   unauthenticated,
   rateLimited,
+  notConfigured,
+  credentialsRejected,
+  providerNetwork,
+  providerRateLimited,
+  providerInvalidResponse,
+  providerUnavailable,
   serviceUnavailable,
   invalidResponse,
 }

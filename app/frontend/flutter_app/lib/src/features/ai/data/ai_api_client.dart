@@ -8,6 +8,20 @@ import '../../../data/sync/retry_policy.dart';
 import '../../../data/sync/sync_api_client.dart';
 import '../../auth/data/auth_api_client.dart';
 
+bool _isPrivateIpv4(String host) {
+  final parts = host.split('.');
+  if (parts.length != 4) return false;
+  final octets = parts.map(int.tryParse).toList(growable: false);
+  if (octets.any((octet) => octet == null || octet < 0 || octet > 255)) {
+    return false;
+  }
+  final first = octets[0]!;
+  final second = octets[1]!;
+  return first == 10 ||
+      (first == 172 && second >= 16 && second <= 31) ||
+      (first == 192 && second == 168);
+}
+
 class AiApiException implements Exception {
   const AiApiException(
     this.message, {
@@ -234,12 +248,15 @@ class AiApiClient {
       '[::1]',
       '10.0.2.2',
     }.contains(baseUri.host);
+    final privateLan = allowDevelopmentHttp && _isPrivateIpv4(baseUri.host);
     if (baseUri.userInfo.isNotEmpty ||
         baseUri.hasQuery ||
         baseUri.hasFragment ||
         !['', '/'].contains(baseUri.path) ||
         (baseUri.scheme != 'https' &&
-            !(allowDevelopmentHttp && local && baseUri.scheme == 'http'))) {
+            !(allowDevelopmentHttp &&
+                (local || privateLan) &&
+                baseUri.scheme == 'http'))) {
       throw ArgumentError('Trusted HTTPS API origin required');
     }
   }

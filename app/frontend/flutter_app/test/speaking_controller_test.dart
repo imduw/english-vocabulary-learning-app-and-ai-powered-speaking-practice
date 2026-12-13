@@ -8,12 +8,14 @@ import 'package:flutter_app/src/features/speaking/data/speaking_audio_service.da
 import 'package:flutter_app/src/features/speech/application/speech_providers.dart';
 import 'package:flutter_app/src/features/speech/application/speech_session.dart';
 import 'package:flutter_app/src/features/speech/domain/speech_models.dart';
+import 'package:flutter_app/src/features/vocabulary/application/vocabulary_controller.dart';
 
 import 'speech/speech_fakes.dart';
 
 void main() {
   test('scores recognized words in order, preserving repeated words', () {
     const state = SpeakingState(
+      promptSentence: 'I try to learn something new every day.',
       speech: SpeechSnapshot(
         phase: SpeechPhase.completed,
         transcript: SttTranscript(finalText: 'I try learn new every day'),
@@ -24,6 +26,7 @@ void main() {
     expect(state.firstMissedWord, 'to');
 
     const repeated = SpeakingState(
+      promptSentence: 'I try to learn something new every day.',
       speech: SpeechSnapshot(
         phase: SpeechPhase.completed,
         transcript: SttTranscript(
@@ -34,6 +37,7 @@ void main() {
     expect(repeated.scorePercent, 100);
 
     const reordered = SpeakingState(
+      promptSentence: 'I try to learn something new every day.',
       speech: SpeechSnapshot(
         phase: SpeechPhase.completed,
         transcript: SttTranscript(
@@ -44,48 +48,67 @@ void main() {
     expect(reordered.scorePercent, 88);
   });
 
-  test('plays the current sample sentence using the selected language', () async {
-    final audio = _FakeSpeakingAudioService();
-    final container = ProviderContainer(
-      overrides: [
-        speakingAudioServiceProvider.overrideWithValue(audio),
-        speechSessionFactoryProvider.overrideWithValue(_newSession),
-      ],
-    );
-    addTearDown(container.dispose);
+  test(
+    'loads and plays a saved vocabulary example in British English',
+    () async {
+      final audio = _FakeSpeakingAudioService();
+      final container = ProviderContainer(
+        overrides: [
+          speakingAudioServiceProvider.overrideWithValue(audio),
+          speechSessionFactoryProvider.overrideWithValue(_newSession),
+          vocabularyControllerProvider.overrideWith(
+            () => _FakeVocabularyController(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    await container.read(speakingControllerProvider.notifier).playSample();
+      final controller = container.read(speakingControllerProvider.notifier);
+      await controller.loadPracticePrompt();
+      await controller.playSample();
 
-    expect(audio.spokenTexts, [
-      ('I try to learn something new every day.', 'en-US'),
-    ]);
-    expect(container.read(speakingControllerProvider).isSpeaking, isFalse);
-  });
+      expect(audio.spokenTexts, [
+        ('I enjoy reading books in the evening.', 'en-GB'),
+      ]);
+      expect(
+        container.read(speakingControllerProvider).practiceWord,
+        'evening',
+      );
+      expect(container.read(speakingControllerProvider).isSpeaking, isFalse);
+    },
+  );
 
-  test('does not overlap TTS playback with another playback or recording', () async {
-    final audio = _FakeSpeakingAudioService()..speakGate = Completer<void>();
-    final capture = FakeCapture();
-    final container = ProviderContainer(
-      overrides: [
-        speakingAudioServiceProvider.overrideWithValue(audio),
-        speechSessionFactoryProvider.overrideWithValue(
-          () => _newSession(capture),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
+  test(
+    'does not overlap TTS playback with another playback or recording',
+    () async {
+      final audio = _FakeSpeakingAudioService()..speakGate = Completer<void>();
+      final capture = FakeCapture();
+      final container = ProviderContainer(
+        overrides: [
+          speakingAudioServiceProvider.overrideWithValue(audio),
+          speechSessionFactoryProvider.overrideWithValue(
+            () => _newSession(capture),
+          ),
+          vocabularyControllerProvider.overrideWith(
+            () => _FakeVocabularyController(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    final controller = container.read(speakingControllerProvider.notifier);
-    final playback = controller.playSample();
-    await settle();
-    await controller.playSample();
-    await controller.toggleRecording();
+      final controller = container.read(speakingControllerProvider.notifier);
+      await controller.loadPracticePrompt();
+      final playback = controller.playSample();
+      await settle();
+      await controller.playSample();
+      await controller.toggleRecording();
 
-    expect(audio.spokenTexts, hasLength(1));
-    expect(capture.calls, isEmpty);
-    audio.speakGate!.complete();
-    await playback;
-  });
+      expect(audio.spokenTexts, hasLength(1));
+      expect(capture.calls, isEmpty);
+      audio.speakGate!.complete();
+      await playback;
+    },
+  );
 
   test('stops TTS when releasing audio on navigation or app hide', () async {
     final audio = _FakeSpeakingAudioService()..speakGate = Completer<void>();
@@ -93,11 +116,15 @@ void main() {
       overrides: [
         speakingAudioServiceProvider.overrideWithValue(audio),
         speechSessionFactoryProvider.overrideWithValue(_newSession),
+        vocabularyControllerProvider.overrideWith(
+          () => _FakeVocabularyController(),
+        ),
       ],
     );
     addTearDown(container.dispose);
 
     final controller = container.read(speakingControllerProvider.notifier);
+    await controller.loadPracticePrompt();
     final playback = controller.playSample();
     await settle();
     await controller.releaseMicrophone();
@@ -115,11 +142,16 @@ void main() {
       overrides: [
         speakingAudioServiceProvider.overrideWithValue(audio),
         speechSessionFactoryProvider.overrideWithValue(_newSession),
+        vocabularyControllerProvider.overrideWith(
+          () => _FakeVocabularyController(),
+        ),
       ],
     );
     addTearDown(container.dispose);
 
-    await container.read(speakingControllerProvider.notifier).playSample();
+    final controller = container.read(speakingControllerProvider.notifier);
+    await controller.loadPracticePrompt();
+    await controller.playSample();
     final state = container.read(speakingControllerProvider);
 
     expect(state.errorMessage, contains('Không thể phát giọng nói'));
@@ -150,4 +182,22 @@ class _FakeSpeakingAudioService implements SpeakingAudioService {
   Future<void> stopSpeaking() async {
     stopCalls++;
   }
+}
+
+class _FakeVocabularyController extends VocabularyController {
+  @override
+  VocabularyState build() => VocabularyState(
+    items: [
+      VocabCardItem(
+        id: 'evening',
+        deckId: 'daily-life',
+        word: 'evening',
+        meaning: 'buổi tối',
+        phonetic: '',
+        example: 'I enjoy reading books in the evening.',
+        status: 'Mới',
+        createdAt: '',
+      ),
+    ],
+  );
 }

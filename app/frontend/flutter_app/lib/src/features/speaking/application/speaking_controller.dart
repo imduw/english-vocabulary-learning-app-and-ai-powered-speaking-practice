@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../ai/application/ai_providers.dart';
+import '../../ai/data/ai_api_client.dart';
 import '../../speech/application/speech_providers.dart';
 import '../../speech/application/speech_session.dart';
 import '../../speech/domain/speech_models.dart';
+import '../../vocabulary/application/vocabulary_controller.dart';
 import '../data/speaking_audio_service.dart';
 
 class WordDiffToken {
@@ -17,19 +20,21 @@ class WordDiffToken {
 
 class SpeakingState {
   const SpeakingState({
-    this.levelTag = 'LEVEL A2 · DAILY LIFE',
-    this.promptSentence = 'I try to learn something new every day.',
-    this.language = 'en-US',
+    this.practiceWord = '',
+    this.promptSentence = '',
+    this.language = 'en-GB',
     this.speech = const SpeechSnapshot(),
     this.isSpeaking = false,
+    this.isLoadingPrompt = false,
     this.errorMessage,
   });
 
-  final String levelTag;
+  final String practiceWord;
   final String promptSentence;
   final String language;
   final SpeechSnapshot speech;
   final bool isSpeaking;
+  final bool isLoadingPrompt;
   final String? errorMessage;
 
   bool get isRecording => speech.isRecording;
@@ -113,18 +118,22 @@ class SpeakingState {
   }
 
   SpeakingState copyWith({
+    String? practiceWord,
+    String? promptSentence,
     String? language,
     SpeechSnapshot? speech,
     bool? isSpeaking,
+    bool? isLoadingPrompt,
     String? errorMessage,
     bool clearError = false,
   }) {
     return SpeakingState(
-      levelTag: levelTag,
-      promptSentence: promptSentence,
+      practiceWord: practiceWord ?? this.practiceWord,
+      promptSentence: promptSentence ?? this.promptSentence,
       language: language ?? this.language,
       speech: speech ?? this.speech,
       isSpeaking: isSpeaking ?? this.isSpeaking,
+      isLoadingPrompt: isLoadingPrompt ?? this.isLoadingPrompt,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
@@ -158,16 +167,91 @@ class SpeakingController extends Notifier<SpeakingState> {
   }
 
   Future<void> toggleRecording() {
-    if (state.isSpeaking) return Future.value();
+    if (state.isSpeaking ||
+        state.isLoadingPrompt ||
+        state.promptSentence.isEmpty) {
+      return Future.value();
+    }
     return state.speech.isBusy
         ? _session.stop()
         : _session.start(language: state.language);
   }
 
-  Future<void> togglePause() =>
-      state.speech.phase == SpeechPhase.paused
-          ? _session.resume()
-          : _session.pause();
+  Future<void> loadPracticePrompt() async {
+    if (state.isLoadingPrompt) return;
+    state = state.copyWith(isLoadingPrompt: true, clearError: true);
+
+    final vocabularyController = ref.read(
+      vocabularyControllerProvider.notifier,
+    );
+    var vocabulary = ref.read(vocabularyControllerProvider);
+    if (vocabulary.isLoading || vocabulary.items.isEmpty) {
+      await vocabularyController.load();
+      if (!ref.mounted) return;
+      vocabulary = ref.read(vocabularyControllerProvider);
+    }
+
+    if (vocabulary.items.isEmpty) {
+      state = state.copyWith(
+        isLoadingPrompt: false,
+        errorMessage:
+            vocabulary.errorMessage ??
+            'Hãy thêm từ vựng vào kho trước khi bắt đầu luyện nói.',
+      );
+      return;
+    }
+
+    final card = vocabulary.items.firstWhere(
+      (item) => item.example.trim().isNotEmpty,
+      orElse: () => vocabulary.items.first,
+    );
+    var sentence = card.example.trim();
+    if (sentence.isEmpty) {
+      try {
+        final examples = await ref
+            .read(aiApiClientProvider)
+            .examples(word: card.word, meaning: card.meaning);
+        sentence = examples
+            .map((example) => example.sentence.trim())
+            .firstWhere((example) => example.isNotEmpty, orElse: () => '');
+      } on AiApiException catch (error) {
+        if (!ref.mounted) return;
+        state = state.copyWith(
+          isLoadingPrompt: false,
+          errorMessage: error.code == 'auth_required'
+              ? 'Thẻ "${card.word}" chưa có câu ví dụ. Hãy thêm câu ví dụ vào thẻ hoặc đăng nhập để tạo câu luyện.'
+              : error.message,
+        );
+        return;
+      } on FormatException {
+        if (!ref.mounted) return;
+        state = state.copyWith(
+          isLoadingPrompt: false,
+          errorMessage: 'Không thể đọc câu ví dụ. Hãy thử tải lại.',
+        );
+        return;
+      }
+    }
+
+    if (!ref.mounted) return;
+    if (sentence.isEmpty) {
+      state = state.copyWith(
+        isLoadingPrompt: false,
+        errorMessage: 'Thẻ "${card.word}" chưa có câu ví dụ để luyện nói.',
+      );
+      return;
+    }
+    state = state.copyWith(
+      practiceWord: card.word,
+      promptSentence: sentence,
+      isLoadingPrompt: false,
+      clearError: true,
+    );
+  }
+
+  Future<void> togglePause() => state.speech.phase == SpeechPhase.paused
+      ? _session.resume()
+      : _session.pause();
 
   Future<void> releaseMicrophone() async {
     if (!ref.mounted) return;
@@ -181,14 +265,12 @@ class SpeakingController extends Notifier<SpeakingState> {
   Future<void> openPermissionSettings() =>
       ref.read(microphonePermissionProvider).openSettings();
 
-  void setLanguage(String language) {
-    if (!state.speech.isBusy) {
-      state = state.copyWith(language: language);
-    }
-  }
-
   Future<void> playSample() async {
-    if (state.speech.isBusy || state.isSpeaking) return;
+    if (state.speech.isBusy ||
+        state.isSpeaking ||
+        state.promptSentence.isEmpty) {
+      return;
+    }
     state = state.copyWith(isSpeaking: true, clearError: true);
     try {
       await _audio.speak(state.promptSentence, language: state.language);

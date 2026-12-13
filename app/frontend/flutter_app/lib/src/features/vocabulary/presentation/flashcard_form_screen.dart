@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/route_paths.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../ai/application/ai_providers.dart';
 import '../../ai/data/ai_api_client.dart';
+import '../../ocr/application/ocr_controller.dart';
 import '../application/vocabulary_controller.dart';
 
 /// 08 · Create / Edit Flashcard Screen
@@ -19,6 +21,7 @@ class FlashcardFormScreen extends ConsumerStatefulWidget {
     this.initialMeaning,
     this.initialPhonetic,
     this.initialExample,
+    this.fromOcr = false,
   });
 
   final String? cardId;
@@ -26,6 +29,7 @@ class FlashcardFormScreen extends ConsumerStatefulWidget {
   final String? initialMeaning;
   final String? initialPhonetic;
   final String? initialExample;
+  final bool fromOcr;
 
   @override
   ConsumerState<FlashcardFormScreen> createState() =>
@@ -86,6 +90,7 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
     final wordErr = AppValidators.requiredField(
       _wordController.text,
       'Từ vựng',
@@ -101,7 +106,30 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
     if (wordErr != null || meaningErr != null) return;
 
     setState(() => _isSaving = true);
+    String? createdCardId;
     try {
+      if (widget.fromOcr) {
+        final ocr = ref.read(ocrControllerProvider.notifier);
+        final existing = ocr.lookupWord(_wordController.text.trim());
+        ocr.updateResolvedCandidate(
+          OcrWordCandidate(
+            word: _wordController.text.trim(),
+            pos: existing.pos,
+            phonetic: _phoneticController.text.trim(),
+            viMeaning: _meaningController.text.trim(),
+            enDefinition: existing.enDefinition,
+            exampleContext: _exampleController.text.trim(),
+          ),
+        );
+        ocr.toggleWordSelection(_wordController.text.trim());
+        if (!mounted) return;
+        _isDirty = false;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Đã chọn từ để lưu sau')));
+        context.pop();
+        return;
+      }
       final ctrl = ref.read(vocabularyControllerProvider.notifier);
       if (_isEdit) {
         await ctrl.updateCard(
@@ -112,7 +140,7 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
           example: _exampleController.text,
         );
       } else {
-        await ctrl.createCard(
+        createdCardId = await ctrl.createCard(
           word: _wordController.text,
           meaning: _meaningController.text,
           phonetic: _phoneticController.text,
@@ -126,7 +154,11 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
           content: Text(_isEdit ? 'Đã cập nhật thẻ từ!' : 'Đã lưu thẻ từ mới!'),
         ),
       );
-      context.pop();
+      final router = GoRouter.of(context);
+      router.pop();
+      if (!_isEdit && createdCardId != null) {
+        router.push('${AppRoutes.flashcardDetail}?id=$createdCardId');
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -300,7 +332,7 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
                 ),
                 const SizedBox(height: 6),
                 LexiButton(
-                  label: 'Lưu thẻ từ',
+                  label: widget.fromOcr ? 'Chọn' : 'Lưu thẻ từ',
                   fullWidth: true,
                   isLoading: _isSaving,
                   onPressed: _save,

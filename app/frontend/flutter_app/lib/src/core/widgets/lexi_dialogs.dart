@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
@@ -86,7 +87,10 @@ class LexiConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppColors.surfaceElevated,
-      title: Text(title, style: AppTypography.sectionTitle.copyWith(fontSize: 16)),
+      title: Text(
+        title,
+        style: AppTypography.sectionTitle.copyWith(fontSize: 16),
+      ),
       content: Text(message, style: AppTypography.meaning),
       actions: [
         LexiButton(
@@ -97,7 +101,9 @@ class LexiConfirmDialog extends StatelessWidget {
         ),
         LexiButton(
           label: confirmLabel,
-          variant: isDanger ? LexiButtonVariant.danger : LexiButtonVariant.primary,
+          variant: isDanger
+              ? LexiButtonVariant.danger
+              : LexiButtonVariant.primary,
           small: true,
           onPressed: () => Navigator.of(context).pop(true),
         ),
@@ -136,11 +142,8 @@ class LexiBottomSheet extends StatelessWidget {
           top: Radius.circular(AppRadius.sheet),
         ),
       ),
-      builder: (_) => LexiBottomSheet(
-        title: title,
-        subtitle: subtitle,
-        child: child,
-      ),
+      builder: (_) =>
+          LexiBottomSheet(title: title, subtitle: subtitle, child: child),
     );
   }
 
@@ -171,7 +174,9 @@ class LexiBottomSheet extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: AppTypography.sectionTitle.copyWith(fontSize: 16),
+                        style: AppTypography.sectionTitle.copyWith(
+                          fontSize: 16,
+                        ),
                       ),
                       if (subtitle != null)
                         Text(subtitle!, style: AppTypography.kicker),
@@ -229,13 +234,17 @@ class LexiEmptyState extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: AppColors.line, width: 1.5),
       ),
       child: Column(
         children: [
           LexiIconBox(icon: icon, size: 54),
           const SizedBox(height: 12),
-          Text(title, style: AppTypography.sectionTitle, textAlign: TextAlign.center),
+          Text(
+            title,
+            style: AppTypography.sectionTitle,
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 6),
           Text(
             description,

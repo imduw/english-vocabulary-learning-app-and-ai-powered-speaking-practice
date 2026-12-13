@@ -69,7 +69,12 @@ export class SpeechTokenService {
     } catch {
       throw this.unavailable('network');
     }
-    if (!response.ok) throw this.unavailable(`status_${response.status}`);
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw this.credentialsRejected(`status_${response.status}`);
+      }
+      throw this.unavailable(`status_${response.status}`);
+    }
     const grant = payload as { access_token?: unknown; expires_in?: unknown } | null;
     if (!grant || typeof grant.access_token !== 'string' || !grant.access_token) {
       throw this.unavailable('invalid_response');
@@ -102,7 +107,21 @@ export class SpeechTokenService {
   private unavailable(reason: string): ApiError {
     // The reason is a fixed label: never log the key, the token or provider bodies.
     this.logger.warn({ event: 'speech_grant_failed', reason });
-    return new ApiError(503, 'STT_UNAVAILABLE', 'Speech recognition is unavailable');
+    return new ApiError(
+      503,
+      'STT_UNAVAILABLE',
+      'Speech recognition is unavailable',
+      { reason },
+    );
+  }
+
+  private credentialsRejected(reason: string): ApiError {
+    this.logger.warn({ event: 'speech_grant_failed', reason });
+    return new ApiError(
+      503,
+      'STT_CREDENTIALS_REJECTED',
+      'Speech recognition credentials were rejected',
+    );
   }
 }
 

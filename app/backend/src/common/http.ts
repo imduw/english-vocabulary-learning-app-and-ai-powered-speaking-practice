@@ -4,6 +4,12 @@ import { Request, Response, NextFunction } from 'express';
 import { ApiError } from './api-error';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 
+const safeServerErrorCodes = new Set([
+  'STT_NOT_CONFIGURED',
+  'STT_CREDENTIALS_REJECTED',
+  'STT_UNAVAILABLE',
+]);
+
 @Catch()
 export class HttpErrorFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpErrorFilter.name);
@@ -13,11 +19,32 @@ export class HttpErrorFilter implements ExceptionFilter {
     const oversized = (exception as {type?:string;status?:number})?.type==='entity.too.large' && (exception as {status?:number}).status===413;
     const status = exception instanceof HttpException ? exception.getStatus() : oversized ? 413 : 500;
     const codes: Record<number, string> = { 400: 'BAD_REQUEST', 401: 'UNAUTHORIZED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT', 422: 'VALIDATION_ERROR', 503: 'SERVICE_UNAVAILABLE' };
-    const code = status >= 500 ? (codes[status] ?? 'INTERNAL_ERROR') : exception instanceof ApiError ? exception.code : codes[status] ?? `HTTP_${status}`;
+    const code = status >= 500
+      ? exception instanceof ApiError && safeServerErrorCodes.has(exception.code)
+        ? exception.code
+        : codes[status] ?? 'INTERNAL_ERROR'
+      : exception instanceof ApiError ? exception.code : codes[status] ?? `HTTP_${status}`;
     if (status >= 500) this.logger.error({ event: 'request_failed', code, requestId: response.locals.requestId });
     response.status(status).json({
       status: 'error', data: null,
-      error: { code, message: status >= 500 ? 'Service temporarily unavailable' : exception instanceof ApiError ? exception.safeMessage : 'Request rejected', ...(status < 500 && exception instanceof ApiError && exception.details ? { details: exception.details } : {}) },
+      error: {
+        code,
+        message: status >= 500
+            ? 'Service temporarily unavailable'
+            : exception instanceof ApiError
+            ? exception.safeMessage
+            : 'Request rejected',
+        ...(status < 500 &&
+                exception instanceof ApiError &&
+                exception.details
+            ? { details: exception.details }
+            : {}),
+      },
+      ...(status >= 500 && exception instanceof ApiError &&
+          exception.code === 'STT_UNAVAILABLE' &&
+          exception.details?.reason
+        ? { details: { reason: exception.details.reason } }
+        : {}),
       metadata: { requestId: response.locals.requestId },
     });
   }

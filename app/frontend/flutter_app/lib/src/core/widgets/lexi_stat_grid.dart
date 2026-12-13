@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
@@ -30,7 +31,7 @@ class StatGridRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadius.stat),
-              border: Border.all(color: AppColors.line),
+              border: Border.all(color: AppColors.line, width: 1.5),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,4 +107,3 @@ class WordListCard extends StatelessWidget {
     );
   }
 }
-

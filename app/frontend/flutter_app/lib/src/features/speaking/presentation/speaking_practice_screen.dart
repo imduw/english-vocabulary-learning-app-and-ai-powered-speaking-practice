@@ -22,14 +22,6 @@ class SpeakingPracticeScreen extends ConsumerStatefulWidget {
 
 class _SpeakingPracticeScreenState
     extends ConsumerState<SpeakingPracticeScreen> {
-  static const _accents = {
-    'en-US': 'Anh - Mỹ',
-    'en-GB': 'Anh - Anh',
-    'en-AU': 'Anh - Úc',
-    'en-IN': 'Anh - Ấn',
-    'en-NZ': 'Anh - New Zealand',
-  };
-
   late final SpeakingController _controller;
   late final AppLifecycleListener _lifecycle;
 
@@ -38,6 +30,7 @@ class _SpeakingPracticeScreenState
     super.initState();
     _controller = ref.read(speakingControllerProvider.notifier);
     _lifecycle = AppLifecycleListener(onHide: _controller.releaseMicrophone);
+    Future.microtask(_controller.loadPracticePrompt);
   }
 
   @override
@@ -57,8 +50,7 @@ class _SpeakingPracticeScreenState
       speech.endReason == SpeechEndReason.maxDuration
           ? 'Đã dừng vì đạt thời lượng tối đa.'
           : 'Đã nhận diện xong.',
-    SpeechPhase.idle || SpeechPhase.failed =>
-      'Cho phép microphone khi được yêu cầu. Âm thanh được gửi tới dịch vụ Deepgram để nhận diện.',
+    SpeechPhase.idle || SpeechPhase.failed => 'Cho phép microphone khi được yêu cầu. Âm thanh được gửi tới hệ thống nhận diện.',
   };
 
   @override
@@ -88,24 +80,43 @@ class _SpeakingPracticeScreenState
               children: [
                 LexiAppBar(
                   title: 'Luyện nói',
-                  subtitle: 'Nghe mẫu, sau đó đọc thành tiếng',
+                  subtitle: 'Luyện nói với câu ví dụ trong kho từ vựng',
                   showBack: true,
                   onBack: () => context.pop(),
+                ),
+                LexiCard(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Giọng phát âm', style: AppTypography.sectionTitle),
+                      const LexiTag(label: 'Anh - Anh', tone: LexiTagTone.info),
+                    ],
+                  ),
                 ),
                 LexiCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      LexiTag(label: speaking.levelTag, tone: LexiTagTone.info),
-                      const SizedBox(height: 14),
-                      Text(
-                        '“${speaking.promptSentence}”',
-                        style: AppTypography.heroTitle.copyWith(
-                          color: AppColors.ink,
-                          fontSize: 18,
+                      if (speaking.practiceWord.isNotEmpty) ...[
+                        LexiTag(
+                          label: 'TỪ: ${speaking.practiceWord.toUpperCase()}',
+                          tone: LexiTagTone.info,
                         ),
-                      ),
-                      const SizedBox(height: 14),
+                        const SizedBox(height: 14),
+                      ],
+                      if (speaking.isLoadingPrompt)
+                        const Center(child: CircularProgressIndicator())
+                      else if (speaking.promptSentence.isNotEmpty)
+                        Text(
+                          '“${speaking.promptSentence}”',
+                          style: AppTypography.heroTitle.copyWith(
+                            color: AppColors.ink,
+                            fontSize: 18,
+                          ),
+                        ),
+                      if (speaking.promptSentence.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                      ],
                       LexiButton(
                         icon: Icons.volume_up_rounded,
                         variant: LexiButtonVariant.soft,
@@ -114,7 +125,11 @@ class _SpeakingPracticeScreenState
                         label: speaking.isSpeaking
                             ? 'Đang phát câu mẫu'
                             : 'Nghe câu mẫu',
-                        onPressed: speech.isBusy || speaking.isSpeaking
+                        onPressed:
+                            speech.isBusy ||
+                                speaking.isSpeaking ||
+                                speaking.isLoadingPrompt ||
+                                speaking.promptSentence.isEmpty
                             ? null
                             : controller.playSample,
                       ),
@@ -128,6 +143,12 @@ class _SpeakingPracticeScreenState
                     color: AppColors.red,
                     icon: Icons.error_outline,
                   ),
+                  if (speaking.promptSentence.isEmpty &&
+                      !speaking.isLoadingPrompt)
+                    TextButton(
+                      onPressed: controller.loadPracticePrompt,
+                      child: const Text('Thử tải lại câu luyện'),
+                    ),
                 ],
                 const LexiSectionTitle(title: 'Đến lượt bạn'),
                 Container(
@@ -179,11 +200,16 @@ class _SpeakingPracticeScreenState
                       : LexiButtonVariant.primary,
                   fullWidth: true,
                   isLoading: isPreparing,
-                  onPressed: speaking.isSpeaking || isPreparing
+                  onPressed:
+                      speaking.isSpeaking ||
+                          isPreparing ||
+                          speaking.isLoadingPrompt ||
+                          speaking.promptSentence.isEmpty
                       ? null
                       : controller.toggleRecording,
                 ),
-                if (speech.isRecording || speech.phase == SpeechPhase.paused) ...[
+                if (speech.isRecording ||
+                    speech.phase == SpeechPhase.paused) ...[
                   const SizedBox(height: 8),
                   LexiButton(
                     label: speech.phase == SpeechPhase.paused
@@ -225,41 +251,14 @@ class _SpeakingPracticeScreenState
                     textAlign: TextAlign.center,
                   ),
                 ],
-                Center(
-                  child: Theme(
-                    data: Theme.of(context).copyWith(
-                      canvasColor: AppColors.surfaceElevated,
-                    ),
-                    child: DropdownButton<String>(
-                      value: speaking.language,
-                      dropdownColor: AppColors.surfaceElevated,
-                      items: [
-                        for (final accent in _accents.entries)
-                          DropdownMenuItem(
-                            value: accent.key,
-                            child: Text(accent.value, style: AppTypography.note),
-                          ),
-                      ],
-                      onChanged: speech.isBusy
-                          ? null
-                          : (value) => controller.setLanguage(value!),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
                 LexiCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Bản nhận dạng',
-                        style: AppTypography.sectionTitle,
-                      ),
+                      Text('Bản nhận dạng', style: AppTypography.sectionTitle),
                       const SizedBox(height: 6),
                       Text(
-                        speaking.transcript.isNotEmpty
-                            ? speaking.transcript
-                            : 'Nội dung nhận diện giọng nói sẽ hiển thị tại đây…',
+                        speaking.transcript.isNotEmpty ? speaking.transcript : 'Nội dung nhận diện giọng nói sẽ hiển thị tại đây…',
                         style: AppTypography.meaning,
                       ),
                     ],
@@ -267,7 +266,7 @@ class _SpeakingPracticeScreenState
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Âm thanh được truyền tới Deepgram để nhận diện; ứng dụng không lưu bản ghi. Cần đăng nhập và có kết nối Internet.',
+                  'Âm thanh được truyền an toàn tới hệ thống nhận diện; ứng dụng không lưu bản ghi. Cần đăng nhập và có kết nối Internet.',
                   style: AppTypography.note,
                   textAlign: TextAlign.center,
                 ),
@@ -277,8 +276,7 @@ class _SpeakingPracticeScreenState
                     label: 'Xem đánh giá',
                     icon: Icons.arrow_forward_rounded,
                     fullWidth: true,
-                    onPressed: () =>
-                        context.push(AppRoutes.speakingFeedback),
+                    onPressed: () => context.push(AppRoutes.speakingFeedback),
                   ),
                 ],
               ],

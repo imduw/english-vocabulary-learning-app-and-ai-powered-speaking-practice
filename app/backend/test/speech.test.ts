@@ -100,24 +100,39 @@ test('speech token: per-user limit answers 429 with Retry-After and then recover
 });
 
 test('speech token: provider failures, timeouts and missing configuration are sanitized 503s', async () => {
+  for (const status of [401, 403]) {
+    const { app, post } = await start({
+      provider: async () => new Response('provider credentials rejected', { status }),
+    });
+    try {
+      const response = await post({});
+      assert.equal(response.status, 503);
+      assert.match(await response.text(), /STT_CREDENTIALS_REJECTED/);
+    } finally { await app.close(); }
+  }
+
   const failures: Array<() => Promise<Response>> = [
-    async () => new Response('bad key dg-server-secret', { status: 401 }),
     async () => new Response('slow down', { status: 429 }),
     async () => Response.json({ unexpected: true }),
     async () => new Response('<html>', { status: 200 }),
     async () => { throw new DOMException('timed out', 'TimeoutError'); },
   ];
-  for (const provider of failures) {
+  for (const [index, provider] of failures.entries()) {
     const { app, post } = await start({ provider });
     try {
       const response = await post({});
       assert.equal(response.status, 503);
-      assert.doesNotMatch(await response.text(), /dg-server-secret|slow down|html/);
+      const body = await response.text();
+      assert.match(body, /STT_UNAVAILABLE/);
+      assert.doesNotMatch(body, /slow down|html/);
+      if (index === 0) assert.match(body, /"reason":"status_429"/);
     } finally { await app.close(); }
   }
   const { app, post, calls } = await start({ speech: false });
   try {
-    assert.equal((await post({})).status, 503);
+    const response = await post({});
+    assert.equal(response.status, 503);
+    assert.match(await response.text(), /STT_NOT_CONFIGURED/);
     assert.equal(calls.length, 0);
   } finally { await app.close(); }
 });

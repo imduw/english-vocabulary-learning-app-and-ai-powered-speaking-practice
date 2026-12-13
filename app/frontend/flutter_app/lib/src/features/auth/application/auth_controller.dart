@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_config.dart';
+import '../../../core/network/auth_token_storage_factory.dart';
 import '../../../core/network/token_storage.dart';
 import '../../../data/sync/sync_api_client.dart';
 import '../data/auth_api_client.dart';
 
 final tokenStorageProvider = Provider<TokenStorage>(
-  (_) => SecureTokenStorage(),
+  (_) => createAuthTokenStorage(),
 );
 
 final authApiClientProvider = Provider<AuthApiClient>(
@@ -146,6 +147,13 @@ class AuthController extends Notifier<AuthState> {
     } on AuthApiException catch (error) {
       state = state.copyWith(isLoading: false, errorMessage: error.message);
       return false;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage:
+            'Không thể lưu phiên đăng nhập tạm thời trên trình duyệt. Hãy thử lại.',
+      );
+      return false;
     }
   }
 
@@ -172,6 +180,13 @@ class AuthController extends Notifier<AuthState> {
       return true;
     } on AuthApiException catch (error) {
       state = state.copyWith(isLoading: false, errorMessage: error.message);
+      return false;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage:
+            'Không thể lưu phiên đăng nhập tạm thời trên trình duyệt. Hãy thử lại.',
+      );
       return false;
     }
   }

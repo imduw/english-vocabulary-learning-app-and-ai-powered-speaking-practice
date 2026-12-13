@@ -42,15 +42,29 @@ class HomeScreen extends ConsumerWidget {
             children: [
               // 1. Header with Greeting & Profile Avatar
               LexiAppBar(
-                title: 'Chào buổi sáng, $firstName 👋',
-                subtitle: 'Bạn đã sẵn sàng học thêm hôm nay chưa?',
+                titleWidget: ShaderMask(
+                  shaderCallback: (bounds) =>
+                      AppColors.logoGradient.createShader(bounds),
+                  child: Text(
+                    'LEXI',
+                    style: AppTypography.screenTitle.copyWith(
+                      color: Colors.white,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
                 trailing: GestureDetector(
                   onTap: () => context.go(AppRoutes.profile),
                   child: Container(
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.primaryBorder, width: 1.5),
+                      border: Border.all(
+                        color: AppColors.primaryBorder,
+                        width: 1.5,
+                      ),
                       boxShadow: [
                         BoxShadow(
                           color: AppColors.primary.withValues(alpha: 0.20),
@@ -132,7 +146,7 @@ class HomeScreen extends ConsumerWidget {
 
               // 6. Recent Word Spotlight Header
               LexiSectionTitle(
-                title: 'Từ mới thêm gần đây',
+                title: 'Từ đã thêm',
                 actionLabel: 'Xem tất cả',
                 onAction: () => context.go(AppRoutes.vocabulary),
               ),
@@ -239,7 +253,10 @@ class _HomeHeroCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -423,7 +440,10 @@ class _MiniStatTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(value, style: AppTypography.statValue.copyWith(fontSize: 14)),
+                Text(
+                  value,
+                  style: AppTypography.statValue.copyWith(fontSize: 14),
+                ),
                 Text(
                   label,
                   maxLines: 1,
@@ -494,11 +514,7 @@ class _DistinctActionCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(
-                    icon,
-                    size: 20,
-                    color: iconColor,
-                  ),
+                  child: Icon(icon, size: 20, color: iconColor),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -528,11 +544,7 @@ class _DistinctActionCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                  color: iconColor,
-                ),
+                Icon(Icons.chevron_right_rounded, size: 18, color: iconColor),
               ],
             ),
           ),

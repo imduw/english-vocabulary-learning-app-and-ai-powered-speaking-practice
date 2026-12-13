@@ -7,7 +7,8 @@ import '../data/ai_api_client.dart';
 final aiApiClientProvider = Provider<AiApiClient>((ref) {
   final client = AiApiClient(
     baseUri: ApiConfig.baseUri,
-    allowDevelopmentHttp: ApiConfig.isLocalDevelopment,
+    allowDevelopmentHttp:
+        ApiConfig.isLocalDevelopment || ApiConfig.allowInsecureLanHttp,
     session: () async {
       final session = await ref
           .read(authControllerProvider.notifier)

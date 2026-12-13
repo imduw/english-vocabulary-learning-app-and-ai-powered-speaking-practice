@@ -1,9 +1,12 @@
-import 'dart:math' as math;
+import 'dart:async';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:permission_handler/permission_handler.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -11,7 +14,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../application/ocr_controller.dart';
 
-/// 05 · OCR Scan Screen (Real Camera + ML Kit on mobile, graceful fallback on desktop/test)
+/// 05 · OCR Scan Screen (opens the device camera automatically on mobile)
 class OcrScanScreen extends ConsumerStatefulWidget {
   const OcrScanScreen({super.key});
 
@@ -22,45 +25,97 @@ class OcrScanScreen extends ConsumerStatefulWidget {
 class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
   CameraController? _cameraController;
   bool _cameraReady = false;
+  bool _cameraInitializing = false;
+  String? _cameraError;
+
+  bool get _supportsCamera =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   @override
   void initState() {
     super.initState();
-    _initCameraIfMobile();
+    if (_supportsCamera) {
+      _initializeCamera();
+    } else {
+      _cameraError = 'Camera chỉ khả dụng trên ứng dụng Android hoặc iOS.';
+    }
   }
 
-  Future<void> _initCameraIfMobile() async {
-    final isMobile = !kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS);
-    if (!isMobile) return;
-
+  Future<void> _initializeCamera() async {
+    if (!_supportsCamera || _cameraInitializing) return;
+    _cameraInitializing = true;
+    if (mounted) {
+      setState(() {
+        _cameraError = null;
+      });
+    }
+    CameraController? candidate;
     try {
       final granted = await ref
           .read(ocrCaptureServiceProvider)
           .requestCameraPermission();
-      if (!granted || !mounted) return;
+      if (!granted) {
+        await _setCameraError(
+          'Chưa có quyền dùng camera. Hãy cấp quyền Camera trong cài đặt ứng dụng rồi thử lại.',
+        );
+        return;
+      }
+      if (!mounted) return;
 
       final cameras = await availableCameras();
-      if (cameras.isEmpty || !mounted) return;
+      if (cameras.isEmpty) {
+        _setCameraError('Không tìm thấy camera trên thiết bị này.');
+        return;
+      }
+      if (!mounted) return;
 
-      final controller = CameraController(
-        cameras.first,
+      final camera = cameras.firstWhere(
+        (description) => description.lensDirection == CameraLensDirection.back,
+        orElse: () => cameras.first,
+      );
+      candidate = CameraController(
+        camera,
         ResolutionPreset.medium,
         enableAudio: false,
       );
-      await controller.initialize();
-      if (!mounted) {
-        await controller.dispose();
-        return;
-      }
+      await candidate.initialize();
+      if (!mounted) return;
       setState(() {
-        _cameraController = controller;
+        _cameraController = candidate;
         _cameraReady = true;
+        _cameraInitializing = false;
+        _cameraError = null;
       });
-    } catch (_) {
-      // Fallback to sample preview when camera is unavailable
+      candidate = null;
+    } on CameraException catch (error) {
+      await _setCameraError(
+        'Không thể mở camera (${error.code}). Hãy thử lại.',
+      );
+    } on Exception {
+      await _setCameraError(
+        'Không thể mở camera. Kiểm tra quyền Camera rồi thử lại.',
+      );
+    } finally {
+      await candidate?.dispose();
+      if (mounted && _cameraInitializing) {
+        setState(() => _cameraInitializing = false);
+      }
     }
+  }
+
+  Future<void> _setCameraError(String message) async {
+    final controller = _cameraController;
+    _cameraController = null;
+    if (mounted) {
+      setState(() {
+        _cameraReady = false;
+        _cameraInitializing = false;
+        _cameraError = message;
+      });
+    }
+    await controller?.dispose();
   }
 
   @override
@@ -70,44 +125,55 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
   }
 
   Future<void> _toggleFlash() async {
+    if (!_cameraReady || _cameraController == null) return;
     final ctrl = ref.read(ocrControllerProvider.notifier);
     ctrl.toggleFlash();
     final nextOn = ref.read(ocrControllerProvider).flashOn;
-    if (_cameraReady && _cameraController != null) {
-      try {
-        await _cameraController!.setFlashMode(
-          nextOn ? FlashMode.torch : FlashMode.off,
-        );
-      } catch (_) {}
+    try {
+      await _cameraController!.setFlashMode(
+        nextOn ? FlashMode.torch : FlashMode.off,
+      );
+    } on CameraException catch (error) {
+      await _setCameraError('Không thể bật đèn flash (${error.code}).');
     }
   }
 
   Future<void> _capture() async {
-    if (_cameraReady && _cameraController != null) {
-      try {
-        final file = await _cameraController!.takePicture();
-        final ok = await ref
-            .read(ocrControllerProvider.notifier)
-            .processImagePath(file.path);
-        if (ok && mounted) {
-          context.push(AppRoutes.ocrResult);
-        }
-        return;
-      } catch (_) {}
+    final controller = _cameraController;
+    if (!_cameraReady || controller == null) return;
+    try {
+      ref.read(ocrControllerProvider.notifier).resetForNewImage();
+      final file = await controller.takePicture();
+      final ok = await ref
+          .read(ocrControllerProvider.notifier)
+          .processImagePath(file.path);
+      if (ok && mounted) {
+        context.push(AppRoutes.ocrResult);
+      }
+    } on CameraException catch (error) {
+      await _setCameraError('Không thể chụp ảnh (${error.code}). Hãy thử lại.');
+    } on Exception {
+      await _setCameraError('Không thể chụp ảnh. Hãy thử lại.');
     }
-    if (mounted) {
-      context.push(AppRoutes.ocrResult);
+  }
+
+  Future<void> _openCameraSettings() async {
+    final opened = await openAppSettings();
+    if (!opened && mounted) {
+      await _setCameraError('Không thể mở cài đặt ứng dụng trên thiết bị này.');
     }
   }
 
   Future<void> _pickFromGallery() async {
-    final isMobile = !kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS);
-    if (!isMobile) {
-      if (mounted) context.push(AppRoutes.ocrResult);
+    if (!_supportsCamera) {
+      if (mounted) {
+        await _setCameraError(
+          'Chọn ảnh và nhận diện OCR hiện chỉ khả dụng trên Android hoặc iOS.',
+        );
+      }
       return;
     }
+    ref.read(ocrControllerProvider.notifier).resetForNewImage();
     final ok = await ref.read(ocrControllerProvider.notifier).pickFromGallery();
     if (ok && mounted) {
       context.push(AppRoutes.ocrResult);
@@ -142,60 +208,81 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                 child: Stack(
                   children: [
                     if (_cameraReady && _cameraController != null)
-                      Positioned.fill(
-                        child: CameraPreview(_cameraController!),
-                      )
+                      Positioned.fill(child: CameraPreview(_cameraController!))
                     else
                       Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
-                          child: Transform.rotate(
-                            angle: -2 * math.pi / 180,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 22,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceElevated,
-                                borderRadius: BorderRadius.circular(AppRadius.xs),
-                                border: Border.all(color: AppColors.line),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.3),
-                                    blurRadius: 22,
-                                    offset: const Offset(0, 8),
-                                  ),
-                                ],
-                              ),
-                              child: Text(
-                                'The best way to learn is to stay curious. Every small discovery can lead to a new opportunity. Be consistent and enjoy the journey.',
-                                style: AppTypography.serifContext.copyWith(
-                                  fontSize: 13,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_cameraInitializing)
+                                const CircularProgressIndicator(
+                                  color: AppColors.primary,
+                                )
+                              else
+                                const Icon(
+                                  Icons.no_photography_outlined,
+                                  color: AppColors.textSecondary,
+                                  size: 38,
+                                ),
+                              const SizedBox(height: 12),
+                              Text(
+                                _cameraInitializing
+                                    ? 'Đang mở camera…'
+                                    : _cameraError ?? 'Camera chưa sẵn sàng.',
+                                textAlign: TextAlign.center,
+                                style: AppTypography.kicker.copyWith(
                                   color: AppColors.ink,
                                 ),
+                              ),
+                              if (!_cameraInitializing && _supportsCamera) ...[
+                                const SizedBox(height: 10),
+                                LexiButton(
+                                  label: 'Thử lại',
+                                  icon: Icons.refresh_rounded,
+                                  variant: LexiButtonVariant.soft,
+                                  small: true,
+                                  onPressed: _initializeCamera,
+                                ),
+                                if (_cameraError?.contains(
+                                      'quyền dùng camera',
+                                    ) ??
+                                    false)
+                                  TextButton(
+                                    onPressed: _openCameraSettings,
+                                    child: const Text('Mở cài đặt ứng dụng'),
+                                  ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (_cameraReady)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: Container(
+                            margin: const EdgeInsets.all(15),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: AppColors.primary,
+                                width: 2,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.iconBox,
                               ),
                             ),
                           ),
                         ),
                       ),
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: Container(
-                          margin: const EdgeInsets.all(15),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: AppColors.primary, width: 2),
-                            borderRadius: BorderRadius.circular(AppRadius.iconBox),
-                          ),
-                        ),
-                      ),
-                    ),
                     if (ocr.isProcessing)
                       const Positioned.fill(
                         child: ColoredBox(
                           color: Color(0x99000000),
                           child: Center(
-                            child: CircularProgressIndicator(color: AppColors.primary),
+                            child: CircularProgressIndicator(
+                              color: AppColors.primary,
+                            ),
                           ),
                         ),
                       ),
@@ -218,13 +305,19 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                     'Giữ văn bản nằm trong khung hình',
                     style: AppTypography.note,
                   ),
-                  LexiFilterChip(
-                    label: ocr.flashOn ? 'Flash Bật' : 'Flash Tắt',
-                    icon: ocr.flashOn
-                        ? Icons.flash_on_rounded
-                        : Icons.flash_off_rounded,
-                    selected: ocr.flashOn,
-                    onTap: _toggleFlash,
+                  IgnorePointer(
+                    ignoring: !_cameraReady,
+                    child: Opacity(
+                      opacity: _cameraReady ? 1 : 0.5,
+                      child: LexiFilterChip(
+                        label: ocr.flashOn ? 'Flash Bật' : 'Flash Tắt',
+                        icon: ocr.flashOn
+                            ? Icons.flash_on_rounded
+                            : Icons.flash_off_rounded,
+                        selected: ocr.flashOn,
+                        onTap: _toggleFlash,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -247,7 +340,9 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
-                        onTap: ocr.isProcessing ? null : _capture,
+                        onTap: !ocr.isProcessing && _cameraReady
+                            ? _capture
+                            : null,
                         child: const Icon(
                           Icons.photo_camera_rounded,
                           color: Colors.white,
@@ -285,7 +380,7 @@ class _OcrScanScreenState extends ConsumerState<OcrScanScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Tích hợp Camera + ML Kit Text Recognition trực tiếp trên thiết bị.',
+                'Camera sẽ tự mở khi vào màn hình. Ảnh được nhận diện trực tiếp trên thiết bị.',
                 style: AppTypography.note,
                 textAlign: TextAlign.center,
               ),

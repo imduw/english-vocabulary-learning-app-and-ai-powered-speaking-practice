@@ -23,8 +23,15 @@ String speechFailureMessage(SpeechFailureCode code) => switch (code) {
     'Hãy đăng nhập để dùng nhận diện giọng nói.',
   SpeechFailureCode.rateLimited =>
     'Bạn thử quá nhiều lần. Đợi một phút rồi thử lại.',
+  SpeechFailureCode.notConfigured => 'Hệ thống nhận diện giọng nói chưa được cấu hình. Vui lòng liên hệ quản trị viên.',
+  SpeechFailureCode.credentialsRejected => 'Cấu hình nhận diện giọng nói trên máy chủ bị nhà cung cấp từ chối. Hãy kiểm tra khóa và quyền dịch vụ trong môi trường chạy backend.',
+  SpeechFailureCode.providerNetwork => 'Máy chủ ứng dụng không kết nối được với dịch vụ nhận diện. Kiểm tra mạng/DNS đi ra của backend.',
+  SpeechFailureCode.providerRateLimited => 'Nhà cung cấp giới hạn yêu cầu nhận diện. Kiểm tra hạn mức hoặc đợi rồi thử lại.',
+  SpeechFailureCode.providerInvalidResponse => 'Nhà cung cấp không chấp nhận yêu cầu nhận diện. Kiểm tra cấu hình model/ngôn ngữ ở backend.',
+  SpeechFailureCode.providerUnavailable =>
+    'Nhà cung cấp nhận diện hiện không khả dụng. Hãy thử lại sau.',
   SpeechFailureCode.serviceUnavailable || SpeechFailureCode.invalidResponse =>
-    'Dịch vụ nhận diện giọng nói đang tạm gián đoạn. Hãy thử lại sau.',
+    'Hệ thống nhận diện giọng nói đang tạm gián đoạn. Hãy thử lại sau.',
 };
 
 String audioIssueMessage(AudioIssue issue) => switch (issue) {

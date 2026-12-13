@@ -127,6 +127,33 @@ void main() {
     },
   );
 
+  test('scenario generation clears its spinner when AI client initialization fails', () async {
+    final container = ProviderContainer(
+      overrides: [
+        authControllerProvider.overrideWith(_AuthenticatedController.new),
+        aiApiClientProvider.overrideWith((_) {
+          throw StateError('AI client initialization failed');
+        }),
+      ],
+    );
+    final subscription = container.listen(
+      roleplayControllerProvider,
+      (_, _) {},
+    );
+    addTearDown(() {
+      subscription.close();
+      container.dispose();
+    });
+
+    await container
+        .read(roleplayControllerProvider.notifier)
+        .generateScenario(description: 'Order coffee');
+
+    final state = container.read(roleplayControllerProvider);
+    expect(state.isGeneratingScenario, isFalse);
+    expect(state.errorMessage, contains('lỗi kết nối'));
+  });
+
   test(
     'deleting a recent session removes it only after API confirmation',
     () async {

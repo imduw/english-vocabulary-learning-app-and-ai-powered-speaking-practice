@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 
-/// Standard flat card with 1px border matching the Lexi Design System.
+/// Standard flat card with a clearly visible border.
 class LexiCard extends StatelessWidget {
   const LexiCard({
     super.key,
@@ -25,7 +26,7 @@ class LexiCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: AppColors.line, width: 1.5),
       ),
       child: Material(
         color: Colors.transparent,
@@ -102,12 +103,7 @@ class LexiHeroCard extends StatelessWidget {
 
 /// 42x42 soft icon container.
 class LexiIconBox extends StatelessWidget {
-  const LexiIconBox({
-    super.key,
-    this.icon,
-    this.text,
-    this.size = 42,
-  });
+  const LexiIconBox({super.key, this.icon, this.text, this.size = 42});
 
   final IconData? icon;
   final String? text;
@@ -134,4 +130,3 @@ class LexiIconBox extends StatelessWidget {
     );
   }
 }
-

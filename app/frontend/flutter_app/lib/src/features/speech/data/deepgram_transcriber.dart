@@ -84,13 +84,37 @@ class DeepgramTranscriber implements LiveTranscriber {
             _complete();
           }
         case 'Error':
-          _fail(SpeechFailureCode.serviceUnavailable);
+          _fail(_providerErrorCode(json));
       }
     } on FormatException {
       _fail(SpeechFailureCode.invalidResponse);
     } on TypeError {
       _fail(SpeechFailureCode.invalidResponse);
     }
+  }
+
+  SpeechFailureCode _providerErrorCode(Map<String, dynamic> json) {
+    final details = [
+      json['code'],
+      json['description'],
+      json['message'],
+    ].whereType<String>().join(' ').toLowerCase();
+    if (details.contains('auth') ||
+        details.contains('token') ||
+        details.contains('credential')) {
+      return SpeechFailureCode.credentialsRejected;
+    }
+    if (details.contains('rate') || details.contains('limit')) {
+      return SpeechFailureCode.providerRateLimited;
+    }
+    if (details.contains('model') ||
+        details.contains('language') ||
+        details.contains('encoding') ||
+        details.contains('sample_rate') ||
+        details.contains('invalid')) {
+      return SpeechFailureCode.providerInvalidResponse;
+    }
+    return SpeechFailureCode.providerUnavailable;
   }
 
   void _onResults(Map<String, dynamic> json) {

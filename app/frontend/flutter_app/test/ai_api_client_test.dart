@@ -429,6 +429,38 @@ void main() {
     },
   );
 
+  test('allows private LAN HTTP only when explicitly enabled for development', () async {
+    expect(
+      () => AiApiClient(
+        baseUri: Uri.parse('http://192.168.110.131:3001'),
+        session: () async => null,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => AiApiClient(
+        baseUri: Uri.parse('http://8.8.8.8:3001'),
+        allowDevelopmentHttp: true,
+        session: () async => null,
+      ),
+      throwsArgumentError,
+    );
+
+    final client = AiApiClient(
+      baseUri: Uri.parse('http://192.168.110.131:3001'),
+      allowDevelopmentHttp: true,
+      session: () async =>
+          AccessSession(owner: _owner, accessToken: 'access-token'),
+      client: MockClient((request) async {
+        expect(request.url.origin, 'http://192.168.110.131:3001');
+        return _success({'items': []});
+      }),
+    );
+    addTearDown(client.close);
+
+    expect(await client.personas(), isEmpty);
+  });
+
   test('explains when the connected backend has no roleplay routes', () async {
     final client = AiApiClient(
       baseUri: Uri.parse('https://api.lexi.test'),

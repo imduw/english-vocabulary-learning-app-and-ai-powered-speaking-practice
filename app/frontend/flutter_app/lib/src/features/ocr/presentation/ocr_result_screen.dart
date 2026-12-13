@@ -2,11 +2,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../app/route_paths.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../vocabulary/application/vocabulary_controller.dart';
 import '../application/ocr_controller.dart';
 import 'word_detail_sheet.dart';
 
@@ -21,6 +22,7 @@ class OcrResultScreen extends ConsumerStatefulWidget {
 class _OcrResultScreenState extends ConsumerState<OcrResultScreen> {
   final TextEditingController _editController = TextEditingController();
   bool _editDirty = false;
+  bool _isSavingSelected = false;
   final List<TapGestureRecognizer> _recognizers = [];
 
   @override
@@ -45,6 +47,7 @@ class _OcrResultScreenState extends ConsumerState<OcrResultScreen> {
       if (!confirm || !mounted) return;
       ref.read(ocrControllerProvider.notifier).cancelEditing();
     }
+    ref.read(ocrControllerProvider.notifier).resetSession();
     if (mounted) context.pop();
   }
 
@@ -67,6 +70,46 @@ class _OcrResultScreenState extends ConsumerState<OcrResultScreen> {
     );
   }
 
+  Future<void> _saveSelectedWords(OcrController controller) async {
+    if (_isSavingSelected) return;
+    final selected = List<String>.from(
+      ref.read(ocrControllerProvider).selectedWords,
+    );
+    if (selected.isEmpty) return;
+
+    setState(() => _isSavingSelected = true);
+    try {
+      final vocab = ref.read(vocabularyControllerProvider.notifier);
+      for (final word in selected) {
+        final candidate = controller.lookupWord(word);
+        await vocab.createCard(
+          word: candidate.word,
+          meaning: candidate.viMeaning,
+          phonetic: candidate.phonetic == '—' ? '' : candidate.phonetic,
+          example: candidate.exampleContext,
+        );
+      }
+      if (!mounted) return;
+      controller.clearWordSelection();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            selected.length == 1
+                ? 'Đã lưu 1 thẻ từ vào kho.'
+                : 'Đã lưu ${selected.length} thẻ từ vào kho.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Không thể lưu các thẻ từ: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSavingSelected = false);
+    }
+  }
+
   List<InlineSpan> _buildHighlightedSpans(
     String text,
     OcrController controller,
@@ -76,30 +119,45 @@ class _OcrResultScreenState extends ConsumerState<OcrResultScreen> {
     }
     _recognizers.clear();
 
-    const targets = {'curious', 'opportunity', 'consistent'};
     final tokens = text.split(RegExp(r'(\s+)'));
     final spans = <InlineSpan>[];
 
     for (var i = 0; i < tokens.length; i++) {
       final token = tokens[i];
-      final clean = token.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
-      if (targets.contains(clean)) {
+      final clean = token
+          .toLowerCase()
+          .replaceAll(RegExp(r"[^a-z']"), '')
+          .replaceAll(RegExp(r"^'+|'+$"), '');
+      if (clean.length >= 2) {
         final recognizer = TapGestureRecognizer()
           ..onTap = () {
             WordDetailBottomSheet.show(
               context,
               candidate: controller.lookupWord(clean),
+              onResolved: controller.updateResolvedCandidate,
+              onSelected: () {
+                final selected = ref.read(ocrControllerProvider).selectedWords;
+                if (!selected.contains(clean)) {
+                  controller.toggleWordSelection(clean);
+                }
+              },
             );
           };
         _recognizers.add(recognizer);
+        final isSelected = ref
+            .read(ocrControllerProvider)
+            .selectedWords
+            .contains(clean);
         spans.add(
           TextSpan(
             text: token,
             recognizer: recognizer,
             style: AppTypography.serifContext.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w700,
-              backgroundColor: AppColors.primarySoft,
+              color: isSelected ? AppColors.primary : null,
+              fontWeight: isSelected ? FontWeight.w700 : null,
+              backgroundColor: isSelected ? AppColors.primarySoft : null,
+              decoration: isSelected ? TextDecoration.underline : null,
+              decorationColor: isSelected ? AppColors.primary : null,
             ),
           ),
         );
@@ -117,7 +175,6 @@ class _OcrResultScreenState extends ConsumerState<OcrResultScreen> {
   Widget build(BuildContext context) {
     final ocr = ref.watch(ocrControllerProvider);
     final controller = ref.read(ocrControllerProvider.notifier);
-    final candidates = controller.candidates;
 
     return PopScope(
       canPop: !(ocr.isEditing && _editDirty),
@@ -183,7 +240,7 @@ class _OcrResultScreenState extends ConsumerState<OcrResultScreen> {
                           ],
                         ),
                       ] else ...[
-                        Text.rich(
+                        SelectableText.rich(
                           TextSpan(
                             children: _buildHighlightedSpans(
                               ocr.recognizedText,
@@ -193,7 +250,7 @@ class _OcrResultScreenState extends ConsumerState<OcrResultScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Chạm từ được highlight để xem nghĩa (Bottom Sheet) và lưu flashcard.',
+                          'Chạm vào bất kỳ từ để xem nghĩa, chọn và lưu flashcard.',
                           style: AppTypography.note,
                         ),
                       ],
@@ -207,56 +264,69 @@ class _OcrResultScreenState extends ConsumerState<OcrResultScreen> {
                     tone: LexiTagTone.info,
                   ),
                 ),
-                ...candidates.map((item) {
-                  final isSel = ocr.selectedWords.contains(item.word);
-                  return LexiCard(
-                    onTap: () => WordDetailBottomSheet.show(
-                      context,
-                      candidate: item,
+                if (ocr.selectedWords.isEmpty)
+                  LexiCard(
+                    child: Text(
+                      'Chạm vào một từ trong văn bản để thêm vào danh sách.',
+                      style: AppTypography.note,
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(item.word, style: AppTypography.sectionTitle),
-                              Text(item.viMeaning, style: AppTypography.kicker),
-                            ],
+                  )
+                else
+                  ...ocr.selectedWords.map((word) {
+                    final item = controller.lookupWord(word);
+                    return LexiCard(
+                      onTap: () => WordDetailBottomSheet.show(
+                        context,
+                        candidate: item,
+                        onResolved: controller.updateResolvedCandidate,
+                        onSelected: () {
+                          final selected = ref
+                              .read(ocrControllerProvider)
+                              .selectedWords;
+                          if (!selected.contains(word)) {
+                            controller.toggleWordSelection(word);
+                          }
+                        },
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.word,
+                                  style: AppTypography.sectionTitle,
+                                ),
+                                Text(
+                                  item.phonetic == '—'
+                                      ? item.viMeaning
+                                      : '${item.phonetic}  ·  ${item.viMeaning}',
+                                  style: AppTypography.kicker,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        LexiFilterChip(
-                          label: isSel ? 'Selected' : 'Chọn',
-                          icon: Icons.check_rounded,
-                          selected: isSel,
-                          onTap: () => controller.toggleWordSelection(item.word),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
+                          LexiFilterChip(
+                            label: 'Selected',
+                            icon: Icons.check_rounded,
+                            selected: true,
+                            onTap: () =>
+                                controller.toggleWordSelection(item.word),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
                 const SizedBox(height: 6),
                 LexiButton(
                   label: 'Lưu các từ đã chọn',
                   icon: Icons.arrow_forward_rounded,
                   fullWidth: true,
-                  onPressed: ocr.selectedWords.isEmpty
+                  isLoading: _isSavingSelected,
+                  onPressed: ocr.selectedWords.isEmpty || _isSavingSelected
                       ? null
-                      : () {
-                          final first = controller.lookupWord(
-                            ocr.selectedWords.first,
-                          );
-                          final uri = Uri(
-                            path: AppRoutes.flashcardForm,
-                            queryParameters: {
-                              'word': first.word,
-                              'meaning': first.viMeaning,
-                              'phonetic': first.phonetic,
-                              'example': first.exampleContext,
-                            },
-                          );
-                          context.push(uri.toString());
-                        },
+                      : () => _saveSelectedWords(controller),
                 ),
                 if (!ocr.isEditing) ...[
                   const SizedBox(height: 8),

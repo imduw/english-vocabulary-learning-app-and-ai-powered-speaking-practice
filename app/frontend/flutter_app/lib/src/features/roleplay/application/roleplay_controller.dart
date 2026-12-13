@@ -137,6 +137,12 @@ class RoleplayController extends Notifier<RoleplayState> {
         isLoading: false,
         recentSessionsError: 'Danh sách hội thoại không hợp lệ. Bạn vẫn có thể tạo tình huống mới.',
       );
+    } catch (_) {
+      if (!_isCurrent(generation, owner)) return;
+      state = state.copyWith(
+        isLoading: false,
+        recentSessionsError: 'Không thể tải hội thoại do lỗi kết nối. Hãy thử lại.',
+      );
     }
   }
 
@@ -193,6 +199,12 @@ class RoleplayController extends Notifier<RoleplayState> {
         isGeneratingScenario: false,
         errorMessage: 'AI trả về kịch bản không hợp lệ. Hãy tạo lại.',
       );
+    } catch (_) {
+      if (!_isCurrent(generation, owner)) return;
+      state = state.copyWith(
+        isGeneratingScenario: false,
+        errorMessage: 'Không thể tạo tình huống do lỗi kết nối. Hãy thử lại.',
+      );
     }
   }
 
@@ -221,6 +233,12 @@ class RoleplayController extends Notifier<RoleplayState> {
       state = state.copyWith(
         isLoading: false,
         errorMessage: 'Máy chủ trả về hội thoại không hợp lệ.',
+      );
+    } catch (_) {
+      if (!_isCurrent(generation, owner)) return;
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Không thể mở hội thoại do lỗi kết nối. Hãy thử lại.',
       );
     }
   }
@@ -311,6 +329,12 @@ class RoleplayController extends Notifier<RoleplayState> {
         isLoading: false,
         errorMessage: 'Máy chủ trả về hội thoại không hợp lệ.',
       );
+    } catch (_) {
+      if (!_isCurrent(generation, owner)) return;
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Không thể bắt đầu hội thoại do lỗi kết nối. Hãy thử lại.',
+      );
     }
   }
 
@@ -393,6 +417,12 @@ class RoleplayController extends Notifier<RoleplayState> {
         isSending: false,
         errorMessage: 'Máy chủ trả về lượt hội thoại không hợp lệ.',
       );
+    } catch (_) {
+      if (!_isCurrent(generation, owner)) return;
+      state = state.copyWith(
+        isSending: false,
+        errorMessage: 'Không thể gửi tin nhắn do lỗi kết nối. Hãy thử lại.',
+      );
     }
   }
 
@@ -421,6 +451,12 @@ class RoleplayController extends Notifier<RoleplayState> {
       state = state.copyWith(
         isEnding: false,
         errorMessage: 'Máy chủ trả về báo cáo không hợp lệ.',
+      );
+    } catch (_) {
+      if (!_isCurrent(generation, owner)) return;
+      state = state.copyWith(
+        isEnding: false,
+        errorMessage: 'Không thể kết thúc hội thoại do lỗi kết nối. Hãy thử lại.',
       );
     }
   }

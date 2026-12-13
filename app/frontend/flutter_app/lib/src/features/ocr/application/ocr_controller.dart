@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../data/ocr_capture_service.dart';
 
 final ocrCaptureServiceProvider = Provider<OcrCaptureService>((ref) {
@@ -27,14 +28,13 @@ class OcrWordCandidate {
 
 class OcrState {
   const OcrState({
-    this.recognizedText =
-        'The best way to learn is to stay curious. Every small discovery can lead to a new opportunity. Be consistent and enjoy the journey.',
+    this.recognizedText = '',
     this.confidencePercent = 98,
     this.flashOn = false,
     this.isEditing = false,
     this.isProcessing = false,
     this.errorMessage,
-    this.selectedWords = const {'opportunity'},
+    this.selectedWords = const {},
   });
 
   final String recognizedText;
@@ -68,6 +68,7 @@ class OcrState {
 }
 
 class OcrController extends Notifier<OcrState> {
+  final Map<String, OcrWordCandidate> _resolvedCandidates = {};
   static const Map<String, OcrWordCandidate> _knownDictionary = {
     'curious': OcrWordCandidate(
       word: 'curious',
@@ -82,7 +83,8 @@ class OcrController extends Notifier<OcrState> {
       pos: 'DANH TỪ',
       phonetic: '/ˌɒp.əˈtjuː.nə.ti/',
       viMeaning: 'cơ hội',
-      enDefinition: 'A set of circumstances that makes it possible to do something.',
+      enDefinition:
+          'A set of circumstances that makes it possible to do something.',
       exampleContext: 'Every small discovery can lead to a new opportunity.',
     ),
     'consistent': OcrWordCandidate(
@@ -105,8 +107,9 @@ class OcrController extends Notifier<OcrState> {
   Future<bool> processImagePath(String filePath) async {
     state = state.copyWith(isProcessing: true, clearError: true);
     try {
-      final text =
-          await ref.read(ocrCaptureServiceProvider).recognizeFromFile(filePath);
+      final text = await ref
+          .read(ocrCaptureServiceProvider)
+          .recognizeFromFile(filePath);
       if (text.isEmpty) {
         state = state.copyWith(
           isProcessing: false,
@@ -114,10 +117,7 @@ class OcrController extends Notifier<OcrState> {
         );
         return false;
       }
-      state = state.copyWith(
-        recognizedText: text,
-        isProcessing: false,
-      );
+      state = state.copyWith(recognizedText: text, isProcessing: false);
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -145,10 +145,7 @@ class OcrController extends Notifier<OcrState> {
         );
         return false;
       }
-      state = state.copyWith(
-        recognizedText: text,
-        isProcessing: false,
-      );
+      state = state.copyWith(recognizedText: text, isProcessing: false);
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -186,25 +183,62 @@ class OcrController extends Notifier<OcrState> {
     state = state.copyWith(selectedWords: next);
   }
 
+  void clearWordSelection() {
+    state = state.copyWith(selectedWords: const {});
+  }
+
+  void resetSession() {
+    _resolvedCandidates.clear();
+    state = const OcrState();
+  }
+
+  void resetForNewImage() {
+    _resolvedCandidates.clear();
+    state = OcrState(flashOn: state.flashOn);
+  }
+
+  void updateResolvedCandidate(OcrWordCandidate candidate) {
+    _resolvedCandidates[candidate.word.toLowerCase()] = candidate;
+    state = state.copyWith(
+      selectedWords: Set<String>.from(state.selectedWords),
+    );
+  }
+
   List<OcrWordCandidate> get candidates {
+    final matches = <OcrWordCandidate>[];
+    final seen = <String>{};
+    final words = RegExp(r"[A-Za-z]+(?:'[A-Za-z]+)?")
+        .allMatches(state.recognizedText);
+
+    for (final match in words) {
+      final key = match.group(0)!.toLowerCase();
+      if (key.length < 2 || seen.contains(key)) continue;
+      seen.add(key);
+      matches.add(lookupWord(key));
+      if (matches.length >= 40) break;
+    }
+
+    if (matches.isNotEmpty) return matches;
+
     final lower = state.recognizedText.toLowerCase();
-    final matches = _knownDictionary.values
+    final fallbackMatches = _knownDictionary.values
         .where((entry) => lower.contains(entry.word))
         .toList();
-    if (matches.isNotEmpty) return matches;
+    if (fallbackMatches.isNotEmpty) return fallbackMatches;
     return _knownDictionary.values.toList();
   }
 
   OcrWordCandidate lookupWord(String word) {
     final key = word.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
-    return _knownDictionary[key] ??
+    return _resolvedCandidates[key] ??
+        _knownDictionary[key] ??
         OcrWordCandidate(
           word: key.isEmpty ? word : key,
           pos: 'TỪ VỰNG',
-          phonetic: '/ˈwɜːd/',
-          viMeaning: 'từ được chọn từ văn bản OCR',
-          enDefinition: 'Selected word from scanned English context.',
-          exampleContext: state.recognizedText,
+          phonetic: '—',
+          viMeaning: '',
+          enDefinition: '',
+          exampleContext: '',
         );
   }
 }
@@ -212,4 +246,3 @@ class OcrController extends Notifier<OcrState> {
 final ocrControllerProvider = NotifierProvider<OcrController, OcrState>(
   OcrController.new,
 );
-

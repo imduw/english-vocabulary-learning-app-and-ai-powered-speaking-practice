@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/route_paths.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
@@ -113,22 +114,14 @@ class ReviewResultScreen extends ConsumerWidget {
                         style: AppTypography.note,
                       ),
                     ],
-                    if (progress.pendingReviewCount > 0) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        authenticated
-                            ? '${progress.pendingReviewCount} lượt ôn đang chờ đồng bộ.'
-                            : '${progress.pendingReviewCount} lượt ôn được lưu trên thiết bị Guest.',
-                        style: AppTypography.note,
-                      ),
-                    ],
-                    if (progress.notice != null) ...[
-                      const SizedBox(height: 4),
-                      Text(progress.notice!, style: AppTypography.note),
-                    ],
                     if (progress.errorMessage != null && authenticated) ...[
                       const SizedBox(height: 4),
-                      Text(progress.errorMessage!, style: AppTypography.note),
+                      Text(
+                        progress.errorMessage!,
+                        style: AppTypography.note.copyWith(
+                          color: AppColors.red,
+                        ),
+                      ),
                     ],
                     if (progress.history.isNotEmpty) ...[
                       const SizedBox(height: 10),
@@ -136,38 +129,34 @@ class ReviewResultScreen extends ConsumerWidget {
                         'Lịch sử gần đây',
                         style: AppTypography.sectionTitle,
                       ),
-                      const SizedBox(height: 4),
-                      for (final event in progress.history.take(5))
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
-                          child: Text(
-                            '${_qualityLabel(event['quality'])} · ${_formatDate(event['reviewed_at'])}',
-                            style: AppTypography.note,
-                          ),
-                        ),
-                    ],
-                    if (authenticated) ...[
                       const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: progress.isSyncing
-                              ? null
-                              : () => ref
-                                    .read(progressControllerProvider.notifier)
-                                    .syncNow(force: true),
-                          icon: progress.isSyncing
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.sync_rounded),
-                          label: const Text('Đồng bộ tiến độ'),
+                      for (final (index, event)
+                          in progress.history.take(5).indexed) ...[
+                        if (index > 0) const Divider(height: 12, thickness: 1),
+                        Row(
+                          children: [
+                            Icon(
+                              _qualityIcon(event['quality']),
+                              size: 16,
+                              color: _qualityColor(event['quality']),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _qualityLabel(event['quality']),
+                                style: AppTypography.kicker.copyWith(
+                                  color: AppColors.ink,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              _formatDate(event['reviewed_at']),
+                              style: AppTypography.note,
+                            ),
+                          ],
                         ),
-                      ),
+                      ],
                     ],
                   ],
                 ),
@@ -192,6 +181,23 @@ class ReviewResultScreen extends ConsumerWidget {
       ),
     );
   }
+
+  IconData _qualityIcon(dynamic quality) => switch (quality) {
+    0 => Icons.close_rounded,
+    1 || 2 => Icons.trending_down_rounded,
+    3 => Icons.remove_rounded,
+    4 => Icons.thumb_up_alt_outlined,
+    5 => Icons.bolt_rounded,
+    _ => Icons.check_rounded,
+  };
+
+  Color _qualityColor(dynamic quality) => switch (quality) {
+    0 => AppColors.red,
+    1 || 2 => AppColors.orangeText,
+    3 => AppColors.textMuted,
+    4 || 5 => AppColors.primary,
+    _ => AppColors.textSecondary,
+  };
 
   String _qualityLabel(dynamic quality) => switch (quality) {
     0 => 'Chưa nhớ',

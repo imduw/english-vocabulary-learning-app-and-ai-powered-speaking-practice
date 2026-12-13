@@ -1,0 +1,12 @@
+{
+  "framework": null,
+  "installCommand": "true",
+  "buildCommand": "bash scripts/build-flutter-web.sh",
+  "outputDirectory": "frontend/flutter_app/build/web",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/"
+    }
+  ]
+}

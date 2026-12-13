@@ -62,9 +62,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const LexiAppBar(
-                title: 'Welcome back',
-                subtitle: 'Đăng nhập để đồng bộ tiến độ',
+              Padding(
+                padding: const EdgeInsets.only(bottom: 18),
+                child: RichText(
+                  textAlign: TextAlign.center,
+                  text: TextSpan(
+                    style: AppTypography.brandSplash.copyWith(
+                      fontSize: 48,
+                      color: AppColors.of(context).ink,
+                    ),
+                    children: [
+                      const TextSpan(text: 'Lex'),
+                      TextSpan(
+                        text: 'i',
+                        style: AppTypography.brandSplash.copyWith(fontSize: 48),
+                      ),
+                      TextSpan(
+                        text: '.',
+                        style: TextStyle(color: AppColors.of(context).primary),
+                      ),
+                    ],
+                  ),
+                ),
               ),
               LexiCard(
                 padding: const EdgeInsets.all(18),
@@ -115,25 +134,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         margin: const EdgeInsets.only(bottom: 12),
                         decoration: BoxDecoration(
-                          color: AppColors.redSoft,
+                          color: AppColors.of(context).redSoft,
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                           border: Border.all(
-                            color: AppColors.red.withValues(alpha: 0.3),
+                            color: AppColors.of(context).red
+                                .withValues(alpha: 0.3),
                           ),
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.error_outline_rounded,
                               size: 16,
-                              color: AppColors.red,
+                              color: AppColors.of(context).red,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 auth.errorMessage!,
                                 style: AppTypography.note.copyWith(
-                                  color: AppColors.red,
+                                  color: AppColors.of(context).red,
                                 ),
                               ),
                             ),
@@ -153,7 +173,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         'hoặc',
                         textAlign: TextAlign.center,
                         style: AppTypography.note.copyWith(
-                          color: AppColors.tabInactive,
+                          color: AppColors.of(context).tabInactive,
                         ),
                       ),
                     ),
@@ -168,7 +188,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Bạn có thể tiếp tục ở chế độ local để trải nghiệm MVP.',
+                'Nếu bạn không muốn tạo tài khoản của Lexi',
                 style: AppTypography.note,
                 textAlign: TextAlign.center,
               ),

@@ -189,12 +189,12 @@ class _WordDetailBottomSheetState extends ConsumerState<WordDetailBottomSheet> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (_isLoadingDetails)
-                    const SizedBox(
+                    SizedBox(
                       width: 70,
                       height: 10,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
+                          color: AppColors.of(context).primarySoft,
                           borderRadius: BorderRadius.all(Radius.circular(8)),
                         ),
                       ),
@@ -214,7 +214,7 @@ class _WordDetailBottomSheetState extends ConsumerState<WordDetailBottomSheet> {
               ),
               const SizedBox(height: 14),
               if (_isLoadingDetails)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Column(
                     children: [
@@ -229,7 +229,7 @@ class _WordDetailBottomSheetState extends ConsumerState<WordDetailBottomSheet> {
                         height: 8,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: AppColors.primarySoft,
+                            color: AppColors.of(context).primarySoft,
                             borderRadius: BorderRadius.all(Radius.circular(8)),
                           ),
                         ),

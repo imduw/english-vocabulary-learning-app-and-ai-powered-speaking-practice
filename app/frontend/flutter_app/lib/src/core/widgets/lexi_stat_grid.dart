@@ -29,9 +29,9 @@ class StatGridRow extends StatelessWidget {
             margin: EdgeInsets.only(right: i == items.length - 1 ? 0 : 8),
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 12),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.of(context).surface,
               borderRadius: BorderRadius.circular(AppRadius.stat),
-              border: Border.all(color: AppColors.line, width: 1.5),
+              border: Border.all(color: AppColors.of(context).line, width: 1.5),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -43,7 +43,7 @@ class StatGridRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.tag.copyWith(
-                    color: AppColors.textMuted,
+                    color: AppColors.of(context).textMuted,
                     fontWeight: FontWeight.w400,
                   ),
                 ),

@@ -153,11 +153,15 @@ class _OcrResultScreenState extends ConsumerState<OcrResultScreen> {
             text: token,
             recognizer: recognizer,
             style: AppTypography.serifContext.copyWith(
-              color: isSelected ? AppColors.primary : null,
+              color: isSelected ? AppColors.of(context).primary : null,
               fontWeight: isSelected ? FontWeight.w700 : null,
-              backgroundColor: isSelected ? AppColors.primarySoft : null,
+              backgroundColor: isSelected
+                  ? AppColors.of(context).primarySoft
+                  : null,
               decoration: isSelected ? TextDecoration.underline : null,
-              decorationColor: isSelected ? AppColors.primary : null,
+              decorationColor: isSelected
+                  ? AppColors.of(context).primary
+                  : null,
             ),
           ),
         );

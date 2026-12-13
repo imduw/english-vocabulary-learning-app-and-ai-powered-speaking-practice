@@ -12,6 +12,8 @@ import '../../auth/application/auth_controller.dart';
 import '../../vocabulary/application/vocabulary_controller.dart';
 import '../../review/application/progress_controller.dart';
 import '../application/sync_controller.dart';
+import '../application/theme_controller.dart';
+import 'theme_preference_selector.dart';
 
 /// Settings for local learning data, cloud sync, and feature permissions.
 class SettingsScreen extends ConsumerWidget {
@@ -25,6 +27,7 @@ class SettingsScreen extends ConsumerWidget {
     final isOnline = connection.value ?? false;
     final vocabulary = ref.watch(vocabularyControllerProvider);
     final progress = ref.watch(progressControllerProvider);
+    final themePreference = ref.watch(themeControllerProvider);
     final pendingCount =
         vocabulary.pendingSyncCount + progress.pendingReviewCount;
     final isSyncing = sync.isSyncing || progress.isSyncing;
@@ -66,6 +69,54 @@ class SettingsScreen extends ConsumerWidget {
                 showBack: true,
                 onBack: () => context.pop(),
               ),
+              const LexiSectionTitle(title: 'Giao diện'),
+              LexiCard(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: themePreference.when(
+                  loading: () => const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (_, _) => Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Không thể tải tùy chọn giao diện.',
+                          style: AppTypography.note.copyWith(
+                            color: AppColors.of(context).red,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              ref.invalidate(themeControllerProvider),
+                          child: const Text('Thử lại'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  data: (selected) => ThemePreferenceSelector(
+                    preference: selected,
+                    onChanged: (mode) async {
+                      try {
+                        await ref
+                            .read(themeControllerProvider.notifier)
+                            .setPreference(mode);
+                      } catch (_) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Không thể lưu tùy chọn giao diện. Hãy thử lại.',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                ),
+              ),
               const LexiSectionTitle(title: 'Ngoại tuyến & đồng bộ'),
               LexiCard(
                 child: Column(
@@ -92,16 +143,16 @@ class SettingsScreen extends ConsumerWidget {
                                         : '${vocabulary.totalCount} từ vựng được lưu trên thiết bị'),
                                 style: AppTypography.kicker.copyWith(
                                   color: vocabulary.errorMessage != null
-                                      ? AppColors.red
+                                      ? AppColors.of(context).red
                                       : null,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(
+                        Icon(
                           Icons.check_circle_rounded,
-                          color: AppColors.green,
+                          color: AppColors.of(context).green,
                           size: 20,
                         ),
                       ],
@@ -151,7 +202,7 @@ class SettingsScreen extends ConsumerWidget {
                       Text(
                         '$pendingCount thay đổi đang chờ đồng bộ',
                         style: AppTypography.note.copyWith(
-                          color: AppColors.orangeText,
+                          color: AppColors.of(context).orangeText,
                         ),
                       ),
                     ],
@@ -163,8 +214,8 @@ class SettingsScreen extends ConsumerWidget {
                           color:
                               progress.errorMessage != null ||
                                   sync.errorMessage != null
-                              ? AppColors.red
-                              : AppColors.textMuted,
+                              ? AppColors.of(context).red
+                              : AppColors.of(context).textMuted,
                         ),
                       ),
                     ],
@@ -239,7 +290,7 @@ class _PermissionRow extends StatelessWidget {
                 ? Icons.mic_rounded
                 : Icons.notifications_none_rounded,
             size: 19,
-            color: AppColors.primary,
+            color: AppColors.of(context).primary,
           ),
           const SizedBox(width: 10),
           Expanded(child: Text(label, style: AppTypography.sectionTitle)),

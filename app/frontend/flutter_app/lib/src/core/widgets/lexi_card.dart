@@ -24,9 +24,9 @@ class LexiCard extends StatelessWidget {
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.line, width: 1.5),
+        border: Border.all(color: AppColors.of(context).line, width: 1.5),
       ),
       child: Material(
         color: Colors.transparent,
@@ -115,16 +115,16 @@ class LexiIconBox extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: AppColors.primarySoft,
+        color: AppColors.of(context).primarySoft,
         borderRadius: BorderRadius.circular(AppRadius.iconBox),
       ),
       alignment: Alignment.center,
       child: icon != null
-          ? Icon(icon, size: 20, color: AppColors.primary)
+          ? Icon(icon, size: 20, color: AppColors.of(context).primary)
           : Text(
               text ?? 'Aa',
               style: AppTypography.sectionTitle.copyWith(
-                color: AppColors.primary,
+                color: AppColors.of(context).primary,
               ),
             ),
     );

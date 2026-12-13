@@ -119,7 +119,7 @@ class ReviewResultScreen extends ConsumerWidget {
                       Text(
                         progress.errorMessage!,
                         style: AppTypography.note.copyWith(
-                          color: AppColors.red,
+                          color: AppColors.of(context).red,
                         ),
                       ),
                     ],
@@ -138,14 +138,14 @@ class ReviewResultScreen extends ConsumerWidget {
                             Icon(
                               _qualityIcon(event['quality']),
                               size: 16,
-                              color: _qualityColor(event['quality']),
+                              color: _qualityColor(event['quality'], context),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 _qualityLabel(event['quality']),
                                 style: AppTypography.kicker.copyWith(
-                                  color: AppColors.ink,
+                                  color: AppColors.of(context).ink,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -191,13 +191,14 @@ class ReviewResultScreen extends ConsumerWidget {
     _ => Icons.check_rounded,
   };
 
-  Color _qualityColor(dynamic quality) => switch (quality) {
-    0 => AppColors.red,
-    1 || 2 => AppColors.orangeText,
-    3 => AppColors.textMuted,
-    4 || 5 => AppColors.primary,
-    _ => AppColors.textSecondary,
-  };
+  Color _qualityColor(dynamic quality, BuildContext context) =>
+      switch (quality) {
+        0 => AppColors.of(context).red,
+        1 || 2 => AppColors.of(context).orangeText,
+        3 => AppColors.of(context).textMuted,
+        4 || 5 => AppColors.of(context).primary,
+        _ => AppColors.of(context).textSecondary,
+      };
 
   String _qualityLabel(dynamic quality) => switch (quality) {
     0 => 'Chưa nhớ',

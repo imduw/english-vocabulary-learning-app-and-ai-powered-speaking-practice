@@ -110,7 +110,7 @@ class _SpeakingPracticeScreenState
                         Text(
                           '“${speaking.promptSentence}”',
                           style: AppTypography.heroTitle.copyWith(
-                            color: AppColors.ink,
+                            color: AppColors.of(context).ink,
                             fontSize: 18,
                           ),
                         ),
@@ -140,7 +140,7 @@ class _SpeakingPracticeScreenState
                   const SizedBox(height: 12),
                   _MessageCard(
                     message: speaking.errorMessage!,
-                    color: AppColors.red,
+                    color: AppColors.of(context).red,
                     icon: Icons.error_outline,
                   ),
                   if (speaking.promptSentence.isEmpty &&
@@ -155,13 +155,13 @@ class _SpeakingPracticeScreenState
                   height: 90,
                   decoration: BoxDecoration(
                     color: speaking.hasTranscript
-                        ? AppColors.waveSuccess
-                        : AppColors.primarySoft,
+                        ? AppColors.of(context).waveSuccess
+                        : AppColors.of(context).primarySoft,
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(
                       color: speaking.hasTranscript
-                          ? AppColors.green.withValues(alpha: 0.3)
-                          : AppColors.primaryBorder,
+                          ? AppColors.of(context).green.withValues(alpha: 0.3)
+                          : AppColors.of(context).primaryBorder,
                     ),
                   ),
                   child: Row(
@@ -178,7 +178,7 @@ class _SpeakingPracticeScreenState
                         height: height,
                         margin: const EdgeInsets.symmetric(horizontal: 2.5),
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
+                          color: AppColors.of(context).primary,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       );
@@ -233,7 +233,7 @@ class _SpeakingPracticeScreenState
                   const SizedBox(height: 8),
                   _MessageCard(
                     message: speechFailureMessage(speech.failure!),
-                    color: AppColors.red,
+                    color: AppColors.of(context).red,
                     icon: Icons.error_outline,
                   ),
                 ],

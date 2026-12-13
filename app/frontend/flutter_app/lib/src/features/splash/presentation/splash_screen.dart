@@ -67,7 +67,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   borderRadius: BorderRadius.circular(AppRadius.logoSplash),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.35),
+                      color: AppColors.of(context).primary
+                          .withValues(alpha: 0.35),
                       blurRadius: 28,
                       offset: const Offset(0, 10),
                     ),
@@ -87,11 +88,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               RichText(
                 text: TextSpan(
                   style: AppTypography.brandSplash,
-                  children: const [
-                    TextSpan(text: 'lexi'),
+                  children: [
+                    const TextSpan(text: 'lexi'),
                     TextSpan(
                       text: '.',
-                      style: TextStyle(color: AppColors.primary),
+                      style: TextStyle(color: AppColors.of(context).primary),
                     ),
                   ],
                 ),

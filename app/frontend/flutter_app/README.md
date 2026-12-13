@@ -1,8 +1,31 @@
 # flutter_app
 
-Flutter UI mẫu của nhóm, kèm tầng dữ liệu offline CAM-08/09/10 tại lib/src/data.
+Lexi is the Flutter client for English vocabulary learning, OCR, spaced
+repetition, speaking practice, and AI role-play. The app uses Riverpod for
+state management, GoRouter for navigation, and a feature-oriented structure
+under `lib/src`. Local vocabulary and progress use SQLite; authentication
+tokens use secure storage.
 
-Xem [hướng dẫn bàn giao](../../../docs/cam/cam-08-10-offline.md) để nối Repository/Sync vào Auth và UI. main.dart vẫn là giao diện mẫu, chưa tự sử dụng module offline. Web cần tạo SQLite worker/WASM trước khi chạy/build; hướng dẫn có lệnh và các giới hạn nền tảng.
+The application supports **Dark**, **Light**, and **System** appearance modes.
+Change the mode from **Settings → Giao diện**. The choice is stored locally
+with SharedPreferences and is independent of the signed-in account. New
+installations default to Dark Mode; an existing saved choice takes precedence.
+Theme definitions live in `lib/src/core/theme`, and feature screens should use
+the Material theme and semantic `AppPalette` tokens instead of fixed colors.
+
+The offline data layer and its platform requirements are documented in the
+[CAM-08/09/10 handoff](../../../docs/cam/cam-08-10-offline.md). Flutter Web
+needs the SQLite worker/WASM assets built before running or building; see the
+instructions below and the handoff for platform limitations.
+
+Run the app and its checks from this directory:
+
+```powershell
+flutter pub get
+flutter run
+flutter analyze
+flutter test
+```
 
 ## Run against Supabase development
 

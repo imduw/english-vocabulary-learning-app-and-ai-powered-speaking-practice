@@ -25,25 +25,28 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late Color _initialBg;
   late Color _initialFg;
   bool _isDirty = false;
+  bool _initializedAvatarColors = false;
   String? _nameError;
-
-  static const _avatarOptions = [
-    (bg: AppColors.primarySoft, fg: AppColors.primary),
-    (bg: AppColors.mint, fg: AppColors.green),
-    (bg: AppColors.orangeSoft, fg: AppColors.orangeText),
-    (bg: AppColors.redSoft, fg: AppColors.red),
-  ];
 
   @override
   void initState() {
     super.initState();
     final profile = ref.read(profileControllerProvider);
     _initialName = profile.displayName;
-    _initialBg = profile.avatarBg;
-    _initialFg = profile.avatarColor;
     _nameController.text = _initialName;
-    _selectedBg = profile.avatarBg;
-    _selectedFg = profile.avatarColor;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initializedAvatarColors) return;
+    final profile = ref.read(profileControllerProvider);
+    final colors = AppColors.of(context);
+    _initialBg = profile.avatarBg ?? colors.primarySoft;
+    _initialFg = profile.avatarColor ?? colors.primary;
+    _selectedBg = _initialBg;
+    _selectedFg = _initialFg;
+    _initializedAvatarColors = true;
   }
 
   @override
@@ -104,11 +107,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     await ref.read(profileControllerProvider.notifier).load();
     if (!mounted) return;
     final profile = ref.read(profileControllerProvider);
+    final colors = AppColors.of(context);
     if (profile.errorMessage == null && !profile.isLoading) {
       setState(() {
         _initialName = profile.displayName;
-        _initialBg = profile.avatarBg;
-        _initialFg = profile.avatarColor;
+        _initialBg = profile.avatarBg ?? colors.primarySoft;
+        _initialFg = profile.avatarColor ?? colors.primary;
         _nameController.text = _initialName;
         _selectedBg = _initialBg;
         _selectedFg = _initialFg;
@@ -121,6 +125,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileControllerProvider);
+    final colors = AppColors.of(context);
+    final avatarOptions = [
+      (bg: colors.primarySoft, fg: colors.primary),
+      (bg: colors.mint, fg: colors.green),
+      (bg: colors.orangeSoft, fg: colors.orangeText),
+      (bg: colors.redSoft, fg: colors.red),
+    ];
     final trimmed = _nameController.text.trim();
     final initial = trimmed.isEmpty ? 'A' : trimmed[0].toUpperCase();
 
@@ -165,7 +176,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       const SizedBox(height: 12),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
-                        children: _avatarOptions.map((opt) {
+                        children: avatarOptions.map((opt) {
                           final active = opt.bg == _selectedBg;
                           return Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -193,7 +204,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: active
-                                            ? AppColors.primary
+                                            ? AppColors.of(context).primary
                                             : Colors.transparent,
                                         width: 2,
                                       ),
@@ -234,7 +245,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   const SizedBox(height: 10),
                   Text(
                     profile.errorMessage!,
-                    style: AppTypography.kicker.copyWith(color: AppColors.red),
+                    style: AppTypography.kicker.copyWith(
+                      color: AppColors.of(context).red,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   TextButton(

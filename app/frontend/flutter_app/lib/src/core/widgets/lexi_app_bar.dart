@@ -35,18 +35,21 @@ class LexiAppBar extends StatelessWidget {
               width: AppSpacing.minTouchTarget,
               height: AppSpacing.minTouchTarget,
               child: Material(
-                color: AppColors.surface,
+                color: AppColors.of(context).surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  side: const BorderSide(color: AppColors.line, width: 1.5),
+                  side: BorderSide(
+                    color: AppColors.of(context).line,
+                    width: 1.5,
+                  ),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   onTap: onBack ?? () => Navigator.of(context).maybePop(),
-                  child: const Icon(
+                  child: Icon(
                     Icons.arrow_back_rounded,
                     size: 20,
-                    color: AppColors.ink,
+                    color: AppColors.of(context).ink,
                   ),
                 ),
               ),

@@ -53,11 +53,15 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       child: CircleAvatar(
                         radius: 34,
-                        backgroundColor: profile.avatarBg,
+                        backgroundColor:
+                            profile.avatarBg ??
+                            AppColors.of(context).primarySoft,
                         child: Text(
                           profile.initial,
                           style: AppTypography.screenTitle.copyWith(
-                            color: profile.avatarColor,
+                            color:
+                                profile.avatarColor ??
+                                AppColors.of(context).primary,
                             fontSize: 25,
                           ),
                         ),
@@ -221,10 +225,10 @@ class ProfileScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward_ios_rounded,
                       size: 15,
-                      color: AppColors.textMuted,
+                      color: AppColors.of(context).textMuted,
                     ),
                   ],
                 ),

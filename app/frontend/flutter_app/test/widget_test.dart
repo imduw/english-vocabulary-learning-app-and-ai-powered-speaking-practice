@@ -25,7 +25,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 950));
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Welcome back'), findsNothing);
+    expect(find.text('Đăng nhập để đồng bộ tiến độ'), findsNothing);
+    expect(find.text('Lexi.', findRichText: true), findsOneWidget);
+    expect(
+      find.text('Nếu bạn không muốn tạo tài khoản của Lexi'),
+      findsOneWidget,
+    );
 
     // Open Register & go back via LexiAppBar back button
     await tester.tap(find.text('Tạo tài khoản'));
@@ -38,6 +44,8 @@ void main() {
     await tester.tap(find.text('Tiếp tục không cần tài khoản'));
     await tester.pumpAndSettle();
     expect(find.text('Sẵn sàng học hôm nay?'), findsOneWidget);
+    expect(find.text('STREAK'), findsOneWidget);
+    expect(find.textContaining('🔥'), findsNothing);
 
     // Navigate to Learning Plan
     await tester.tap(find.text('Xem kế hoạch học'));

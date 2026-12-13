@@ -66,7 +66,7 @@ class _AiRoleplayScreenState extends ConsumerState<AiRoleplayScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surfaceElevated,
+        backgroundColor: AppColors.of(context).surfaceElevated,
         title: const Text('Xóa hội thoại?'),
         content: const Text(
           'Toàn bộ nội dung và nhận xét của phiên sẽ bị xóa vĩnh viễn. '
@@ -146,9 +146,9 @@ class _AiRoleplayScreenState extends ConsumerState<AiRoleplayScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.lock_outline_rounded,
-                            color: AppColors.primary,
+                            color: AppColors.of(context).primary,
                             size: 36,
                           ),
                           const SizedBox(height: 12),
@@ -236,8 +236,8 @@ class _AiRoleplayScreenState extends ConsumerState<AiRoleplayScreen> {
                                 '${_scenarioController.text.length}/600',
                                 style: AppTypography.note.copyWith(
                                   color: _scenarioController.text.length > 600
-                                      ? AppColors.red
-                                      : AppColors.textMuted,
+                                      ? AppColors.of(context).red
+                                      : AppColors.of(context).textMuted,
                                 ),
                               ),
                             ),
@@ -249,11 +249,13 @@ class _AiRoleplayScreenState extends ConsumerState<AiRoleplayScreen> {
                             const SizedBox(height: 6),
                             Theme(
                               data: Theme.of(context).copyWith(
-                                canvasColor: AppColors.surfaceElevated,
+                                canvasColor: AppColors.of(context)
+                                    .surfaceElevated,
                               ),
                               child: DropdownButtonFormField<String?>(
                                 initialValue: _selectedLevel,
-                                dropdownColor: AppColors.surfaceElevated,
+                                dropdownColor: AppColors.of(context)
+                                    .surfaceElevated,
                                 decoration: const InputDecoration(
                                   border: OutlineInputBorder(),
                                 ),
@@ -422,8 +424,6 @@ class _AiRoleplayScreenState extends ConsumerState<AiRoleplayScreen> {
                     },
                   ),
                 ),
-                if (session.vocabulary.isNotEmpty)
-                  _VocabularyPractice(words: session.vocabulary),
                 if (state.retryMessageId != null)
                   Align(
                     alignment: Alignment.centerLeft,
@@ -534,7 +534,7 @@ class _SessionHeader extends StatelessWidget {
                 ),
               ),
               if (session.status == 'active')
-                const Icon(Icons.circle, size: 9, color: AppColors.green),
+                Icon(Icons.circle, size: 9, color: AppColors.of(context).green),
             ],
           ),
           if (session.status == 'active') ...[
@@ -547,8 +547,8 @@ class _SessionHeader extends StatelessWidget {
                   0.0,
                   1.0,
                 ),
-                backgroundColor: AppColors.progressTrack,
-                color: AppColors.primary,
+                backgroundColor: AppColors.of(context).progressTrack,
+                color: AppColors.of(context).primary,
               ),
             ),
           ],
@@ -577,12 +577,12 @@ class _MessageBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             if (!isUser) ...[
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 15,
-                backgroundColor: AppColors.primarySoft,
+                backgroundColor: AppColors.of(context).primarySoft,
                 child: Icon(
                   Icons.auto_awesome_rounded,
-                  color: AppColors.primary,
+                  color: AppColors.of(context).primary,
                   size: 16,
                 ),
               ),
@@ -595,17 +595,21 @@ class _MessageBubble extends StatelessWidget {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: isUser ? AppColors.primary : AppColors.surface,
+                  color: isUser
+                      ? AppColors.of(context).primary
+                      : AppColors.of(context).surface,
                   borderRadius: BorderRadius.only(
                     topLeft: const Radius.circular(18),
                     topRight: const Radius.circular(18),
                     bottomLeft: Radius.circular(isUser ? 18 : 5),
                     bottomRight: Radius.circular(isUser ? 5 : 18),
                   ),
-                  border: isUser ? null : Border.all(color: AppColors.line),
+                  border: isUser
+                      ? null
+                      : Border.all(color: AppColors.of(context).line),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.ink.withValues(alpha: 0.04),
+                      color: AppColors.of(context).ink.withValues(alpha: 0.04),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -617,7 +621,9 @@ class _MessageBubble extends StatelessWidget {
                     Text(
                       message.message,
                       style: AppTypography.meaning.copyWith(
-                        color: isUser ? Colors.white : AppColors.ink,
+                        color: isUser
+                            ? Theme.of(context).colorScheme.onPrimary
+                            : AppColors.of(context).ink,
                         height: 1.4,
                       ),
                     ),
@@ -629,7 +635,7 @@ class _MessageBubble extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: isUser
                               ? Colors.white.withValues(alpha: 0.12)
-                              : AppColors.primarySoft,
+                              : AppColors.of(context).primarySoft,
                           borderRadius: BorderRadius.circular(AppRadius.card),
                         ),
                         child: Column(
@@ -639,8 +645,8 @@ class _MessageBubble extends StatelessWidget {
                               '${message.correction!.original} → ${message.correction!.suggestion}',
                               style: AppTypography.button.copyWith(
                                 color: isUser
-                                    ? Colors.white
-                                    : AppColors.primary,
+                                    ? Theme.of(context).colorScheme.onPrimary
+                                    : AppColors.of(context).primary,
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -648,8 +654,8 @@ class _MessageBubble extends StatelessWidget {
                               message.correction!.explanation,
                               style: AppTypography.note.copyWith(
                                 color: isUser
-                                    ? Colors.white
-                                    : AppColors.textMuted,
+                                    ? Theme.of(context).colorScheme.onPrimary
+                                    : AppColors.of(context).textMuted,
                               ),
                             ),
                           ],
@@ -659,53 +665,6 @@ class _MessageBubble extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _VocabularyPractice extends StatelessWidget {
-  const _VocabularyPractice({required this.words});
-
-  final List<AiRoleplayWord> words;
-
-  @override
-  Widget build(BuildContext context) {
-    final unused = words.where((word) => word.usedCount == 0).toList();
-    if (unused.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: LexiCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Thử dùng những từ này', style: AppTypography.button),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 7,
-              runSpacing: 7,
-              children: [
-                for (final word in unused)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      word.word,
-                      style: AppTypography.kicker.copyWith(
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-              ],
             ),
           ],
         ),
@@ -724,7 +683,7 @@ class _ErrorNotice extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: Text(
       message,
-      style: AppTypography.note.copyWith(color: AppColors.red),
+      style: AppTypography.note.copyWith(color: AppColors.of(context).red),
     ),
   );
 }

@@ -86,25 +86,26 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.redSoft,
+                          color: AppColors.of(context).redSoft,
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                           border: Border.all(
-                            color: AppColors.red.withValues(alpha: 0.3),
+                            color: AppColors.of(context).red
+                                .withValues(alpha: 0.3),
                           ),
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.error_outline_rounded,
                               size: 16,
-                              color: AppColors.red,
+                              color: AppColors.of(context).red,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 auth.errorMessage!,
                                 style: AppTypography.note.copyWith(
-                                  color: AppColors.red,
+                                  color: AppColors.of(context).red,
                                 ),
                               ),
                             ),

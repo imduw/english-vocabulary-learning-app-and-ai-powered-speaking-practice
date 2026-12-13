@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
@@ -19,10 +20,22 @@ class LexiTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
-      LexiTagTone.success => (AppColors.mint, AppColors.green),
-      LexiTagTone.warning => (AppColors.orangeSoft, AppColors.orangeText),
-      LexiTagTone.error => (AppColors.redSoft, AppColors.red),
-      LexiTagTone.info => (AppColors.primarySoft, AppColors.primary),
+      LexiTagTone.success => (
+        AppColors.of(context).mint,
+        AppColors.of(context).green,
+      ),
+      LexiTagTone.warning => (
+        AppColors.of(context).orangeSoft,
+        AppColors.of(context).orangeText,
+      ),
+      LexiTagTone.error => (
+        AppColors.of(context).redSoft,
+        AppColors.of(context).red,
+      ),
+      LexiTagTone.info => (
+        AppColors.of(context).primarySoft,
+        AppColors.of(context).primary,
+      ),
     };
 
     return Container(
@@ -59,11 +72,15 @@ class LexiFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primarySoft : AppColors.surface,
+      color: selected
+          ? AppColors.of(context).primarySoft
+          : AppColors.of(context).surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.pill),
         side: BorderSide(
-          color: selected ? AppColors.primaryBorder : AppColors.line,
+          color: selected
+              ? AppColors.of(context).primaryBorder
+              : AppColors.of(context).line,
         ),
       ),
       child: InkWell(
@@ -78,14 +95,18 @@ class LexiFilterChip extends StatelessWidget {
                 Icon(
                   icon,
                   size: 14,
-                  color: selected ? AppColors.primary : AppColors.textSubtle,
+                  color: selected
+                      ? AppColors.of(context).primary
+                      : AppColors.of(context).textSubtle,
                 ),
                 const SizedBox(width: 4),
               ],
               Text(
                 label,
                 style: AppTypography.tag.copyWith(
-                  color: selected ? AppColors.primary : AppColors.textSubtle,
+                  color: selected
+                      ? AppColors.of(context).primary
+                      : AppColors.of(context).textSubtle,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
@@ -102,13 +123,13 @@ class LexiProgressBar extends StatelessWidget {
   const LexiProgressBar({
     super.key,
     required this.value,
-    this.trackColor = AppColors.progressTrack,
-    this.fillColor = AppColors.primary,
+    this.trackColor,
+    this.fillColor,
   });
 
   final double value;
-  final Color trackColor;
-  final Color fillColor;
+  final Color? trackColor;
+  final Color? fillColor;
 
   @override
   Widget build(BuildContext context) {
@@ -118,10 +139,11 @@ class LexiProgressBar extends StatelessWidget {
       child: LinearProgressIndicator(
         value: clamped,
         minHeight: 7,
-        backgroundColor: trackColor,
-        valueColor: AlwaysStoppedAnimation<Color>(fillColor),
+        backgroundColor: trackColor ?? AppColors.of(context).progressTrack,
+        valueColor: AlwaysStoppedAnimation<Color>(
+          fillColor ?? AppColors.of(context).primary,
+        ),
       ),
     );
   }
 }
-

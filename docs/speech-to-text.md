@@ -1,6 +1,6 @@
 # Nhận diện giọng nói (NGU-06, #35)
 
-Trạng thái: đã cài đặt, **chưa nghiệm thu**. Chưa chạy trên thiết bị Android, chưa gọi Deepgram thật, chưa đo WER và độ trễ.
+Trạng thái: đã tích hợp Android streaming STT với Deepgram và TTS câu mẫu bằng `flutter_tts`. Người dùng xác nhận trên điện thoại Android thật có thể nghe câu mẫu, sử dụng microphone và nhận nội dung thoại. Runtime TTS cũng đã được kiểm tra trên Android 17 emulator: engine kết nối, utterance hoàn thành và dừng khi rời màn hình. Chưa ghi nhận mẫu thiết bị/phiên bản Android hoặc xác nhận riêng các ca quyền bị từ chối, mất mạng và microphone lifecycle; chưa có benchmark WER/độ trễ; Web/iOS chưa hỗ trợ STT.
 
 PROJ-01 (#42), phụ thuộc của issue này, vẫn đang mở và chưa có PRD hay chỉ tiêu phi chức năng trong kho mã (kiểm tra ngày 12/12/2026). Thiết kế dưới đây dựa trên #35 và `docs/design/`; cần rà lại khi PROJ-01 được duyệt.
 

@@ -123,10 +123,16 @@ export class AiService {
 
   /** At most two provider calls per learner request, whatever the failures are. */
   private async generate<T>(generation: Generation<T>): Promise<T> {
+    const generationStarted = performance.now();
     for (let attempt = 1; ; attempt++) {
       const started = performance.now();
       try {
-        return await this.attempt(generation);
+        const result = await this.attempt(generation);
+        this.logger.log({
+          event: 'ai_generation_validated', feature: generation.feature, model: generation.model,
+          attempt, durationMs: Math.round(performance.now() - generationStarted),
+        });
+        return result;
       } catch (error) {
         const failed = error instanceof Attempt ? error : new Attempt('network');
         // Reason codes only: never log prompts, replies, provider messages or keys.

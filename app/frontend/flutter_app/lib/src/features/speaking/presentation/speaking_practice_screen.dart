@@ -114,7 +114,9 @@ class _SpeakingPracticeScreenState
                         label: speaking.isSpeaking
                             ? 'Đang phát câu mẫu'
                             : 'Nghe câu mẫu',
-                        onPressed: controller.playSample,
+                        onPressed: speech.isBusy || speaking.isSpeaking
+                            ? null
+                            : controller.playSample,
                       ),
                     ],
                   ),

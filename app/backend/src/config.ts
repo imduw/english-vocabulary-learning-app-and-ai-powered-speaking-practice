@@ -78,7 +78,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     cacheTtlMs: integer(env, 'AI_CACHE_TTL_SECONDS', 86400, 2592000) * 1000,
     roleplayIdleMinutes: integer(env, 'AI_ROLEPLAY_IDLE_MINUTES', 30, 1440),
     vocabularyModel: model('GEMINI_VOCABULARY_MODEL', 'gemini-3.5-flash-lite'),
-    roleplayModel: model('GEMINI_ROLEPLAY_MODEL', 'gemini-3.5-flash'),
+    roleplayModel: model('GEMINI_ROLEPLAY_MODEL', 'gemini-3.5-flash-lite'),
     timeoutMs: integer(env, 'AI_TIMEOUT_MS', 10000, 60000),
     requestsPerMinute: integer(env, 'AI_REQUESTS_PER_MINUTE', 10, 1000),
     requestsPerDay: integer(env, 'AI_REQUESTS_PER_DAY', 100, 100000),

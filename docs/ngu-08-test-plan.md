@@ -42,7 +42,7 @@ Các mục tiêu chính:
 
 Một số chức năng vẫn đang trong quá trình phát triển nên chưa thể kiểm thử đầy đủ.
 
-Role-play vẫn cần kiểm thử nhiều lượt với Gemini thật. Speaking hiện dùng TTS/STT của thiết bị hoặc trình duyệt; điểm là ước tính độ khớp transcript theo thứ tự từ, không phải đánh giá ngữ âm chuyên sâu. Đã có kiểm thử tự động cho luồng controller và kết quả đối chiếu; cần kiểm thử microphone/dịch vụ nhận dạng thực tế trên Android và Web.
+Role-play đã PASS nghiệm thu trực tiếp trên Supabase development, gồm preview, tạo phiên, 10 lượt chat Gemini, report, history và kiểm tra cách ly/xóa theo chủ sở hữu; dữ liệu test đã được xóa. Sau tối ưu, mẫu chat 10 lượt mới nhất có median 2,65 giây, p95/max 5,25 giây; report mất 2,79 giây, đạt mục tiêu 3 giây trong mẫu này. Chat p95 chưa đạt mục tiêu và cần thêm đo đạc; baseline trước tối ưu là median/p95 3,4/4,6 giây và report 5,8 giây. Người dùng xác nhận đã thử trên thiết bị Android thật: nghe được TTS, dùng microphone và nhận nội dung thoại. Lượt kiểm tra trước trên Android 17 emulator cũng xác nhận TTS hoàn tất và dừng khi rời màn hình. Chưa ghi nhận thiết bị/phiên bản Android, ca từ chối quyền hoặc mất mạng; STT Web/iOS chưa hỗ trợ. Điểm Speaking là độ khớp transcript, không phải đánh giá ngữ âm chuyên sâu.
 
 Các nội dung chưa hoàn thành vẫn được đưa vào kế hoạch để nhóm có thể kiểm thử khi chức năng được triển khai.
 

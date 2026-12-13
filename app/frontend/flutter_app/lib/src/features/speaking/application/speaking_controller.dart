@@ -157,9 +157,12 @@ class SpeakingController extends Notifier<SpeakingState> {
     return const SpeakingState();
   }
 
-  Future<void> toggleRecording() => state.speech.isBusy
-      ? _session.stop()
-      : _session.start(language: state.language);
+  Future<void> toggleRecording() {
+    if (state.isSpeaking) return Future.value();
+    return state.speech.isBusy
+        ? _session.stop()
+        : _session.start(language: state.language);
+  }
 
   Future<void> togglePause() =>
       state.speech.phase == SpeechPhase.paused
@@ -167,8 +170,11 @@ class SpeakingController extends Notifier<SpeakingState> {
           : _session.pause();
 
   Future<void> releaseMicrophone() async {
-    if (ref.mounted && _session.snapshot.isBusy) {
-      await _session.cancel();
+    if (!ref.mounted) return;
+    try {
+      if (_session.snapshot.isBusy) await _session.cancel();
+    } finally {
+      await _stopSpeakingSample();
     }
   }
 
@@ -182,9 +188,10 @@ class SpeakingController extends Notifier<SpeakingState> {
   }
 
   Future<void> playSample() async {
+    if (state.speech.isBusy || state.isSpeaking) return;
     state = state.copyWith(isSpeaking: true, clearError: true);
     try {
-      await _audio.speak(state.promptSentence);
+      await _audio.speak(state.promptSentence, language: state.language);
     } on PlatformException catch (error) {
       if (ref.mounted) {
         state = state.copyWith(errorMessage: _platformErrorMessage(error));
@@ -202,10 +209,12 @@ class SpeakingController extends Notifier<SpeakingState> {
 
   void resetSession() {
     unawaited(_session.cancel());
+    if (state.isSpeaking) unawaited(_stopSpeakingSample());
   }
 
-  Future<void> stopForNavigation() async {
-    await releaseMicrophone();
+  Future<void> stopForNavigation() => releaseMicrophone();
+
+  Future<void> _stopSpeakingSample() async {
     if (!ref.mounted || !state.isSpeaking) return;
     try {
       await _audio.stopSpeaking();

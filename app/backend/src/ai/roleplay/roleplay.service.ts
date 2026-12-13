@@ -61,7 +61,7 @@ export class RoleplayService {
     const input = scenarioGenerationInput(body);
     return this.ai.structured<RoleplayScenario>(user, {
       feature: 'roleplay',
-      thinking: 'low',
+      thinking: 'minimal',
       systemInstruction: scenarioPrompt,
       schema: scenarioSchema,
       maxOutputTokens: 2048,
@@ -132,7 +132,7 @@ export class RoleplayService {
     let report: Report | null = null;
     if (learner.length) {
       const result = await this.ai.structured<AiReport>(user, {
-        feature: 'roleplay', thinking: 'low', systemInstruction: session.scenario_details ? customReportPrompt : reportPrompt(session.persona as keyof typeof PERSONAS), schema: reportSchema, maxOutputTokens: 4096,
+        feature: 'roleplay', thinking: 'minimal', systemInstruction: session.scenario_details ? customReportPrompt : reportPrompt(session.persona as keyof typeof PERSONAS), schema: reportSchema, maxOutputTokens: 512,
         data: {
           scenario: session.scenario_details,
           level: session.level,
@@ -159,7 +159,7 @@ export class RoleplayService {
   private async turn(user: string, persona: Session['persona'], scenario: RoleplayScenario | null, level: Session['level'], history: Message[], learnerMessage: string | null, targets: TargetWord[]) {
     const current: Message[] = learnerMessage ? [...history, { role: 'user', message: learnerMessage, client_message_id: null, at: '' }] : history;
     const result = await this.ai.structured<Turn>(user, {
-      feature: 'roleplay', thinking: 'low', systemInstruction: scenario ? customTurnPrompt : turnPrompt(persona as keyof typeof PERSONAS), schema: turnSchema, maxOutputTokens: 2048,
+      feature: 'roleplay', thinking: 'minimal', systemInstruction: scenario ? customTurnPrompt : turnPrompt(persona as keyof typeof PERSONAS), schema: turnSchema, maxOutputTokens: 1024,
       data: {
         scenario,
         level, history: contextWindow(history), learner_message: learnerMessage,

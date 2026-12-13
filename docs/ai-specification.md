@@ -64,7 +64,7 @@ Hai mô hình Gemini được đưa vào danh sách đánh giá:
 | Định hướng | Tối ưu chi phí và xử lý khối lượng lớn | Hiệu năng cao, xử lý tác vụ phức tạp |
 | Giá đầu vào | 0,30 USD / 1 triệu token | 0,75 USD / 1 triệu token |
 | Giá đầu ra | 2,50 USD / 1 triệu token | 3,75 USD / 1 triệu token |
-| Ứng dụng dự kiến | Giải thích từ vựng, tạo câu ví dụ | Hội thoại nhập vai |
+| Ứng dụng dự kiến hiện tại | Từ vựng và hội thoại nhập vai (mặc định development) | Ứng viên đối chiếu khi quota cho phép |
 
 *Nguồn: [Bảng giá Gemini API chính thức của Google](https://ai.google.dev/gemini-api/docs/pricing/), truy cập ngày 05/12/2026.*
 
@@ -72,11 +72,9 @@ Hai mô hình Gemini được đưa vào danh sách đánh giá:
 
 ### 4.3. Đề xuất lựa chọn
 
-Gemini 3.5 Flash-Lite được đề xuất làm mô hình ưu tiên ban đầu do chi phí thấp và phù hợp với các tác vụ xử lý văn bản thông thường.
+Gemini 3.5 Flash-Lite hiện được dùng mặc định cho cả từ vựng và hội thoại nhập vai để phù hợp với quota development đã kiểm tra. Gemini 3.8 Flash vẫn là ứng viên để đối chiếu khi hạn mức cho phép.
 
-Gemini 3.8 Flash được dùng làm mô hình đối chiếu trong quá trình kiểm thử, đặc biệt đối với tính năng hội thoại nhập vai, nhằm đánh giá sự khác biệt về chất lượng phản hồi và khả năng duy trì ngữ cảnh.
-
-Việc lựa chọn chính thức cần căn cứ vào kết quả kiểm thử chất lượng, thời gian phản hồi và chi phí thực tế.
+Đây là lựa chọn vận hành tạm thời, chưa phải kết luận chất lượng chính thức. Cần đo chất lượng nhiều lượt, thời gian phản hồi và chi phí trước khi chốt mô hình phát hành.
 
 ### 4.4. Các nội dung cần kiểm thử
 
@@ -86,7 +84,7 @@ Việc lựa chọn chính thức cần căn cứ vào kết quả kiểm thử 
 - Thời gian phản hồi trung bình và các trường hợp phản hồi chậm.
 - Chi phí ước tính cho mỗi yêu cầu và mỗi phiên hội thoại.
 
-**Trạng thái:** Hiện tại chưa thử nghiệm thực tế nên chưa chọn được mô hình phù hợp.
+**Trạng thái:** Nghiệm thu trực tiếp trên development đã xác nhận preview, tạo phiên, chat nhiều lượt, history và report; một phiên hoàn thành 10 lượt. Baseline trước tối ưu: chat median/p95 3,4/4,6 giây; report một phiên riêng mất 5,8 giây. Sau khi giảm mức thinking và giới hạn độ dài report, mẫu chat 10 lượt mới nhất có median 2,65 giây nhưng p95/max 5,25 giây; report mất 2,79 giây. Report đạt mục tiêu 3 giây trong mẫu này, còn chat p95 chưa đạt. Đây vẫn là mẫu nhỏ, chưa có đánh giá thủ công chất lượng/giữ vai trò, so sánh kiểm soát giữa các model hay quyết định model phát hành.
 
 ## 5. Đặc tả Prompt (Prompt Specification)
 

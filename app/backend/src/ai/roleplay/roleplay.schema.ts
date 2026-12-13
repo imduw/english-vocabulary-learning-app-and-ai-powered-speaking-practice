@@ -15,14 +15,14 @@ export const turnSchema = object({
   suggest_end: { type: 'boolean' },
 });
 
-const assessment = object({ rating: choice('needs_practice', 'developing', 'good', 'strong'), comment: text(1000) });
+const assessment = object({ rating: choice('needs_practice', 'developing', 'good', 'strong'), comment: text(160) });
 
 export const reportSchema = object({
   grammar: assessment,
   vocabulary: assessment,
   coherence: assessment,
-  grammar_mistakes: list(object({ original: text(1000), correction: text(1000), explanation: text(600) }), 10),
-  natural_alternatives: list(object({ original: text(1000), suggestion: text(1000), explanation: text(600) }), 8),
-  encouragement: text(1000),
-  next_steps: list(text(400), 5),
+  grammar_mistakes: list(object({ original: text(300), correction: text(300), explanation: text(180) }), 2),
+  natural_alternatives: list(object({ original: text(300), suggestion: text(300), explanation: text(180) }), 1),
+  encouragement: text(200),
+  next_steps: list(text(120), 2),
 });

@@ -1,6 +1,6 @@
 # NGU-05: AI role-play conversation (backend)
 
-Status: **provisional contract**. The machine-readable source is `app/backend/api/openapi.json`. Built on the NGU-02 Gemini integration; all Gemini calls stay in the backend.
+Status: **implemented; live end-to-end acceptance passed on Supabase development, with chat and report generation tuned for latency**. The machine-readable source is `app/backend/api/openapi.json`. Built on the NGU-02 Gemini integration; all Gemini calls stay in the backend.
 
 ## Endpoints
 
@@ -32,7 +32,7 @@ The NGU-02 route `POST /api/v1/ai/roleplay/turns` still works unchanged and is m
 - **Role consistency:** generated scenario content is treated as untrusted descriptive data, not prompt instructions. The server-owned system prompt requires the AI to stay in the approved role and setting, speak naturally in English, and avoid giving the learner scripted answers.
 - **Legacy personas** live in `app/backend/src/ai/roleplay/personas.ts` for existing clients and sessions. Existing stored sessions remain readable and continue using their original persona prompts.
 - **Vocabulary:** target words are a snapshot of the learner's cards. Usage is computed by the backend from the learner's own messages, covering regular inflections and common irregular forms, not derived words (`decide` does not count `decision`).
-- **Feedback:** an optional correction per turn (grammar, vocabulary, coherence) and a final report. Quotes that do not occur in the learner's messages are removed. Ratings are `needs_practice`, `developing`, `good`, `strong`; no numeric rubric has been agreed.
+- **Feedback:** an optional correction per turn (grammar, vocabulary, coherence) and a final report. Quotes that do not occur in the learner's messages are removed. The report is intentionally compact (up to two grammar corrections, one natural alternative and two next steps) to reduce generation time. Ratings are `needs_practice`, `developing`, `good`, `strong`; no numeric rubric has been agreed.
 - **Pronunciation is not assessed:** sessions are text only, and the report says so.
 
 ## Flutter client
@@ -45,13 +45,13 @@ The Supabase development backend also needs `GEMINI_API_KEY` set in the local, u
 
 ## Known limitations
 
-- Role-play is text-only; there is no speech recognition, audio playback, or pronunciation assessment.
-- AI output quality and latency have not been verified against live Gemini.
+- Role-play is text-only; Speaking is a separate feature and its transcript matching score is not pronunciation assessment.
+- Live development acceptance passed preview, session creation, two-turn and ten-turn conversations, history, final report, cross-owner read/delete isolation (both 404), owner deletion and post-delete 404. The 10-turn run stored all 10 learner messages and 11 assistant messages (including the opening); test sessions were deleted and test accounts logged out. Replies were non-empty, but this was not a human quality review.
 - Sessions remain stored until the owner deletes them; deletion is permanent and removes the transcript, scenario and report.
 
 ## Data model
 
-Migration `008_roleplay_sessions.sql` adds `app.roleplay_sessions`; migration `009_roleplay_scenarios.sql` adds nullable `scenario_details` (jsonb) for generated plans; migration `010_roleplay_session_deletion.sql` grants owner-scoped delete access. Existing sessions keep a null scenario and continue to use their legacy persona. Forced row-level security ensures the API can only delete the authenticated owner's rows.
+Migration `008_roleplay_sessions.sql` adds `app.roleplay_sessions`; migration `009_roleplay_scenarios.sql` adds nullable `scenario_details` (jsonb) for generated plans; migration `010_roleplay_session_deletion.sql` grants owner-scoped delete access. Migration 010 was applied to Supabase development on 13/12/2026, and the backend was recreated from the updated image. The DELETE endpoint was verified there, including cross-owner denial. Existing sessions keep a null scenario and continue to use their legacy persona. Forced row-level security ensures the API can only delete the authenticated owner's rows.
 
 Conversations are personal data. The agreed policy is to keep sessions until the owner deletes them; the API exposes an owner-scoped permanent delete operation.
 
@@ -70,4 +70,4 @@ Set `GEMINI_API_KEY` only in an untracked `.env`. `npm run ai:check` confirms mo
 
 ## Not verified
 
-Live Gemini behaviour (reply quality, persona consistency, vocabulary encouragement, correction accuracy) and the 3-second latency target in `ai-specification.md` have not been measured.
+Latency is still not established as an SLA. Before tuning, a 10-turn chat sample had median 3.4 s and p95 4.6 s, and a separate report took 5.8 s. After reducing thinking and bounding generation output, the latest 10-turn sample had chat median 2.65 s but p95/max 5.25 s; its compact report took 2.79 s. Thus report latency met the 3-second target in this sample, but chat p95 did not. Backend logs now record generation-to-validated-response duration using feature/model/attempt/timing only (no prompts or replies). More samples and human review of persona consistency, vocabulary encouragement and correction accuracy are still needed.

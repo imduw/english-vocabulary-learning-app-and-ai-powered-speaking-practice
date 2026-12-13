@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -55,6 +56,12 @@ class SpeakingFeedbackScreen extends ConsumerWidget {
                     Text('Mức độ khớp nội dung', style: AppTypography.kicker),
                     const SizedBox(height: 10),
                     LexiProgressBar(value: score / 100),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Điểm ước tính theo số từ được nhận dạng đúng thứ tự; không phải phân tích ngữ âm chuyên sâu.',
+                      style: AppTypography.note,
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                 ),
               ),
@@ -131,4 +138,3 @@ class SpeakingFeedbackScreen extends ConsumerWidget {
     );
   }
 }
-

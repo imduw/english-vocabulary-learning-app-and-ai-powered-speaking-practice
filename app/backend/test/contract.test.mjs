@@ -44,7 +44,7 @@ test('OpenAPI 3 contract is valid, planned routes are explicit and operation IDs
       }
     }
   }
-  assert.equal(count, 36);
+  assert.equal(count, 38);
   assert.equal(spec.components.securitySchemes.SupabaseBearer.scheme, 'bearer');
 });
 

@@ -28,6 +28,15 @@ const report = {
   natural_alternatives: [{ original: 'give me coffee', suggestion: 'Could I have a coffee?', explanation: 'Lịch sự hơn' }],
   encouragement: 'Tốt lắm', next_steps: ['Luyện câu hỏi'],
 };
+const generatedScenario = {
+  title: 'Checking into a hotel',
+  context: 'You arrive at a hotel in the evening and need to check in.',
+  ai_role: 'a hotel receptionist',
+  learner_role: 'a guest',
+  goal: 'Complete check-in and clarify the room and breakfast details.',
+  talking_points: ['Reservation name', 'Room facilities', 'Breakfast time'],
+  opening_approach: 'Greet the guest and ask for the reservation name.',
+};
 
 test('vocabulary tracking counts inflections and phrases, not lookalikes', () => {
   for (const [word, message, count] of [
@@ -114,7 +123,7 @@ test('role-play sessions over HTTP with PostgreSQL constraints and RLS', async t
 
     await t.test('every route requires authentication', async () => {
       const id = randomUUID();
-      for (const [method, path] of [['GET', 'ai/roleplay/personas'], ['POST', sessions], ['GET', sessions], ['GET', `${sessions}/${id}`],
+      for (const [method, path] of [['GET', 'ai/roleplay/personas'], ['POST', 'ai/roleplay/scenarios'], ['POST', sessions], ['GET', sessions], ['GET', `${sessions}/${id}`], ['DELETE', `${sessions}/${id}`],
         ['POST', `${sessions}/${id}/messages`], ['POST', `${sessions}/${id}/end`]]) {
         assert.equal((await api(method, path, undefined, null)).status, 401, path);
       }
@@ -152,11 +161,50 @@ test('role-play sessions over HTTP with PostgreSQL constraints and RLS', async t
       assert.equal(new Set(prompts).size, 4);
     });
 
+    await t.test('AI-generated scenarios are previewable and persist with the session', async () => {
+      next.push(generatedScenario);
+      const description = 'I am checking into a hotel after a late flight';
+      const preview = await api('POST', 'ai/roleplay/scenarios', {
+        description, level: 'A2',
+      });
+      assert.equal(preview.status, 201);
+      assert.deepEqual(preview.data, generatedScenario);
+      assert.equal(calls.at(-1).data.description, description);
+      assert.equal(calls.at(-1).data.level, 'A2');
+      assert.match(calls.at(-1).systemInstruction, /scenario description/i);
+
+      next.push(turn('Good evening. May I have the name on your reservation?'));
+      const created = await api('POST', sessions, {
+        description, scenario: preview.data, level: 'A2',
+      });
+      assert.equal(created.status, 201);
+      assert.equal(created.data.persona, generatedScenario.title);
+      assert.deepEqual(created.data.scenario, generatedScenario);
+      assert.equal(created.data.level, 'A2');
+      assert.deepEqual(calls.at(-1).data.scenario, generatedScenario);
+      assert.equal(calls.at(-1).data.level, 'A2');
+      assert.match(calls.at(-1).systemInstruction, /stay in those roles/i);
+
+      next.push(turn('Could you show me your booking confirmation?'));
+      const reply = await say(created.data.session_id, 'My name is Linh.');
+      assert.equal(reply.status, 200);
+      assert.deepEqual(calls.at(-1).data.scenario, generatedScenario);
+      assert.deepEqual(
+        (await api('GET', `${sessions}/${created.data.session_id}`)).data.scenario,
+        generatedScenario,
+      );
+      assert.equal(
+        (await api('GET', sessions)).data.items[0].persona,
+        generatedScenario.title,
+      );
+    });
+
     await t.test('users cannot reach other accounts sessions or cards', async () => {
       const { session_id: id } = await open();
       const before = calls.length;
       for (const response of [
-        await api('GET', `${sessions}/${id}`, undefined, 'B'), await say(id, 'hi', {}, 'B'), await api('POST', `${sessions}/${id}/end`, undefined, 'B'),
+        await api('GET', `${sessions}/${id}`, undefined, 'B'), await api('DELETE', `${sessions}/${id}`, undefined, 'B'),
+        await say(id, 'hi', {}, 'B'), await api('POST', `${sessions}/${id}/end`, undefined, 'B'),
         await api('POST', sessions, { persona: 'friend', card_ids: [otherCard] }),
         await api('POST', sessions, { persona: 'friend', deck_id: otherDeck }),
         await api('GET', `${sessions}/${randomUUID()}`),
@@ -165,9 +213,24 @@ test('role-play sessions over HTTP with PostgreSQL constraints and RLS', async t
       // Row-level security alone also hides the row, without any WHERE on the owner.
       const seen = await database.withUser(B, c => c.query('SELECT id FROM app.roleplay_sessions'));
       assert.equal(seen.rows.length, 0);
-      await assert.rejects(database.withUser(A, c => c.query('DELETE FROM app.roleplay_sessions')), /permission denied/);
+      const deletedByOtherOwner = await database.withUser(B, c =>
+        c.query('DELETE FROM app.roleplay_sessions WHERE id=$1 RETURNING id', [id]));
+      assert.deepEqual(deletedByOtherOwner.rows, []);
+      assert.equal((await api('GET', `${sessions}/${id}`)).status, 200);
       await assert.rejects(database.withUser(B, c => c.query(
         `INSERT INTO app.roleplay_sessions(user_id,persona,target_words,messages,expires_at) VALUES($1,'friend','[]','[]',now())`, [A])), /row-level security/);
+    });
+
+    await t.test('owners can permanently delete a session and its transcript', async () => {
+      const { session_id: id } = await open();
+      const before = calls.length;
+      const deleted = await api('DELETE', `${sessions}/${id}`);
+      assert.equal(deleted.status, 200);
+      assert.deepEqual(deleted.data, { deleted: true });
+      assert.equal(calls.length, before);
+      assert.equal((await api('GET', `${sessions}/${id}`)).status, 404);
+      assert.equal((await api('DELETE', `${sessions}/${id}`)).status, 404);
+      assert.equal((await api('GET', sessions)).data.items.some(item => item.session_id === id), false);
     });
 
     await t.test('twelve exchanges keep context, then the report is validated and stored', async () => {
@@ -237,6 +300,16 @@ test('role-play sessions over HTTP with PostgreSQL constraints and RLS', async t
       for (const body of [{}, { message: ' ' }, { message: 'x'.repeat(1001) }, { message: 'a', role: 'assistant' }, { message: 'a', client_message_id: 'x' }]) {
         assert.equal((await api('POST', `${sessions}/${id}/messages`, body)).status, 422, JSON.stringify(body));
       }
+      for (const body of [
+        {},
+        { description: ' ', level: 'A2' },
+        { description: 'practice', level: 'D1' },
+      ]) assert.equal((await api('POST', 'ai/roleplay/scenarios', body)).status, 422);
+      for (const body of [
+        { description: 'practice', scenario: { ...generatedScenario, title: '' } },
+        { description: 'practice', scenario: { ...generatedScenario, extra: true } },
+        { description: 'practice', scenario: { ...generatedScenario, talking_points: ['one'] } },
+      ]) assert.equal((await api('POST', sessions, body)).status, 422);
       for (const query of ['?limit=0', '?limit=51', '?offset=-1', '?user_id=x']) assert.equal((await api('GET', sessions + query)).status, 422);
       assert.equal((await api('GET', `${sessions}/not-a-uuid`)).status, 422);
       assert.equal(calls.length, count);

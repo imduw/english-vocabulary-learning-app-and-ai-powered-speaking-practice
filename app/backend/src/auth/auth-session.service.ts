@@ -82,7 +82,7 @@ export class AuthSessionService {
       ||!Number.isInteger(session.expires_in)||session.expires_in<1||session.expires_in>86400||typeof session.token_type!=='string'||session.token_type.toLowerCase()!=='bearer'
       ||typeof user?.id!=='string'||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i).test(user.id)
       ||(user.email!==undefined&&(typeof user.email!=='string'||user.email.length>254)))throw unavailable();
-    try{if(await this.verifier.verify(session.access_token)!==user.id.toLowerCase())throw unavailable();}catch{throw unavailable();}
+    if(await this.verifier.verify(session.access_token)!==user.id.toLowerCase())throw unavailable();
     return this.ok({user:{id:user.id.toLowerCase(),...(user.email===undefined?{}:{email:user.email})},
       session:{access_token:session.access_token,refresh_token:session.refresh_token,token_type:'bearer',expires_in:session.expires_in},requires_email_confirmation:false});
   }

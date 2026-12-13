@@ -7,6 +7,8 @@ import 'package:flutter_app/src/app/app.dart';
 import 'package:flutter_app/src/core/network/token_storage.dart';
 import 'package:flutter_app/src/data/local/app_database.dart';
 import 'package:flutter_app/src/features/auth/application/auth_controller.dart';
+import 'package:flutter_app/src/features/speaking/application/speaking_controller.dart';
+import 'package:flutter_app/src/features/speaking/data/speaking_audio_service.dart';
 import 'package:flutter_app/src/features/vocabulary/application/vocabulary_controller.dart';
 
 void main() {
@@ -15,6 +17,7 @@ void main() {
   testWidgets(
     'Speaking, AI Roleplay, Profile, Edit Profile, and Settings work',
     (WidgetTester tester) async {
+      final audio = _FakeSpeakingAudioService();
       late AppDatabase db;
       await tester.runAsync(() async {
         db = await AppDatabase.open(
@@ -32,6 +35,7 @@ void main() {
           overrides: [
             learningDatabaseProvider.overrideWith((ref) async => db),
             tokenStorageProvider.overrideWithValue(InMemoryTokenStorage()),
+            speakingAudioServiceProvider.overrideWithValue(audio),
           ],
           child: const LexiApp(),
         ),
@@ -47,10 +51,8 @@ void main() {
       await tester.ensureVisible(find.text('Luyện hội thoại với AI'));
       await tester.tap(find.text('Luyện hội thoại với AI'));
       await tester.pumpAndSettle();
-      expect(find.text('Tại quán cà phê'), findsOneWidget);
-      await tester.tap(find.text('Iced, please'));
-      await tester.pumpAndSettle();
-      expect(find.text('I would like it iced.'), findsOneWidget);
+      expect(find.text('Cần đăng nhập để luyện với AI'), findsOneWidget);
+      expect(find.text('Đăng nhập'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
 
@@ -101,4 +103,37 @@ void main() {
       expect(find.text('Đồng bộ đám mây'), findsOneWidget);
     },
   );
+}
+
+class _FakeSpeakingAudioService implements SpeakingAudioService {
+  void Function(String)? _onResult;
+  void Function(String)? _onStatus;
+
+  @override
+  Future<bool> initialize({
+    required void Function(String) onResult,
+    required void Function(String) onStatus,
+    required void Function(String) onError,
+  }) async {
+    _onResult = onResult;
+    _onStatus = onStatus;
+    return true;
+  }
+
+  @override
+  Future<void> startListening() async {
+    _onStatus?.call('listening');
+  }
+
+  @override
+  Future<void> stopListening() async {
+    _onResult?.call('I try to learn something new every day.');
+    _onStatus?.call('notListening');
+  }
+
+  @override
+  Future<void> speak(String text) async {}
+
+  @override
+  Future<void> stopSpeaking() async {}
 }

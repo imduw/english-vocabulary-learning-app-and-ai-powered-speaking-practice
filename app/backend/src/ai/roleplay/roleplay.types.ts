@@ -1,7 +1,10 @@
 import type { Level } from '../ai.input';
-import type { PersonaId } from './personas';
 
 export interface TargetWord { card_id: string; word: string }
+export interface RoleplayScenario {
+  title: string; context: string; ai_role: string; learner_role: string;
+  goal: string; talking_points: string[]; opening_approach: string;
+}
 export interface Correction { category: 'grammar' | 'vocabulary' | 'coherence'; original: string; suggestion: string; explanation: string }
 export type Message =
   | { role: 'assistant'; message: string; at: string; correction: Correction | null; suggest_end: boolean }
@@ -20,7 +23,8 @@ export interface Report extends AiReport {
 }
 
 export interface Session {
-  id: string; persona: PersonaId; level: Level; target_words: TargetWord[]; messages: Message[];
+  id: string; persona: string; scenario_details: RoleplayScenario | null;
+  level: Level; target_words: TargetWord[]; messages: Message[];
   report: Report | null; status: 'active' | 'completed'; version: number;
   created_at: Date; updated_at: Date; expires_at: Date;
   /** Computed by the database clock, so application clock skew cannot matter. */

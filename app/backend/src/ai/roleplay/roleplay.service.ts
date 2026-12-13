@@ -5,11 +5,13 @@ import { APP_CONFIG } from '../../database/database.service';
 import { uuid } from '../../learning/learning-input';
 import { AiService } from '../ai.service';
 import { PERSONAS } from './personas';
-import { createInput, messageInput, pageInput } from './roleplay.input';
+import { createInput, messageInput, pageInput, scenarioGenerationInput } from './roleplay.input';
 import { reportPrompt, turnPrompt } from './roleplay.prompts';
+import { customReportPrompt, customTurnPrompt, scenarioPrompt } from './scenario.prompts';
+import { scenarioSchema } from './scenario.schema';
 import { RoleplayRepository } from './roleplay.repository';
 import { reportSchema, turnSchema } from './roleplay.schema';
-import { AiReport, Correction, Message, Report, Session, TargetWord } from './roleplay.types';
+import { AiReport, Correction, Message, Report, RoleplayScenario, Session, TargetWord } from './roleplay.types';
 import { occurrences } from './vocabulary-usage';
 
 export const MAX_EXCHANGES = 30;
@@ -55,13 +57,26 @@ export class RoleplayService {
     return Object.entries(PERSONAS).map(([id, p]) => ({ id, title: p.title, situation: p.situation, learner_role: p.learner_role }));
   }
 
+  async generateScenario(user: string, body: unknown): Promise<RoleplayScenario> {
+    const input = scenarioGenerationInput(body);
+    return this.ai.structured<RoleplayScenario>(user, {
+      feature: 'roleplay',
+      thinking: 'low',
+      systemInstruction: scenarioPrompt,
+      schema: scenarioSchema,
+      maxOutputTokens: 2048,
+      data: input,
+      check: value => Object.values(value).every(item => typeof item === 'string' ? item.trim().length > 0 : Array.isArray(item) && item.every(point => typeof point === 'string' && point.trim().length > 0)),
+    });
+  }
+
   async create(user: string, body: unknown) {
     const input = createInput(body);
     const idle = this.settings().roleplayIdleMinutes;
     const targets = await this.sessions.targetWords(user, input.cardIds, input.deckId);
-    const opening = await this.turn(user, input.persona, input.level, [], null, targets);
+    const opening = await this.turn(user, input.persona, input.scenario, input.level, [], null, targets);
     const messages: Message[] = [{ role: 'assistant', ...opening, correction: null, suggest_end: false, at: new Date().toISOString() }];
-    return this.view(await this.sessions.create(user, input.persona, input.level, targets, messages, idle));
+    return this.view(await this.sessions.create(user, input.persona, input.scenario, input.level, targets, messages, idle));
   }
 
   async list(user: string, query: unknown) {
@@ -76,6 +91,11 @@ export class RoleplayService {
 
   async get(user: string, id: string) {
     return this.view(await this.sessions.get(user, uuid(id)));
+  }
+
+  async delete(user: string, id: string) {
+    await this.sessions.delete(user, uuid(id));
+    return { deleted: true };
   }
 
   async send(user: string, id: string, body: unknown) {
@@ -95,7 +115,7 @@ export class RoleplayService {
     if (session.messages.filter(m => m.role === 'user').length >= MAX_EXCHANGES) {
       throw new ApiError(409, 'SESSION_LIMIT_REACHED', 'Message limit reached; end the session for feedback');
     }
-    const reply = await this.turn(user, session.persona, session.level, session.messages, input.message, session.target_words);
+    const reply = await this.turn(user, session.persona, session.scenario_details, session.level, session.messages, input.message, session.target_words);
     const now = new Date().toISOString();
     const assistant: Message = { role: 'assistant', ...reply, at: now };
     const messages: Message[] = [...session.messages,
@@ -112,8 +132,9 @@ export class RoleplayService {
     let report: Report | null = null;
     if (learner.length) {
       const result = await this.ai.structured<AiReport>(user, {
-        feature: 'roleplay', thinking: 'low', systemInstruction: reportPrompt(session.persona), schema: reportSchema, maxOutputTokens: 4096,
+        feature: 'roleplay', thinking: 'low', systemInstruction: session.scenario_details ? customReportPrompt : reportPrompt(session.persona as keyof typeof PERSONAS), schema: reportSchema, maxOutputTokens: 4096,
         data: {
+          scenario: session.scenario_details,
           level: session.level,
           // Partner lines are shortened: only the learner's own words are assessed.
           transcript: session.messages.map(m => ({ role: m.role, message: m.role === 'user' ? m.message : m.message.slice(0, 300) })),
@@ -135,11 +156,12 @@ export class RoleplayService {
     throw conflict();
   }
 
-  private async turn(user: string, persona: Session['persona'], level: Session['level'], history: Message[], learnerMessage: string | null, targets: TargetWord[]) {
+  private async turn(user: string, persona: Session['persona'], scenario: RoleplayScenario | null, level: Session['level'], history: Message[], learnerMessage: string | null, targets: TargetWord[]) {
     const current: Message[] = learnerMessage ? [...history, { role: 'user', message: learnerMessage, client_message_id: null, at: '' }] : history;
     const result = await this.ai.structured<Turn>(user, {
-      feature: 'roleplay', thinking: 'low', systemInstruction: turnPrompt(persona), schema: turnSchema, maxOutputTokens: 2048,
+      feature: 'roleplay', thinking: 'low', systemInstruction: scenario ? customTurnPrompt : turnPrompt(persona as keyof typeof PERSONAS), schema: turnSchema, maxOutputTokens: 2048,
       data: {
+        scenario,
         level, history: contextWindow(history), learner_message: learnerMessage,
         practice_words: usage(targets, current).filter(t => !t.used_count).map(t => t.word),
       },
@@ -158,6 +180,7 @@ export class RoleplayService {
     const exchanges = session.messages.filter(m => m.role === 'user').length;
     return {
       session_id: session.id, persona: session.persona, level: session.level,
+      scenario: session.scenario_details,
       status: session.expired ? 'expired' as const : session.status,
       exchanges, max_exchanges: MAX_EXCHANGES,
       vocabulary: usage(session.target_words, session.messages),

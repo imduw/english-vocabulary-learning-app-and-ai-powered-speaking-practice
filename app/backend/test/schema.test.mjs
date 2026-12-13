@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { loadMigrations, runMigrations } from '../scripts/migration-runner.mjs';
 
@@ -18,6 +19,14 @@ test('PostgreSQL schema, migration history and ownership constraints', async (t)
   const migrations = await loadMigrations(new URL('../database/migrations/', import.meta.url));
   const seed = await readFile(new URL('../database/local/seed.sql', import.meta.url), 'utf8');
   try {
+    await t.test('migration checksums are stable across line endings', async () => {
+      for (const migration of migrations) {
+        const canonical = migration.sql.replace(/\r\n?/g, '\n');
+        const checksum = createHash('sha256').update(canonical).digest('hex');
+        assert.equal(migration.checksum, checksum, migration.name);
+      }
+    });
+
     await t.test('migrates a clean DB, reruns without changes, rejects edited history', async () => {
       assert.deepEqual(await runMigrations(connection, migrations), migrations.map(m => m.name));
       assert.deepEqual(await runMigrations(connection, migrations), []);

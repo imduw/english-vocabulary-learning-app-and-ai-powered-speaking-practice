@@ -42,7 +42,7 @@ Các mục tiêu chính:
 
 Một số chức năng vẫn đang trong quá trình phát triển nên chưa thể kiểm thử đầy đủ.
 
-Màn hình Role-play hiện sử dụng hội thoại mẫu và câu trả lời cố định. Màn hình Speaking hiện dùng bản chép lời có sẵn để hiển thị kết quả và tính điểm phát âm. Phần ghi âm và nhận dạng giọng nói sẽ được kiểm thử sau khi hoàn thiện tích hợp.
+Role-play vẫn cần kiểm thử nhiều lượt với Gemini thật. Speaking hiện dùng TTS/STT của thiết bị hoặc trình duyệt; điểm là ước tính độ khớp transcript theo thứ tự từ, không phải đánh giá ngữ âm chuyên sâu. Đã có kiểm thử tự động cho luồng controller và kết quả đối chiếu; cần kiểm thử microphone/dịch vụ nhận dạng thực tế trên Android và Web.
 
 Các nội dung chưa hoàn thành vẫn được đưa vào kế hoạch để nhóm có thể kiểm thử khi chức năng được triển khai.
 

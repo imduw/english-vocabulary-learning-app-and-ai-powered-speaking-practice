@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lexi — Bản mẫu UX/UI</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" />
+<style>
+:root{
+ --bg:#f4f6fb;--surface:#fff;--ink:#182230;--muted:#718096;--line:#e8edf3;
+ --primary:#5267e8;--primary-dark:#4054d5;--primary-soft:#eef0ff;
+ --mint:#dff7ee;--green:#16865f;--orange:#f4a340;--orange-soft:#fff3df;
+ --red:#d95b65;--red-soft:#fff0f1;--radius:20px;--shadow:0 18px 55px rgba(26,38,70,.10);
+}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea{font:inherit}button{cursor:pointer;border:0}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-smoothing:antialiased;user-select:none}
+.ms.sm{font-size:17px}.ms.lg{font-size:24px}.ms.xl{font-size:44px}
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+.sidebar{background:#fff;border-right:1px solid var(--line);padding:24px 16px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:11px;padding:0 10px 25px;font-size:20px;font-weight:800;letter-spacing:-.5px}
+.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#6478f1,#8b9aff);display:grid;place-items:center;color:#fff;font-weight:900}
+.side-label{font-size:10px;color:#9aa5b4;font-weight:800;letter-spacing:1.2px;padding:14px 12px 7px}
+.nav{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;color:#687589;margin:2px 0;text-align:left;width:100%;background:transparent}
+.nav:hover,.nav.active{background:var(--primary-soft);color:var(--primary);font-weight:700}
+.nav .num{font-size:10px;color:#a2adbb;margin-left:auto}
+.main{padding:28px 34px 50px;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.eyebrow{color:var(--muted);font-size:12px}.topbar h1{font-size:25px;letter-spacing:-.7px;margin:2px 0 0}
+.pill{border-radius:999px;background:#fff;padding:8px 13px;color:#687589;border:1px solid var(--line);font-size:12px}
+.workspace{display:grid;grid-template-columns:minmax(320px,440px) minmax(280px,1fr);gap:34px;align-items:start;justify-content:center}
+.phone-wrap{display:flex;justify-content:center}
+.phone{width:390px;min-height:790px;background:#fbfcff;border:8px solid #202938;border-radius:42px;box-shadow:var(--shadow);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.status{height:29px;padding:5px 20px 0;display:flex;justify-content:space-between;font-size:11px;font-weight:700;background:#fbfcff;flex:none}
+.screen{padding:14px 20px 84px;min-height:745px;position:relative;flex:1;overflow-y:auto}
+.screen.no-nav{padding-bottom:28px}
+.screen-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.head-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.back-btn{width:40px;height:40px;min-width:40px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;flex:none}
+.back-btn:hover{background:var(--primary-soft);color:var(--primary);border-color:#dfe3ff}
+.screen-head h2{font-size:21px;letter-spacing:-.6px;margin:0;line-height:1.2}
+.kicker{color:var(--muted);font-size:12px;margin:2px 0 0}
+.avatar{width:38px;height:38px;border-radius:50%;background:#e7eaff;color:var(--primary);display:grid;place-items:center;font-weight:800;flex:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.card.clickable{cursor:pointer}.card.clickable:hover{border-color:#cfd7f6}
+.hero{background:linear-gradient(135deg,#5369e9,#8292ff);color:#fff;border-radius:22px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:145px;height:145px;border-radius:50%;background:#ffffff18;right:-36px;top:-48px;pointer-events:none}
+.hero h3{font-size:20px;line-height:1.25;margin:5px 0 7px;max-width:250px}
+.hero p{margin:0;color:#e8ebff;font-size:12px;max-width:250px}
+.btn{padding:11px 15px;border-radius:12px;background:var(--primary);color:#fff;font-weight:700;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px}
+.btn:hover{background:var(--primary-dark)}.btn.light{background:#fff;color:var(--primary)}.btn.outline{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.soft{background:var(--primary-soft);color:var(--primary)}.btn.danger{background:var(--red);color:#fff}.btn.full{width:100%}.btn.small{padding:7px 12px;font-size:11px;min-height:36px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:17px 0 10px;font-weight:800;font-size:14px}
+.link{color:var(--primary);font-size:11px;font-weight:700;background:transparent;padding:4px 2px;display:inline-flex;align-items:center;gap:3px}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:12px 9px}
+.stat strong{display:block;font-size:20px;letter-spacing:-.6px}.stat span{color:var(--muted);font-size:10px}
+.progress{height:7px;background:#edf0f6;border-radius:9px;overflow:hidden;margin:9px 0}.progress i{display:block;height:100%;background:var(--primary);border-radius:9px;transition:width .25s ease}
+.row{display:flex;align-items:center;gap:11px}.between{justify-content:space-between}
+.iconbox{width:42px;height:42px;border-radius:13px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none}
+.word{font-size:17px;font-weight:800;letter-spacing:-.3px}.phonetic{font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.meaning{font-size:12px;color:#536174}.tag{font-size:10px;border-radius:99px;padding:4px 8px;background:var(--mint);color:var(--green);font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.tag.orange{background:var(--orange-soft);color:#b7791f}.tag.red{background:var(--red-soft);color:var(--red)}.tag.blue{background:var(--primary-soft);color:var(--primary)}
+.input{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 13px;outline:none;color:var(--ink);font-size:12px}
+.input:focus{border-color:var(--primary);box-shadow:0 0 0 3px #5267e81a}
+.input.error{border-color:var(--red)}
+.field-err{font-size:11px;color:var(--red);margin-top:4px}
+.label{font-size:11px;font-weight:700;color:#536174;margin:13px 0 6px;display:block}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.bottom-nav{position:absolute;bottom:0;left:0;right:0;height:66px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding:4px 8px 8px;z-index:5}
+.tab{background:transparent;color:#9aa5b4;font-size:9px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:55px;padding:4px 0}.tab .ms{font-size:21px}.tab.active{color:var(--primary);font-weight:800}
+.chip{border:1px solid var(--line);border-radius:99px;background:#fff;padding:7px 11px;font-size:10px;color:#687589;display:inline-flex;align-items:center;gap:4px;min-height:32px}
+.chip.active{background:var(--primary-soft);color:var(--primary);border-color:#dfe3ff;font-weight:700}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.scan-area{height:300px;border-radius:20px;background:linear-gradient(145deg,#dce8e2,#f5ead9);position:relative;overflow:hidden;padding:24px;color:#34443e}
+.paper{background:#fffdf7;border-radius:7px;padding:22px 18px;box-shadow:0 8px 22px #39483a20;transform:rotate(-2deg);font-family:Georgia,serif;line-height:1.8;font-size:13px}
+.select-word{background:#dfe4ff;color:#4358d8;border-radius:4px;padding:1px 4px;font-weight:700;cursor:pointer;display:inline-block}
+.select-word:hover{background:#cdd5ff}
+.scan-frame{position:absolute;inset:15px;border:2px solid #fff;border-radius:13px;pointer-events:none}
+.flash{background:linear-gradient(145deg,#f0f2ff,#fff);border:1px solid #e1e5ff;border-radius:23px;padding:35px 20px;text-align:center;min-height:290px;display:flex;flex-direction:column;justify-content:center;align-items:center;cursor:pointer}
+.flash .word{font-size:30px;margin:12px 0}.flash .phonetic{font-size:13px}
+.chat{display:flex;flex-direction:column;gap:10px;margin:16px 0}.bubble{padding:11px 13px;border-radius:15px;font-size:12px;max-width:85%;background:#fff;border:1px solid var(--line)}.bubble.me{align-self:flex-end;background:var(--primary);color:#fff;border:0}
+.meter{height:90px;border-radius:16px;background:#f0f2ff;display:flex;align-items:center;justify-content:center;gap:5px;transition:background .2s}.meter i{width:4px;border-radius:4px;background:#687cf0;height:20px}.meter i:nth-child(2n){height:42px}.meter i:nth-child(3n){height:60px}
+.note{font-size:11px;color:var(--muted);line-height:1.6}
+.info-panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;max-width:520px}
+.info-panel h3{margin:0 0 9px;font-size:16px}.info-panel p,.info-panel li{font-size:12px;color:#627086;line-height:1.7}
+.info-panel ul{padding-left:18px}.spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.swatch{height:48px;border-radius:10px;margin-bottom:7px}
+/* Bottom Sheet & AlertDialog inside Phone */
+.overlay{position:absolute;inset:0;background:rgba(32,41,56,.48);z-index:30;display:flex;flex-direction:column;justify-content:flex-end;animation:fadeIn .18s ease}
+.overlay.center{justify-content:center;align-items:center;padding:22px}
+.sheet{background:#fff;border-radius:24px 24px 0 0;padding:12px 20px 24px;max-height:78%;min-height:65%;overflow-y:auto;box-shadow:0 -12px 40px rgba(26,38,70,.16);animation:slideUp .22s ease}
+.sheet-handle{width:38px;height:4px;border-radius:99px;background:#dce2ec;margin:0 auto 12px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.close-btn{width:36px;height:36px;border-radius:10px;background:#f4f6fb;color:var(--ink);display:grid;place-items:center}
+.dialog{background:#fff;border-radius:18px;padding:20px;width:100%;box-shadow:0 18px 45px rgba(26,38,70,.2)}
+.dialog h3{margin:0 0 8px;font-size:16px}.dialog p{margin:0 0 18px;font-size:12px;color:#536174;line-height:1.5}
+.search-wrap{position:relative}.search-wrap .ms{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}.search-wrap .input{padding-left:36px}
+.empty-box{text-align:center;padding:34px 18px;background:#fff;border:1px dashed #cfd7e6;border-radius:18px;margin-bottom:14px}
+.avatar-opt{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;border:2px solid transparent}
+.avatar-opt.active{border-color:var(--primary);box-shadow:0 0 0 3px #5267e822}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.hide{display:none!important}
+@media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto;padding:12px;display:flex;align-items:center;overflow:auto}.brand{padding:0 12px}.side-label{display:none}.nav{white-space:nowrap;width:auto}.main{padding:18px}.workspace{grid-template-columns:1fr}.info-panel{max-width:440px;margin:auto}.phone{width:min(390px,100%)}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><div class="logo">L</div> lexi<span style="font-size:10px;color:#9aa5b4;font-weight:600">UX/UI</span></div>
+ <div class="side-label">NỀN TẢNG THIẾT KẾ</div>
+ <button class="nav active" data-screen="00"><span class="ms sm">auto_awesome</span> Tổng quan <span class="num">00</span></button>
+ <button class="nav" data-screen="ds"><span class="ms sm">palette</span> Hệ thống thiết kế</button>
+ <div class="side-label">KHỞI ĐỘNG & TÀI KHOẢN</div>
+ <button class="nav" data-screen="01">01 · Splash</button>
+ <button class="nav" data-screen="02">02 · Giới thiệu ứng dụng</button>
+ <button class="nav" data-screen="03">03 · Đăng nhập / Đăng ký</button>
+ <div class="side-label">TRANG CHỦ & KẾ HOẠCH</div>
+ <button class="nav" data-screen="04">04 · Home</button>
+ <button class="nav" data-screen="lp">LP · Kế hoạch học tập</button>
+ <button class="nav" data-screen="05">05 · Quét văn bản</button>
+ <button class="nav" data-screen="06">06 · OCR Result</button>
+ <div class="side-label">TỪ VỰNG</div>
+ <button class="nav" data-screen="07">07 · Chi tiết từ (Sheet)</button>
+ <button class="nav" data-screen="08">08 · Create Flashcard</button>
+ <button class="nav" data-screen="09">09 · Kho từ vựng</button>
+ <button class="nav" data-screen="10">10 · Chi tiết thẻ từ</button>
+ <div class="side-label">HỌC TẬP</div>
+ <button class="nav" data-screen="11">11 · Ôn tập từ vựng</button>
+ <button class="nav" data-screen="12">12 · Kết quả ôn tập</button>
+ <button class="nav" data-screen="13">13 · Luyện nói</button>
+ <button class="nav" data-screen="14">14 · Đánh giá luyện nói</button>
+ <button class="nav" data-screen="15">15 · AI Roleplay</button>
+ <div class="side-label">HỒ SƠ & HỆ THỐNG</div>
+ <button class="nav" data-screen="16">16 · Cá nhân</button>
+ <button class="nav" data-screen="ep">EP · Chỉnh sửa hồ sơ</button>
+ <button class="nav" data-screen="17">17 · Cài đặt</button>
+</aside>
+<main class="main">
+ <div class="topbar"><div><div class="eyebrow">THIẾT KẾ SẢN PHẨM / ỨNG DỤNG DI ĐỘNG</div><h1 id="pageTitle">Bản mẫu UX/UI</h1></div><div class="pill">● Bản xem thử tương tác · v2.0</div></div>
+ <div class="workspace">
+  <div class="phone-wrap"><div class="phone" id="phone"><div class="status"><span>9:41</span><span style="display:inline-flex;align-items:center;gap:4px"><span class="ms" style="font-size:13px">signal_cellular_alt</span><span class="ms" style="font-size:13px">wifi</span><span class="ms" style="font-size:14px">battery_full</span></span></div><div class="screen" id="screen"></div><div id="modalHost"></div></div></div>
+  <section class="info-panel" id="details"></section>
+ </div>
+</main>
+</div>
+<script>
+const names={
+ "00":"Tổng quan dự án","ds":"Hệ thống thiết kế","01":"Màn hình khởi động","02":"Giới thiệu ứng dụng","03":"Đăng nhập / Đăng ký","03a":"Tạo tài khoản","03b":"Quên mật khẩu","04":"Trang chủ","lp":"Kế hoạch học tập","05":"Quét văn bản","06":"Kết quả nhận diện","07":"Chi tiết từ vựng (Bottom Sheet)","08":"Tạo / Sửa thẻ từ","09":"Kho từ vựng","10":"Chi tiết thẻ từ","11":"Ôn tập từ vựng","12":"Kết quả ôn tập","13":"Luyện nói","14":"Đánh giá luyện nói","15":"Trò chuyện với AI","16":"Hồ sơ của bạn","ep":"Chỉnh sửa hồ sơ","17":"Cài đặt / Ngoại tuyến & Đồng bộ"
+};
+const descriptions={
+ "00":["Tổng quan sản phẩm","Ứng dụng học từ vựng qua ngữ cảnh thực tế: chụp văn bản, lưu từ, ôn tập Spaced Repetition và luyện nói cùng AI.","Các màn hình được thiết kế theo chuẩn Mobile-first, sử dụng Material Symbols cho toàn bộ icon chức năng."],
+ "ds":["Hệ thống thiết kế","Nền tảng giao diện dùng chung cho Android và iOS.","Primary #5267E8; nền #FBFCFF/#F4F6FB; Material Symbols; radius 12–24px; spacing 4/8px; đầy đủ trạng thái Default, Focus, Error, Disabled."],
+ "01":["Màn hình khởi động","Nhận diện thương hiệu và khởi tạo ứng dụng.","Logo Lexi, thanh tiến trình và kiểm tra phiên đăng nhập local."],
+ "02":["Giới thiệu ứng dụng","Giải thích giá trị cốt lõi trong 3 bước đầy đủ.","1. Chụp văn bản tiếng Anh. 2. Lưu từ theo ngữ cảnh. 3. Ôn tập & Luyện nói AI. Có Skip và PageView 3 trang."],
+ "03":["Đăng nhập / Đăng ký / Quên mật khẩu","Xác thực tài khoản hoặc tiếp tục chế độ local/guest.","Hỗ trợ chuyển qua form Tạo tài khoản (03a) và Quên mật khẩu (03b) có nút Back quay lại."],
+ "03a":["Tạo tài khoản","Đăng ký tài khoản mới để đồng bộ dữ liệu.","Có AppBar nút Back, validate cơ bản và điều hướng về Home sau khi đăng ký."],
+ "03b":["Quên mật khẩu","Khôi phục quyền truy cập qua email.","Nhập email để nhận liên kết đặt lại mật khẩu; có AppBar nút Back."],
+ "04":["Trang chủ","Màn hình trung tâm hiển thị lộ trình và hành động học tập.","Hero Card dẫn vào Kế hoạch học; Stat Grid; 3 Action Cards (Quét OCR, Ôn tập, Luyện hội thoại với AI); từ mới gần đây."],
+ "lp":["Kế hoạch học tập (Full Screen)","Lộ trình 4 bước gợi ý trong phiên học hiện tại.","1. Quét từ mới → 2. Ôn tập từ vựng → 3. Luyện nói → 4. Kiểm tra lại. Không có biểu đồ hay mục tiêu phút/ngày."],
+ "05":["Quét văn bản","Chụp ảnh hoặc chọn ảnh có văn bản tiếng Anh.","Có nút Back, khung căn chỉnh, nút chụp tròn, Flash và Thư viện ảnh."],
+ "06":["OCR Result","Hiển thị văn bản nhận diện, chọn từ và chỉnh sửa trực tiếp.","Chạm từ highlight mở Bottom Sheet (07); bấm 'Chỉnh sửa văn bản' chuyển sang TextArea inline với nút Hủy / Xong."],
+ "07":["Chi tiết từ vựng (Bottom Sheet)","Bottom sheet (65–80% màn hình) giải thích từ được chọn trong câu gốc.","Bo tròn 2 góc trên, có nút đóng và hỗ trợ vuốt/chạm nền để đóng. Không phải trang độc lập."],
+ "08":["Tạo / Sửa thẻ từ","Kiểm tra và chỉnh sửa thông tin trước khi lưu.","Validate từ và nghĩa; nút Back/Hủy hỏi xác nhận nếu có dữ liệu chưa lưu."],
+ "09":["Kho từ vựng","Quản lý toàn bộ từ vựng đã lưu.","Tìm kiếm trực tiếp, filter chip (Tất cả/Mới/Đến hạn/Đã học), chạm thẻ mở chi tiết (10), hỗ trợ Empty State dẫn tới OCR."],
+ "10":["Chi tiết thẻ từ","Xem, phát âm và chỉnh sửa một flashcard đã lưu.","Có nút Back, phát âm TTS, lịch sử học, nút Chỉnh sửa (08) và Xóa từ có AlertDialog xác nhận."],
+ "11":["Ôn tập từ vựng","Ôn tập từ theo Spaced Repetition.","Có AppBar nút Back (←). Chạm thẻ để lật nghĩa, chọn 4 mức độ nhớ; hỏi xác nhận nếu thoát giữa phiên."],
+ "12":["Kết quả ôn tập","Tổng kết phiên ôn tập.","Số thẻ đã ôn, độ chính xác, thời gian học và CTA Về trang chủ hoặc Luyện nói."],
+ "13":["Luyện nói","Luyện đọc câu mẫu và nhận diện giọng nói.","Sau khi dừng ghi âm, hiển thị transcript và nút 'Xem đánh giá'. Chỉ chuyển sang 14 khi nhấn nút."],
+ "14":["Đánh giá luyện nói","Phản hồi dựa trên transcript nhận diện được.","Điểm khớp nội dung, đối chiếu từng từ (xanh/đỏ) và gợi ý cải thiện."],
+ "15":["Trò chuyện với AI","Hội thoại tình huống với trợ lý AI.","Truy cập từ Action Card trên Home. Có nút Back về Home; gọi LLM qua backend/Edge Function."],
+ "16":["Hồ sơ của bạn","Thông tin người dùng và thống kê cơ bản.","Hiển thị avatar, tên, từ vựng, thời gian, streak và lối vào Chỉnh sửa hồ sơ / Cài đặt."],
+ "ep":["Chỉnh sửa hồ sơ (Full Screen)","Cập nhật tên hiển thị và ảnh đại diện.","Có AppBar nút Back, nút Lưu thay đổi và xác nhận thoát nếu có thay đổi chưa lưu."],
+ "17":["Cài đặt / Ngoại tuyến & Đồng bộ","Quản lý trải nghiệm, dữ liệu và đồng bộ.","Có nút Back, trạng thái offline, đồng bộ đám mây và quyền ứng dụng."]
+};
+
+const state={
+ current:'00',
+ history:[],
+ onboardingStep:0,
+ ocrText:'The best way to learn is to stay curious. Every small discovery can lead to a new opportunity. Be consistent and enjoy the journey.',
+ ocrEditing:false,
+ selectedOcrWords:['opportunity'],
+ formDirty:false,
+ editingWordId:null,
+ reviewIndex:4,
+ reviewRatedCount:0,
+ reviewFlipped:false,
+ speakingHasTranscript:false,
+ speakingRecording:false,
+ searchQuery:'',
+ vocabFilter:'All',
+ showEmptyVocab:false,
+ flashOn:false,
+ lpDone:{1:false,2:false,3:false,4:false},
+ profile:{name:'Alex Morgan',initial:'A',avatarBg:'#e7eaff',avatarColor:'#5267e8'},
+ editProfileDirty:false,
+ words:[
+  {id:1,word:'serendipity',phonetic:'/ˌser.ənˈdɪp.ə.ti/',meaning:'a fortunate discovery made by chance',vi:'sự tình cờ may mắn',pos:'DANH TỪ',example:'Finding this quiet cafe was pure serendipity.',status:'Mới'},
+  {id:2,word:'resilient',phonetic:'/rɪˈzɪl.i.ənt/',meaning:'able to recover quickly from difficulties',vi:'kiên cường, mau phục hồi',pos:'TÍNH TỪ',example:'Children are often more resilient than adults.',status:'Đến hạn'},
+  {id:3,word:'curious',phonetic:'/ˈkjʊr.i.əs/',meaning:'eager to know or learn something',vi:'tò mò, ham tìm hiểu',pos:'TÍNH TỪ',example:'The best way to learn is to stay curious.',status:'Đã học'},
+  {id:4,word:'opportunity',phonetic:'/ˌɒp.əˈtjuː.nə.ti/',meaning:'a set of circumstances that makes it possible',vi:'cơ hội',pos:'DANH TỪ',example:'Every small discovery can lead to a new opportunity.',status:'Mới'},
+  {id:5,word:'consistent',phonetic:'/kənˈsɪs.tənt/',meaning:'acting or done in the same way over time',vi:'kiên định, nhất quán',pos:'TÍNH TỪ',example:'Be consistent and enjoy the journey.',status:'Đến hạn'}
+ ],
+ selectedWordId:2
+};
+
+function ms(name,cls=''){return `<span class="ms ${cls}">${name}</span>`}
+
+function bottom(active="home"){
+ return `<div class="bottom-nav">
+  <button class="tab ${active==='home'?'active':''}" onclick="go('04',true)">${ms('home')}<span>Home</span></button>
+  <button class="tab ${active==='words'?'active':''}" onclick="go('09',true)">${ms('menu_book')}<span>Từ vựng</span></button>
+  <button class="tab ${active==='review'?'active':''}" onclick="go('11')">${ms('psychology')}<span>Ôn tập</span></button>
+  <button class="tab ${active==='profile'?'active':''}" onclick="go('16',true)">${ms('person')}<span>Cá nhân</span></button>
+ </div>`;
+}
+
+function head(title,sub='',opts={}){
+ const back=opts.back?`<button class="back-btn" aria-label="Quay lại" onclick="handleBack()">${ms('arrow_back')}</button>`:'';
+ const right=opts.right||'';
+ return `<div class="screen-head"><div class="head-left">${back}<div style="min-width:0"><h2>${title}</h2>${sub?`<div class="kicker">${sub}</div>`:''}</div></div>${right}</div>`;
+}
+
+function cardWord(item){
+ const tagCls=item.status==='Đến hạn'?'orange':(item.status==='Đã học'?'blue':'');
+ return `<div class="card row clickable" onclick="openWordDetail(${item.id})">
+  <div class="iconbox"><b>Aa</b></div>
+  <div style="flex:1;min-width:0">
+   <div class="word">${item.word}</div>
+   <div class="phonetic">${item.phonetic}</div>
+   <div class="meaning">${item.meaning}</div>
+  </div>
+  <span class="tag ${tagCls}">${item.status}</span>
+ </div>`;
+}
+
+function renderOcrTextWithHighlights(text){
+ const targets=['curious','opportunity','consistent'];
+ let html=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ targets.forEach(w=>{
+  const re=new RegExp(`\\b(${w})\\b`,'gi');
+  html=html.replace(re,`<span class="select-word" onclick="openWordSheet('$1')">$1</span>`);
+ });
+ return html;
+}
+
+function render(id){
+ closeModal();
+ const scr=document.getElementById('screen');
+ const hasNav=['04','09','16','17'].includes(id);
+ scr.classList.toggle('no-nav',!hasNav);
+ let s='';
+
+ switch(id){
+ case '00':
+  s=`<div style="text-align:center;padding:24px 0 20px">
+   <div class="logo" style="width:64px;height:64px;border-radius:22px;font-size:28px;margin:auto">L</div>
+   <h2 style="font-size:28px;margin:14px 0 4px">Học từ vựng qua ngữ cảnh.</h2>
+   <p class="kicker">Học từ vựng từ thế giới thực.</p>
+  </div>
+  <div class="hero">
+   <div style="font-size:10px;font-weight:800;opacity:.85">NGƯỜI BẠN ĐỒNG HÀNH HỌC TIẾNG ANH</div>
+   <h3>Biến mọi đoạn văn thành cơ hội học tập.</h3>
+   <p>Scan · Save · Ôn tập · Speak</p>
+   <button class="btn light" style="margin-top:16px" onclick="go('04',true)">Khám phá bản mẫu ${ms('arrow_forward','sm')}</button>
+  </div>
+  <div class="section-title">Các trụ cột trải nghiệm</div>
+  <div class="card row"><div class="iconbox">${ms('photo_camera')}</div><div><b>Học từ thực tế</b><div class="kicker">OCR và ngữ cảnh thực tế</div></div></div>
+  <div class="card row"><div class="iconbox">${ms('psychology')}</div><div><b>Ghi nhớ lâu hơn</b><div class="kicker">Flashcard + Spaced Repetition</div></div></div>
+  <div class="card row"><div class="iconbox">${ms('mic')}</div><div><b>Tự tin giao tiếp</b><div class="kicker">Speaking và Luyện hội thoại với AI</div></div></div>
+  <div class="note">Prototype v2.0 sử dụng Material Symbols và bổ sung đầy đủ các màn hình đã thống nhất.</div>`;
+  break;
+
+ case 'ds':
+  s=`${head('Hệ thống thiết kế','Foundations & components')}
+  <div class="section-title">Color palette</div>
+  <div class="spec-grid">
+   <div class="card"><div class="swatch" style="background:#5267e8"></div><b>Primary</b><div class="kicker">#5267E8</div></div>
+   <div class="card"><div class="swatch" style="background:#f4f6fb"></div><b>Background</b><div class="kicker">#F4F6FB</div></div>
+   <div class="card"><div class="swatch" style="background:#dff7ee"></div><b>Success</b><div class="kicker">#DFF7EE</div></div>
+   <div class="card"><div class="swatch" style="background:#fff3df"></div><b>Warning</b><div class="kicker">#FFF3DF</div></div>
+  </div>
+  <div class="section-title">Typography</div>
+  <div class="card"><div style="font-size:25px;font-weight:800">Aa — Heading</div><div style="font-size:16px;font-weight:700">Section title</div><div style="font-size:13px">Body text / nội dung chính</div><div class="kicker">Caption · 11–12px</div></div>
+  <div class="section-title">Buttons & Material Symbols</div>
+  <div class="card">
+   <div class="row" style="flex-wrap:wrap"><button class="btn">${ms('check','sm')} Primary</button><button class="btn outline">Secondary</button><button class="btn soft">${ms('volume_up','sm')} Soft</button></div>
+   <div class="chips"><span class="tag">Đã học</span><span class="tag orange">Đến hạn</span><span class="tag red">Error</span><span class="tag blue">Đã đồng bộ</span></div>
+  </div>
+  <div class="section-title">Form fields</div>
+  <input class="input" placeholder="Default input">
+  <div class="note" style="margin-top:9px">Spacing: 4 / 8 / 12 / 16 / 24 / 32px · Radius: 12 / 18 / 22 / 24px · Touch target ≥ 44×44dp.</div>`;
+  break;
+
+ case '01':
+  s=`<div style="height:640px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+   <div class="logo" style="width:76px;height:76px;border-radius:26px;font-size:32px">L</div>
+   <div style="font-size:34px;font-weight:850;letter-spacing:-1.5px;margin-top:18px">lexi<span style="color:var(--primary)">.</span></div>
+   <div class="kicker">Học từ vựng qua ngữ cảnh.</div>
+   <div style="margin-top:70px;width:100%">
+    <div class="progress"><i style="width:72%"></i></div>
+    <div class="note">Đang chuẩn bị không gian học tập của bạn…</div>
+   </div>
+   <button class="btn soft small" style="margin-top:24px" onclick="go('02')">Tiếp tục (Demo Splash) ${ms('arrow_forward','sm')}</button>
+  </div>`;
+  break;
+
+ case '02':{
+  const slides=[
+   {icon:'photo_camera',badge:'01 / 03',title:'Học từ thế giới quanh bạn',desc:'Chụp sách, biển báo hay bất kỳ đoạn văn tiếng Anh nào để bắt đầu.',cta:'Tiếp tục'},
+   {icon:'auto_stories',badge:'02 / 03',title:'Lưu từ theo ngữ cảnh thực tế',desc:'Chạm vào từ mới trong văn bản đã quét để xem nghĩa và lưu thành Flashcard.',cta:'Tiếp tục'},
+   {icon:'record_voice_over',badge:'03 / 03',title:'Ôn tập & Luyện nói cùng AI',desc:'Ghi nhớ lâu hơn với Spaced Repetition và thực hành hội thoại thực tế.',cta:'Bắt đầu ngay'}
+  ];
+  const cur=slides[state.onboardingStep];
+  const dots=slides.map((_,i)=>`<button class="chip ${i===state.onboardingStep?'active':''}" style="min-height:24px;padding:4px 9px" onclick="setOnboarding(${i})">${i===state.onboardingStep?'●':'○'}</button>`).join('');
+  s=`<div style="text-align:right"><button class="link" onclick="go('04',true)">Skip</button></div>
+   <div style="height:255px;border-radius:24px;background:linear-gradient(145deg,#e7eaff,#f7f8ff);display:grid;place-items:center;margin:16px 0;color:var(--primary)">
+    <div style="width:96px;height:96px;border-radius:28px;background:#fff;display:grid;place-items:center;box-shadow:0 12px 30px rgba(82,103,232,.14)">${ms(cur.icon,'xl')}</div>
+   </div>
+   <div style="text-align:center">
+    <div class="tag blue">${cur.badge}</div>
+    <h2 style="font-size:24px;margin:14px 0 8px">${cur.title}</h2>
+    <p class="meaning" style="min-height:40px">${cur.desc}</p>
+    <div class="chips" style="justify-content:center">${dots}</div>
+    <button class="btn full" onclick="nextOnboarding()">${cur.cta} ${ms('arrow_forward','sm')}</button>
+   </div>`;
+  break;}
+
+ case '03':
+  s=`${head('Welcome back','Đăng nhập để đồng bộ tiến độ')}
+  <div class="card" style="padding:18px">
+   <label class="label" style="margin-top:0">Email</label>
+   <input class="input" id="loginEmail" placeholder="you@example.com">
+   <label class="label">Password</label>
+   <input class="input" id="loginPass" type="password" placeholder="••••••••">
+   <div id="loginErr" class="field-err hide"></div>
+   <div style="text-align:right;margin:9px 0 14px"><button class="link" onclick="go('03b')">Quên mật khẩu?</button></div>
+   <button class="btn full" onclick="submitLogin()">Đăng nhập</button>
+   <div style="text-align:center;margin:14px 0;color:#9aa5b4;font-size:11px">hoặc</div>
+   <button class="btn outline full" onclick="go('03a')">Tạo tài khoản</button>
+  </div>
+  <div class="note" style="text-align:center">Bạn có thể tiếp tục ở chế độ local để trải nghiệm MVP.</div>
+  <button class="btn soft full" style="margin-top:12px" onclick="go('04',true)">Tiếp tục không cần tài khoản</button>`;
+  break;
+
+ case '03a':
+  s=`${head('Tạo tài khoản','Đồng bộ từ vựng và tiến độ học tập',{back:true})}
+  <div class="card" style="padding:18px">
+   <label class="label" style="margin-top:0">Họ và tên</label>
+   <input class="input" id="regName" placeholder="Alex Morgan">
+   <label class="label">Email</label>
+   <input class="input" id="regEmail" placeholder="you@example.com">
+   <label class="label">Mật khẩu</label>
+   <input class="input" id="regPass" type="password" placeholder="Tối thiểu 6 ký tự">
+   <label class="label">Xác nhận mật khẩu</label>
+   <input class="input" id="regPass2" type="password" placeholder="Nhập lại mật khẩu">
+   <div id="regErr" class="field-err hide"></div>
+   <button class="btn full" style="margin-top:16px" onclick="submitRegister()">Đăng ký tài khoản</button>
+   <div style="text-align:center;margin-top:14px"><button class="link" onclick="go('03')">Đã có tài khoản? Đăng nhập</button></div>
+  </div>`;
+  break;
+
+ case '03b':
+  s=`${head('Quên mật khẩu','Nhận liên kết đặt lại mật khẩu qua email',{back:true})}
+  <div class="card" style="padding:18px">
+   <label class="label" style="margin-top:0">Email đã đăng ký</label>
+   <input class="input" id="forgotEmail" placeholder="you@example.com">
+   <div id="forgotErr" class="field-err hide"></div>
+   <button class="btn full" style="margin-top:16px" onclick="submitForgot()">Gửi yêu cầu đặt lại mật khẩu</button>
+  </div>
+  <div class="note">Kiểm tra hộp thư đến hoặc thư mục spam sau khi gửi yêu cầu.</div>`;
+  break;
+
+ case '04':{
+  const recent=state.words[1]||state.words[0];
+  s=`${head(`Chào buổi sáng, ${state.profile.name.split(' ')[0]} 👋`,'Bạn đã sẵn sàng học thêm hôm nay chưa?',{right:`<div class="avatar" style="background:${state.profile.avatarBg};color:${state.profile.avatarColor};cursor:pointer" onclick="go('16',true)">${state.profile.initial}</div>`})}
+  <div class="hero">
+   <h3>Sẵn sàng học hôm nay?</h3>
+   <p>Khám phá từ mới, ôn tập và luyện nói cùng AI.</p>
+   <button class="btn light" style="margin-top:14px" onclick="go('lp')">Xem kế hoạch học ${ms('arrow_forward','sm')}</button>
+  </div>
+  <div class="stat-grid">
+   <div class="stat"><strong>${state.words.length}</strong><span>Từ đã lưu</span></div>
+   <div class="stat"><strong>${state.words.filter(w=>w.status==='Đến hạn').length}</strong><span>Từ cần ôn</span></div>
+   <div class="stat"><strong>5 🔥</strong><span>Ngày học liên tiếp</span></div>
+  </div>
+  <div class="section-title">Bắt đầu học <button class="link" onclick="go('lp')">Kế hoạch học</button></div>
+  <div class="card row clickable" onclick="go('05')"><div class="iconbox">${ms('photo_camera')}</div><div style="flex:1"><b>Quét văn bản thực tế</b><div class="kicker">Học từ hình ảnh hoặc sách</div></div>${ms('chevron_right','sm')}</div>
+  <div class="card row clickable" onclick="go('11')"><div class="iconbox">${ms('psychology')}</div><div style="flex:1"><b>Ôn tập từ vựng</b><div class="kicker">Ôn các từ đã lưu theo thẻ ghi nhớ</div></div>${ms('chevron_right','sm')}</div>
+  <div class="card row clickable" onclick="go('15')"><div class="iconbox">${ms('forum')}</div><div style="flex:1"><b>Luyện hội thoại với AI</b><div class="kicker">Thực hành giao tiếp theo tình huống</div></div>${ms('chevron_right','sm')}</div>
+  <div class="section-title">Từ mới thêm gần đây <button class="link" onclick="go('09',true)">Xem tất cả</button></div>
+  ${recent?cardWord(recent):'<div class="note">Chưa có từ nào trong kho.</div>'}
+  ${bottom('home')}`;
+  break;}
+
+ case 'lp':{
+  const steps=[
+   {id:1,icon:'photo_camera',title:'1. Quét từ mới',desc:'Sử dụng OCR để nhận diện từ vựng từ hình ảnh hoặc văn bản.',cta:'Quét ngay',target:'05'},
+   {id:2,icon:'psychology',title:'2. Ôn tập từ vựng',desc:'Ôn các Flashcard đã lưu và những từ đến hạn.',cta:'Ôn tập',target:'11'},
+   {id:3,icon:'mic',title:'3. Luyện nói',desc:'Luyện phát âm và thực hành hội thoại với AI.',cta:'Luyện nói',target:'13',cta2:'Hội thoại AI',target2:'15'},
+   {id:4,icon:'menu_book',title:'4. Kiểm tra lại',desc:'Xem lại những từ vừa học và củng cố kiến thức.',cta:'Mở kho từ',target:'09'}
+  ];
+  s=`${head('Kế hoạch học tập','Lộ trình gợi ý cho phiên học hiện tại',{back:true})}
+  ${steps.map(st=>`<div class="card">
+   <div class="row between" style="align-items:flex-start">
+    <div class="row" style="align-items:flex-start;flex:1">
+     <div class="iconbox">${ms(st.icon)}</div>
+     <div style="flex:1">
+      <b>${st.title}</b>
+      <div class="kicker" style="margin-top:4px">${st.desc}</div>
+     </div>
+    </div>
+    <button class="chip ${state.lpDone[st.id]?'active':''}" onclick="toggleLpStep(${st.id})">${ms('check','sm')} ${state.lpDone[st.id]?'Xong':'Đánh dấu'}</button>
+   </div>
+   <div class="row" style="margin-top:12px">
+    <button class="btn soft small" onclick="go('${st.target}')">${st.cta} ${ms('arrow_forward','sm')}</button>
+    ${st.cta2?`<button class="btn outline small" onclick="go('${st.target2}')">${st.cta2}</button>`:''}
+   </div>
+  </div>`).join('')}
+  <div class="note">Bạn có thể thực hiện các bước theo thứ tự gợi ý hoặc chọn trực tiếp hoạt động muốn luyện tập.</div>`;
+  break;}
+
+ case '05':
+  s=`${head('Quét văn bản','Đặt văn bản vào khung hình',{back:true})}
+  <div class="scan-area">
+   <div class="paper">The best way to learn is to stay <b>curious</b>. Every small discovery can lead to a new opportunity. Be <b>consistent</b> and enjoy the journey.</div>
+   <div class="scan-frame"></div>
+  </div>
+  <div class="row between" style="margin:16px 0">
+   <span class="note">Giữ văn bản nằm trong khung hình</span>
+   <button class="chip ${state.flashOn?'active':''}" onclick="toggleFlash()">${ms('flash_on','sm')} Flash ${state.flashOn?'Bật':'Tắt'}</button>
+  </div>
+  <div class="row" style="justify-content:center;gap:24px;margin:20px 0">
+   <button class="btn outline" onclick="toast('Mở thư viện ảnh (image_picker).');go('06')">${ms('photo_library','sm')} Thư viện ảnh</button>
+   <button class="btn" aria-label="Chụp ảnh" style="width:66px;height:66px;border-radius:50%" onclick="go('06')">${ms('photo_camera','lg')}</button>
+   <button class="btn outline" aria-label="Bật tắt Flash" onclick="toggleFlash()">${ms(state.flashOn?'flash_on':'flash_off','sm')}</button>
+  </div>
+  <div class="note" style="text-align:center">Demo sử dụng văn bản mẫu. Bản thật tích hợp Camera + ML Kit Text Recognition.</div>`;
+  break;
+
+ case '06':{
+  const ocrWords=[
+   {w:'curious',vi:'tò mò, ham tìm hiểu'},
+   {w:'opportunity',vi:'cơ hội'},
+   {w:'consistent',vi:'kiên định, nhất quán'}
+  ];
+  const selCount=state.selectedOcrWords.length;
+  s=`${head('Ôn tập text','Chạm vào từ bạn muốn lưu',{back:true})}
+  <div class="card">
+   <div class="row between" style="margin-bottom:8px"><b>Văn bản đã nhận diện</b><span class="tag">98% confidence</span></div>
+   ${state.ocrEditing
+    ? `<textarea class="input" id="ocrEditArea" rows="4" oninput="state.formDirty=true">${state.ocrText}</textarea>
+       <div class="row" style="margin-top:10px">
+        <button class="btn outline small" style="flex:1" onclick="cancelOcrEdit()">Hủy</button>
+        <button class="btn small" style="flex:1" onclick="saveOcrEdit()">Xong</button>
+       </div>`
+    : `<p style="font:15px/1.9 Georgia,serif;margin:8px 0">${renderOcrTextWithHighlights(state.ocrText)}</p>
+       <div class="note">Chạm từ được highlight để xem chi tiết (Bottom Sheet) và lưu flashcard.</div>`
+   }
+  </div>
+  <div class="section-title">Từ đã chọn <span class="tag blue">${selCount} selected</span></div>
+  ${ocrWords.map(o=>{
+   const isSel=state.selectedOcrWords.includes(o.w);
+   return `<div class="card row between">
+    <div style="cursor:pointer;flex:1" onclick="openWordSheet('${o.w}')"><b>${o.w}</b><div class="kicker">${o.vi}</div></div>
+    <button class="chip ${isSel?'active':''}" onclick="toggleOcrWord('${o.w}')">${ms('check','sm')} ${isSel?'Selected':'Chọn'}</button>
+   </div>`;
+  }).join('')}
+  <button class="btn full" ${selCount===0?'disabled':''} onclick="openCreateFromOcr()">Lưu các từ đã chọn ${ms('arrow_forward','sm')}</button>
+  ${!state.ocrEditing?`<button class="btn outline full" style="margin-top:8px" onclick="startOcrEdit()">${ms('edit','sm')} Chỉnh sửa văn bản</button>`:''}`;
+  break;}
+
+ case '07':
+  render('06');
+  openWordSheet('curious');
+  return;
+
+ case '08':{
+  const isEdit=state.editingWordId!==null;
+  const item=isEdit?state.words.find(w=>w.id===state.editingWordId):null;
+  const wVal=item?item.word:(state.prefillWord||'curious');
+  const mVal=item?item.vi:(state.prefillMeaning||'tò mò, ham tìm hiểu');
+  const pVal=item?item.phonetic:(state.prefillPhonetic||'/ˈkjʊr.i.əs/');
+  const eVal=item?item.example:(state.prefillExample||'The best way to learn is to stay curious.');
+  s=`${head(isEdit?'Chỉnh sửa thẻ từ':'Thẻ từ mới','Kiểm tra thông tin trước khi lưu',{back:true})}
+  <label class="label">TỪ VỰNG *</label>
+  <input class="input" id="fWord" value="${wVal}" oninput="state.formDirty=true">
+  <label class="label">NGHĨA *</label>
+  <input class="input" id="fMeaning" value="${mVal}" oninput="state.formDirty=true">
+  <label class="label">PHIÊN ÂM</label>
+  <input class="input" id="fPhonetic" value="${pVal}" oninput="state.formDirty=true">
+  <label class="label">VÍ DỤ / NGỮ CẢNH</label>
+  <textarea class="input" id="fExample" rows="3" oninput="state.formDirty=true">${eVal}</textarea>
+  <div id="formErr" class="field-err hide"></div>
+  <label class="label">NGUỒN</label>
+  <div class="card row"><div class="iconbox">${ms('photo_camera')}</div><div><b>Hình ảnh đã quét</b><div class="kicker">Ngữ cảnh gốc attached</div></div></div>
+  <button class="btn full" onclick="saveFlashcard()">Lưu thẻ từ</button>
+  <button class="btn outline full" style="margin-top:8px" onclick="handleBack()">Hủy</button>`;
+  break;}
+
+ case '09':{
+  const q=state.searchQuery.trim().toLowerCase();
+  const filtered=state.showEmptyVocab?[]:state.words.filter(w=>{
+   const matchFilter=state.vocabFilter==='All'||w.status===state.vocabFilter;
+   const matchSearch=!q||w.word.toLowerCase().includes(q)||w.meaning.toLowerCase().includes(q)||w.vi.toLowerCase().includes(q);
+   return matchFilter&&matchSearch;
+  });
+  const cAll=state.showEmptyVocab?0:state.words.length;
+  const cNew=state.showEmptyVocab?0:state.words.filter(w=>w.status==='Mới').length;
+  const cDue=state.showEmptyVocab?0:state.words.filter(w=>w.status==='Đến hạn').length;
+  const cDone=state.showEmptyVocab?0:state.words.filter(w=>w.status==='Đã học').length;
+  s=`${head('Kho từ vựng của tôi',`${cAll} từ trong kho từ vựng`,{right:`<button class="chip" onclick="toggleEmptyVocab()">${state.showEmptyVocab?'Hiện dữ liệu':'Xem Empty State'}</button>`})}
+  <div class="search-wrap">
+   ${ms('search','sm')}
+   <input class="input" value="${state.searchQuery}" placeholder="Tìm kiếm từ vựng..." oninput="onSearchVocab(this.value)">
+  </div>
+  <div class="chips">
+   <button class="chip ${state.vocabFilter==='All'?'active':''}" onclick="filterWords('All')">Tất cả ${cAll}</button>
+   <button class="chip ${state.vocabFilter==='Mới'?'active':''}" onclick="filterWords('Mới')">Mới ${cNew}</button>
+   <button class="chip ${state.vocabFilter==='Đến hạn'?'active':''}" onclick="filterWords('Đến hạn')">Đến hạn ${cDue}</button>
+   <button class="chip ${state.vocabFilter==='Đã học'?'active':''}" onclick="filterWords('Đã học')">Đã học ${cDone}</button>
+  </div>
+  <div id="wordList">
+   ${filtered.length
+    ? filtered.map(cardWord).join('')
+    : `<div class="empty-box">
+        <div class="iconbox" style="margin:0 auto 12px;width:54px;height:54px;border-radius:16px">${ms('menu_book','lg')}</div>
+        <b>${state.showEmptyVocab?'Kho từ vựng đang trống':'Không tìm thấy từ phù hợp'}</b>
+        <div class="kicker" style="margin:6px 0 16px">${state.showEmptyVocab?'Hãy chụp một đoạn văn bản tiếng Anh để bắt đầu lưu từ vựng đầu tiên.':'Thử từ khóa khác hoặc quét thêm từ mới từ thực tế.'}</div>
+        <button class="btn full" onclick="go('05')">${ms('photo_camera','sm')} Quét văn bản ngay</button>
+       </div>`
+   }
+  </div>
+  <button class="btn outline full" onclick="openNewFlashcard()">${ms('add','sm')} Thêm từ mới thủ công</button>
+  ${bottom('words')}`;
+  break;}
+
+ case '10':{
+  const item=state.words.find(w=>w.id===state.selectedWordId)||state.words[0];
+  if(!item){go('09',true);return;}
+  const tagCls=item.status==='Đến hạn'?'orange':(item.status==='Đã học'?'blue':'');
+  s=`${head('Chi tiết từ vựng','Đã lưu ngày 08/12/2026',{back:true})}
+  <div class="card" style="text-align:center;padding:24px 18px">
+   <span class="tag ${tagCls}">${item.status.toUpperCase()}</span>
+   <div class="word" style="font-size:29px;margin-top:12px">${item.word}</div>
+   <div class="phonetic" style="margin-top:4px">${item.phonetic} <button class="chip" aria-label="Phát âm" onclick="toast('Đang phát âm: ${item.word}')">${ms('volume_up','sm')}</button></div>
+   <h3 style="margin:14px 0 4px">${item.vi}</h3>
+   <div class="meaning">${item.meaning}</div>
+  </div>
+  <div class="section-title">Example</div>
+  <div class="card"><i>“${item.example}”</i></div>
+  <div class="section-title">Learning history</div>
+  <div class="card">
+   <div class="row between"><span class="note">Lần ôn gần nhất</span><b>Yesterday</b></div>
+   <div class="row between" style="margin-top:8px"><span class="note">Lần ôn tiếp theo</span><b>Today</b></div>
+   <div class="row between" style="margin-top:8px"><span class="note">Số lần nhớ đúng liên tiếp</span><b>3 times</b></div>
+  </div>
+  <button class="btn full" onclick="openEditFlashcard(${item.id})">${ms('edit','sm')} Chỉnh sửa thẻ từ</button>
+  <button class="btn outline full" style="margin-top:8px;color:var(--red)" onclick="openDeleteDialog(${item.id})">${ms('delete_outline','sm')} Xóa từ</button>`;
+  break;}
+
+ case '11':{
+  const total=18;
+  const pct=Math.round((state.reviewIndex/total)*100);
+  const w=state.words[(state.reviewIndex-1)%state.words.length]||state.words[0];
+  s=`${head('Ôn tập hôm nay',`Thẻ ${state.reviewIndex} / ${total}`,{back:true})}
+  <div class="row between"><span class="note">Tiến độ</span><b>${pct}%</b></div>
+  <div class="progress"><i style="width:${pct}%"></i></div>
+  <div class="flash" id="flashcard" onclick="flipCard()">
+   <div class="tag blue">CHẠM ĐỂ LẬT THẺ</div>
+   <div class="word" id="flashWord">${state.reviewFlipped?w.meaning:w.word}</div>
+   <div class="phonetic" id="flashMeaning">${state.reviewFlipped?`Nghĩa: ${w.vi}`:w.phonetic}</div>
+   <div class="note" style="margin-top:24px">${state.reviewFlipped?'Chạm để quay lại mặt trước':'Chạm để xem nghĩa'}</div>
+  </div>
+  <div class="section-title">Bạn nhớ từ này tốt đến mức nào?</div>
+  <div class="row" style="gap:6px">
+   <button class="btn" style="background:#d95b65;flex:1;padding:10px 6px" onclick="nextCard('Chưa nhớ')">Chưa nhớ</button>
+   <button class="btn" style="background:#e8a13d;flex:1;padding:10px 6px" onclick="nextCard('Khó')">Khó</button>
+   <button class="btn" style="background:#16865f;flex:1;padding:10px 6px" onclick="nextCard('Tốt')">Tốt</button>
+   <button class="btn" style="background:#5267e8;flex:1;padding:10px 6px" onclick="nextCard('Dễ')">Dễ</button>
+  </div>
+  <div class="note" style="margin-top:13px;text-align:center">Lịch ôn được điều chỉnh theo mức độ ghi nhớ.</div>`;
+  break;}
+
+ case '12':
+  s=`${head('Kết quả ôn tập','',{back:true})}
+  <div style="text-align:center;padding:14px 0 18px">
+   <div style="font-size:60px">🎉</div>
+   <h2 style="font-size:26px;margin:8px 0">Làm tốt lắm!</h2>
+   <p class="kicker">Bạn đã hoàn thành buổi ôn tập hôm nay.</p>
+  </div>
+  <div class="stat-grid"><div class="stat"><strong>18</strong><span>Số thẻ đã ôn</span></div><div class="stat"><strong>86%</strong><span>Độ chính xác</span></div><div class="stat"><strong>7m</strong><span>Thời gian học</span></div></div>
+  <div class="card" style="margin-top:16px">
+   <div class="row between"><b>Tiến độ học tập</b><span class="tag">+18 words</span></div>
+   <div class="progress"><i style="width:86%"></i></div>
+   <div class="note">Bạn đang tiến bộ đều đặn. Hãy quay lại vào ngày mai để duy trì chuỗi ngày học.</div>
+  </div>
+  <button class="btn full" onclick="go('04',true)">Về trang chủ</button>
+  <button class="btn outline full" style="margin-top:8px" onclick="go('13')">${ms('mic','sm')} Luyện nói</button>`;
+  break;
+
+ case '13':
+  s=`${head('Luyện nói','Nghe mẫu, sau đó đọc thành tiếng',{back:true})}
+  <div class="card">
+   <div class="tag blue">LEVEL A2 · DAILY LIFE</div>
+   <p style="font-size:18px;font-weight:750;line-height:1.5;margin:14px 0">“I try to learn something new every day.”</p>
+   <button class="btn soft small" onclick="toast('Đang phát câu mẫu (TTS demo).')">${ms('volume_up','sm')} Nghe câu mẫu</button>
+  </div>
+  <div class="section-title">Đến lượt bạn</div>
+  <div class="meter" id="wave" style="${state.speakingHasTranscript?'background:#e3f7ef':''}"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <button class="btn full" style="margin-top:14px;${state.speakingRecording?'background:#d95b65':''}" onclick="toggleRecord()">
+   ${state.speakingRecording?`${ms('stop','sm')} Dừng ghi âm`:`${ms('mic','sm')} Bắt đầu nói`}
+  </button>
+  <div class="note" style="text-align:center;margin-top:10px">Cho phép microphone khi được yêu cầu. Nhấn dừng để xem transcript và đánh giá.</div>
+  <div class="card" style="margin-top:14px">
+   <b>Recognized speech</b>
+   <p class="meaning" id="transcript" style="margin-bottom:0">${state.speakingHasTranscript?'I try to learn something new every day.':'Nội dung nhận diện giọng nói sẽ hiển thị tại đây…'}</p>
+  </div>
+  ${state.speakingHasTranscript?`<button class="btn full" onclick="go('14')">Xem đánh giá ${ms('arrow_forward','sm')}</button>`:''}`;
+  break;
+
+ case '14':
+  s=`${head('Kết quả luyện nói','Bạn đã rất cố gắng! Hãy tiếp tục luyện tập.',{back:true})}
+  <div class="card" style="text-align:center">
+   <div style="font-size:36px;font-weight:850;color:var(--primary)">82<span style="font-size:15px">/100</span></div>
+   <div class="kicker">Mức độ khớp nội dung</div>
+   <div class="progress"><i style="width:82%"></i></div>
+  </div>
+  <div class="section-title">Đối chiếu từng từ</div>
+  <div class="card">
+   <p style="line-height:2;font-size:13px"><span style="color:var(--green);font-weight:700">I try to learn</span> <span style="color:var(--red);text-decoration:underline">something</span> <span style="color:var(--green);font-weight:700">new every day.</span></p>
+   <div class="note">Xanh: nhận diện đúng · Đỏ: cần kiểm tra lại từ này</div>
+  </div>
+  <div class="section-title">Gợi ý cải thiện</div>
+  <div class="card row"><div class="iconbox">${ms('lightbulb')}</div><div class="meaning">Nghe lại câu mẫu, chú ý từ “something”, sau đó thử thêm một lần.</div></div>
+  <button class="btn full" onclick="go('13')">Thử lại</button>
+  <button class="btn outline full" style="margin-top:8px" onclick="go('04',true)">Hoàn thành</button>`;
+  break;
+
+ case '15':
+  s=`${head('Luyện hội thoại với AI','Luyện giao tiếp trong tình huống thực tế',{back:true})}
+  <div class="card"><div class="row"><div class="iconbox">${ms('local_cafe')}</div><div><b>Tại quán cà phê</b><div class="kicker">Gọi đồ uống · Cơ bản</div></div></div></div>
+  <div class="chat" id="chat">
+   <div class="bubble">Hi! Welcome in. What can I get for you today?</div>
+   <div class="bubble me">I'd like a latte, please.</div>
+   <div class="bubble">Of course! Would you like it hot or iced?</div>
+  </div>
+  <div class="chips">
+   <button class="chip" onclick="sendQuick('I would like it iced.')">Iced, please</button>
+   <button class="chip" onclick="sendQuick('How much is it?')">Ask the price</button>
+  </div>
+  <div class="row">
+   <input class="input" id="chatInput" placeholder="Nhập câu trả lời..." style="flex:1" onkeydown="if(event.key==='Enter')sendChat()">
+   <button class="btn" onclick="sendChat()">${ms('send','sm')} Gửi</button>
+  </div>
+  <div class="note" style="margin-top:12px">Luyện hội thoại với AI yêu cầu Internet và gọi qua backend / Edge Function bảo mật.</div>`;
+  break;
+
+ case '16':
+  s=`${head('Hồ sơ của bạn','Hành trình học tập của bạn')}
+  <div class="card" style="text-align:center;padding:22px">
+   <div class="avatar" style="width:66px;height:66px;font-size:24px;margin:auto;background:${state.profile.avatarBg};color:${state.profile.avatarColor}">${state.profile.initial}</div>
+   <h3 style="margin:10px 0 0">${state.profile.name}</h3>
+   <div class="kicker">Bắt đầu học tiếng Anh từ tháng 12/2026</div>
+   <button class="btn soft small" style="margin-top:12px" onclick="go('ep')">${ms('edit','sm')} Chỉnh sửa hồ sơ</button>
+  </div>
+  <div class="stat-grid"><div class="stat"><strong>${state.words.length}</strong><span>Từ vựng</span></div><div class="stat"><strong>12.5h</strong><span>Thời gian học</span></div><div class="stat"><strong>5 🔥</strong><span>Streak</span></div></div>
+  <div class="section-title">Tài khoản</div>
+  <div class="card row between clickable" onclick="go('17')"><b>Cài đặt</b><span class="link">Mở ${ms('arrow_forward','sm')}</span></div>
+  ${bottom('profile')}`;
+  break;
+
+ case 'ep':{
+  const avs=[
+   {bg:'#e7eaff',col:'#5267e8'},
+   {bg:'#dff7ee',col:'#16865f'},
+   {bg:'#fff3df',col:'#b7791f'},
+   {bg:'#fff0f1',col:'#d95b65'}
+  ];
+  const curName=state.tempProfileName??state.profile.name;
+  const curAv=state.tempAvatar??{bg:state.profile.avatarBg,col:state.profile.avatarColor};
+  const ini=(curName.trim()[0]||'A').toUpperCase();
+  s=`${head('Chỉnh sửa hồ sơ','Cập nhật tên hiển thị và ảnh đại diện',{back:true})}
+  <div class="card" style="text-align:center;padding:22px">
+   <div class="avatar" id="epPreview" style="width:74px;height:74px;font-size:28px;margin:auto;background:${curAv.bg};color:${curAv.col}">${ini}</div>
+   <div class="kicker" style="margin-top:10px">Chọn màu ảnh đại diện</div>
+   <div class="row" style="justify-content:center;gap:12px;margin-top:12px">
+    ${avs.map(a=>`<button class="avatar-opt ${curAv.bg===a.bg?'active':''}" style="background:${a.bg};color:${a.col}" onclick="pickAvatar('${a.bg}','${a.col}')">${ini}</button>`).join('')}
+   </div>
+  </div>
+  <label class="label">TÊN HIỂN THỊ</label>
+  <input class="input" id="epName" value="${curName}" oninput="onEditProfileName(this.value)">
+  <div id="epErr" class="field-err hide"></div>
+  <button class="btn full" style="margin-top:18px" onclick="saveProfile()">Lưu thay đổi</button>`;
+  break;}
+
+ case '17':
+  s=`${head('Cài đặt','Tùy chọn, chế độ ngoại tuyến và đồng bộ',{back:true})}
+  <div class="section-title">Ngoại tuyến & đồng bộ</div>
+  <div class="card">
+   <div class="row between"><div><b>Chế độ ngoại tuyến</b><div class="kicker">Có thể xem từ đã lưu khi không có mạng</div></div><span class="tag">Ready</span></div>
+   <div class="progress"><i style="width:72%"></i></div>
+   <div class="note">Dung lượng lưu trữ cục bộ: 72 MB</div>
+   <div class="divider"></div>
+   <div class="row between"><div><b>Đồng bộ đám mây</b><div class="kicker">Đồng bộ gần nhất: 09/12/2026 · 10:42</div></div><span class="tag blue">Đã đồng bộ</span></div>
+   <button class="btn soft full" style="margin-top:14px" onclick="toast('Đã xếp hàng đồng bộ đám mây (demo).')">${ms('sync','sm')} Đồng bộ ngay</button>
+  </div>
+  <div class="section-title">Quyền ứng dụng</div>
+  <div class="card">
+   <div class="row between"><b>Máy ảnh</b><span class="tag">Khi sử dụng ứng dụng</span></div>
+   <div class="row between" style="margin-top:12px"><b>Micrô</b><span class="tag">Khi sử dụng ứng dụng</span></div>
+   <div class="row between" style="margin-top:12px"><b>Thông báo</b><span class="tag orange">Không bắt buộc</span></div>
+  </div>
+  <div class="note">Offline: xem và ôn từ đã lưu. AI Roleplay và cloud sync cần Internet.</div>
+  ${bottom('profile')}`;
+  break;
+ }
+
+ scr.innerHTML=s;
+ scr.scrollTop=0;
+ document.getElementById('pageTitle').textContent=names[id]||'Bản mẫu UX/UI';
+ document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));
+ const d=descriptions[id]||['Prototype interaction','Các thành phần tương tác được mô phỏng bằng dữ liệu mẫu.','Chọn một màn hình khác ở danh sách bên trái để xem tiếp.'];
+ document.getElementById('details').innerHTML=`<div class="eyebrow">ĐẶC TẢ MÀN HÌNH</div><h3>${d[0]}</h3><p>${d[1]}</p><ul><li>${d[2]}</li><li>Layout: Mobile-first · Kích thước tham chiếu 390 × 844 dp.</li><li>Icons: Material Symbols Rounded · Touch target tối thiểu 44dp.</li></ul><div class="section-title">Ghi chú bản mẫu</div><p>Toàn bộ luồng mới (Kế hoạch học, Bottom Sheet 07, Sửa OCR inline, Speaking Xem đánh giá, Empty State, Delete Dialog, Edit Profile, Back Navigation) đã được kích hoạt để kiểm thử.</p><div class="chips"><span class="tag blue">Flutter</span><span class="tag">Android</span><span class="tag">iOS</span></div>`;
+}
+
+function go(id,resetHistory=false){
+ if(id===state.current)return;
+ if(resetHistory){
+  state.history=[];
+ }else if(state.current && state.current!=='07'){
+  state.history.push(state.current);
+ }
+ if(id==='11'){state.reviewIndex=4;state.reviewRatedCount=0;state.reviewFlipped=false;}
+ if(id==='13'){state.speakingHasTranscript=false;state.speakingRecording=false;}
+ if(id==='ep'){state.tempProfileName=state.profile.name;state.tempAvatar={bg:state.profile.avatarBg,col:state.profile.avatarColor};state.editProfileDirty=false;}
+ state.formDirty=false;
+ state.current=id;
+ render(id);
+}
+
+function handleBack(){
+ if((state.current==='08' && state.formDirty) ||
+    (state.current==='06' && state.ocrEditing && state.formDirty) ||
+    (state.current==='ep' && state.editProfileDirty) ||
+    (state.current==='11' && state.reviewRatedCount>0)){
+  showConfirmDialog(
+   state.current==='11'?'Thoát phiên ôn tập?':'Thay đổi chưa được lưu',
+   state.current==='11'?'Bạn đang ôn tập dở phiên. Tiến trình hiện tại sẽ được tạm dừng nếu bạn quay lại.':'Bạn có thay đổi chưa lưu. Bạn có chắc muốn thoát không?',
+   'Ở lại',
+   'Thoát',
+   ()=>performBack()
+  );
+  return;
+ }
+ performBack();
+}
+
+function performBack(){
+ state.formDirty=false;
+ state.editProfileDirty=false;
+ state.ocrEditing=false;
+ state.reviewRatedCount=0;
+ const prev=state.history.pop()||'04';
+ state.current=prev;
+ render(prev);
+}
+
+function closeModal(){document.getElementById('modalHost').innerHTML='';}
+
+function showConfirmDialog(title,msg,cancelText,confirmText,onConfirm){
+ const host=document.getElementById('modalHost');
+ host.innerHTML=`<div class="overlay center" onclick="if(event.target===this)closeModal()">
+  <div class="dialog">
+   <h3>${title}</h3>
+   <p>${msg}</p>
+   <div class="row" style="justify-content:flex-end;gap:8px">
+    <button class="btn outline small" onclick="closeModal()">${cancelText}</button>
+    <button class="btn danger small" id="dlgConfirmBtn">${confirmText}</button>
+   </div>
+  </div>
+ </div>`;
+ document.getElementById('dlgConfirmBtn').onclick=()=>{closeModal();onConfirm();};
+}
+
+function openWordSheet(word){
+ const found=state.words.find(x=>x.word.toLowerCase()===word.toLowerCase())||{
+  word:word,pos:'TỪ VỰNG',phonetic:'/ˈwɜːd/',vi:'từ được chọn từ văn bản OCR',meaning:'Selected word from scanned English context.',example:state.ocrText
+ };
+ const host=document.getElementById('modalHost');
+ host.innerHTML=`<div class="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="sheet">
+   <div class="sheet-handle" title="Vuốt xuống để đóng" onclick="closeModal()"></div>
+   <div class="sheet-head">
+    <div><b style="font-size:16px">Chi tiết từ vựng</b><div class="kicker">Ngữ cảnh từ hình ảnh đã quét</div></div>
+    <button class="close-btn" aria-label="Đóng" onclick="closeModal()">${ms('close','sm')}</button>
+   </div>
+   <div class="card" style="text-align:center;padding:20px 14px">
+    <span class="tag blue">${found.pos}</span>
+    <div style="font-size:28px;font-weight:850;margin:10px 0 2px">${found.word}</div>
+    <div class="phonetic">${found.phonetic} <button class="chip" aria-label="Phát âm" onclick="toast('Đang phát âm: ${found.word}')">${ms('volume_up','sm')}</button></div>
+    <h3 style="margin:14px 0 4px">${found.vi}</h3>
+    <div class="meaning">${found.meaning}</div>
+   </div>
+   <div class="section-title" style="margin-top:12px">Ngữ cảnh gốc</div>
+   <div class="card"><p style="font:14px/1.7 Georgia,serif;margin:0 0 6px">“${found.example}”</p><div class="note">Nguồn: Your scanned image · page 1</div></div>
+   <button class="btn full" onclick="saveFromSheet('${found.word.replace(/'/g,"\\'")}')">${ms('add','sm')} Lưu vào kho từ vựng</button>
+  </div>
+ </div>`;
+}
+
+function saveFromSheet(word){
+ const found=state.words.find(x=>x.word.toLowerCase()===word.toLowerCase());
+ state.editingWordId=null;
+ state.prefillWord=found?found.word:word;
+ state.prefillMeaning=found?found.vi:'';
+ state.prefillPhonetic=found?found.phonetic:'';
+ state.prefillExample=found?found.example:state.ocrText;
+ closeModal();
+ go('08');
+}
+
+function setOnboarding(i){state.onboardingStep=i;render('02');}
+function nextOnboarding(){
+ if(state.onboardingStep<2){state.onboardingStep++;render('02');}
+ else{go('03');}
+}
+
+function submitLogin(){
+ const e=document.getElementById('loginEmail').value.trim();
+ const p=document.getElementById('loginPass').value.trim();
+ const err=document.getElementById('loginErr');
+ if(!e||!p){err.textContent='Vui lòng nhập đầy đủ Email và Password.';err.classList.remove('hide');return;}
+ err.classList.add('hide');
+ toast('Đăng nhập thành công (demo)!');
+ go('04',true);
+}
+function submitRegister(){
+ const n=document.getElementById('regName').value.trim();
+ const e=document.getElementById('regEmail').value.trim();
+ const p1=document.getElementById('regPass').value;
+ const p2=document.getElementById('regPass2').value;
+ const err=document.getElementById('regErr');
+ if(!n||!e||p1.length<6||p1!==p2){
+  err.textContent='Kiểm tra lại thông tin (mật khẩu ≥ 6 ký tự và khớp nhau).';
+  err.classList.remove('hide');return;
+ }
+ state.profile.name=n;state.profile.initial=n[0].toUpperCase();
+ toast('Tạo tài khoản thành công (demo)!');
+ go('04',true);
+}
+function submitForgot(){
+ const e=document.getElementById('forgotEmail').value.trim();
+ const err=document.getElementById('forgotErr');
+ if(!e){err.textContent='Vui lòng nhập email đã đăng ký.';err.classList.remove('hide');return;}
+ err.classList.add('hide');
+ toast('Đã gửi liên kết đặt lại mật khẩu tới '+e);
+ go('03');
+}
+
+function toggleLpStep(id){state.lpDone[id]=!state.lpDone[id];render('lp');}
+function toggleFlash(){state.flashOn=!state.flashOn;render('05');}
+function toggleOcrWord(w){
+ const idx=state.selectedOcrWords.indexOf(w);
+ if(idx>-1)state.selectedOcrWords.splice(idx,1);else state.selectedOcrWords.push(w);
+ render('06');
+}
+function startOcrEdit(){state.ocrEditing=true;state.formDirty=false;render('06');}
+function cancelOcrEdit(){state.ocrEditing=false;state.formDirty=false;render('06');}
+function saveOcrEdit(){
+ const val=document.getElementById('ocrEditArea').value.trim();
+ if(val)state.ocrText=val;
+ state.ocrEditing=false;state.formDirty=false;
+ toast('Đã cập nhật văn bản nhận diện.');
+ render('06');
+}
+function openCreateFromOcr(){
+ const w=state.selectedOcrWords[0]||'curious';
+ saveFromSheet(w);
+}
+
+function openNewFlashcard(){
+ state.editingWordId=null;state.prefillWord='';state.prefillMeaning='';state.prefillPhonetic='';state.prefillExample='';
+ go('08');
+}
+function openEditFlashcard(id){state.editingWordId=id;go('08');}
+function openWordDetail(id){state.selectedWordId=id;go('10');}
+
+function saveFlashcard(){
+ const w=document.getElementById('fWord').value.trim();
+ const m=document.getElementById('fMeaning').value.trim();
+ const p=document.getElementById('fPhonetic').value.trim()||'/ˈwɜːd/';
+ const ex=document.getElementById('fExample').value.trim();
+ const err=document.getElementById('formErr');
+ if(!w||!m){err.textContent='Từ vựng và Nghĩa không được để trống.';err.classList.remove('hide');return;}
+ if(state.editingWordId!==null){
+  const item=state.words.find(x=>x.id===state.editingWordId);
+  if(item){item.word=w;item.vi=m;item.meaning=m;item.phonetic=p;item.example=ex;}
+  toast('Đã cập nhật thẻ từ!');
+ }else{
+  state.words.unshift({id:Date.now(),word:w,phonetic:p,meaning:m,vi:m,pos:'TỪ VỰNG',example:ex||'Example sentence.',status:'Mới'});
+  toast('Đã lưu flashcard mới!');
+ }
+ state.formDirty=false;
+ state.editingWordId=null;
+ go('09',true);
+}
+
+function openDeleteDialog(id){
+ showConfirmDialog('Xóa từ vựng?','Bạn có chắc muốn xóa từ này khỏi kho từ vựng? Hành động này không thể hoàn tác.','Hủy','Xóa',()=>{
+  state.words=state.words.filter(w=>w.id!==id);
+  toast('Đã xóa từ vựng.');
+  go('09',true);
+ });
+}
+
+function onSearchVocab(val){state.searchQuery=val;render('09');const inp=document.querySelector('.search-wrap .input');if(inp){inp.focus();inp.setSelectionRange(val.length,val.length);}}
+function filterWords(f){state.vocabFilter=f;render('09');}
+function toggleEmptyVocab(){state.showEmptyVocab=!state.showEmptyVocab;render('09');}
+
+function flipCard(){state.reviewFlipped=!state.reviewFlipped;render('11');}
+function nextCard(r){
+ state.reviewRatedCount++;
+ state.reviewIndex++;
+ state.reviewFlipped=false;
+ if(state.reviewIndex>18){state.reviewRatedCount=0;go('12');return;}
+ toast(`Đã ghi nhận: ${r}`);
+ render('11');
+}
+
+function toggleRecord(){
+ if(!state.speakingRecording){
+  state.speakingRecording=true;
+  render('13');
+ }else{
+  state.speakingRecording=false;
+  state.speakingHasTranscript=true;
+  toast('Đã dừng ghi âm. Nhấn "Xem đánh giá" để xem kết quả.');
+  render('13');
+ }
+}
+
+function sendChat(){
+ const inp=document.getElementById('chatInput');
+ if(!inp||!inp.value.trim())return;
+ const box=document.getElementById('chat');
+ const b=document.createElement('div');b.className='bubble me';b.textContent=inp.value;box.appendChild(b);
+ inp.value='';
+ const reply=document.createElement('div');reply.className='bubble';reply.textContent='That sounds great! Can you tell me a little more?';box.appendChild(reply);
+ box.scrollTop=box.scrollHeight;
+}
+function sendQuick(v){const inp=document.getElementById('chatInput');if(inp){inp.value=v;sendChat();}}
+
+function pickAvatar(bg,col){state.tempAvatar={bg,col};state.editProfileDirty=true;render('ep');}
+function onEditProfileName(val){state.tempProfileName=val;state.editProfileDirty=true;}
+function saveProfile(){
+ const n=(document.getElementById('epName').value||'').trim();
+ const err=document.getElementById('epErr');
+ if(!n){err.textContent='Tên hiển thị không được để trống.';err.classList.remove('hide');return;}
+ state.profile.name=n;
+ state.profile.initial=n[0].toUpperCase();
+ if(state.tempAvatar){state.profile.avatarBg=state.tempAvatar.bg;state.profile.avatarColor=state.tempAvatar.col;}
+ state.editProfileDirty=false;
+ toast('Đã lưu thay đổi hồ sơ!');
+ performBack();
+}
+
+function toast(msg){
+ let t=document.getElementById('toast');
+ if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#202938;color:white;padding:12px 17px;border-radius:12px;z-index:50;font-size:12px;box-shadow:0 8px 25px #0002';document.body.appendChild(t);}
+ t.textContent=msg;t.style.display='block';
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>t.style.display='none',2500);
+}
+
+document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>go(b.dataset.screen,true)));
+render('00');
+</script>
+</body></html>

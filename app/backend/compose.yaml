@@ -1,0 +1,62 @@
+# Local development only; passwords here are deliberately non-secret demo values.
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: cam_migrator
+      POSTGRES_PASSWORD: local_migration_only
+      POSTGRES_DB: vocabulary
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - cam_pgdata:/var/lib/postgresql/data
+      - ./database/local/bootstrap.sql:/docker-entrypoint-initdb.d/001-bootstrap.sql:ro,Z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cam_migrator -d vocabulary"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    build: .
+    command: ["node", "scripts/migrate.mjs"]
+    environment:
+      NODE_ENV: development
+      DATABASE_SSL: "false"
+      MIGRATION_DATABASE_URL: postgresql://cam_migrator:local_migration_only@db:5432/vocabulary
+    depends_on:
+      db:
+        condition: service_healthy
+  backend:
+    build: .
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+      DATABASE_SSL: "false"
+      DATABASE_URL: postgresql://cam_backend:local_backend_only@db:5432/vocabulary
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_VOCABULARY_MODEL: ${GEMINI_VOCABULARY_MODEL:-}
+      GEMINI_ROLEPLAY_MODEL: ${GEMINI_ROLEPLAY_MODEL:-}
+      GEMINI_VOCABULARY_THINKING: ${GEMINI_VOCABULARY_THINKING:-}
+      AI_CACHE_TTL_SECONDS: ${AI_CACHE_TTL_SECONDS:-86400}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-10000}
+      AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-10}
+      AI_REQUESTS_PER_DAY: ${AI_REQUESTS_PER_DAY:-100}
+      AI_ROLEPLAY_IDLE_MINUTES: ${AI_ROLEPLAY_IDLE_MINUTES:-30}
+      OCR_ENGINE: native
+      OCR_WARMUP: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+volumes:
+  cam_pgdata:

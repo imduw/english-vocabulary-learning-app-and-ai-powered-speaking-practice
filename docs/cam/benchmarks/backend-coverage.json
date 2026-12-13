@@ -1,0 +1,600 @@
+{
+  "generated_at": "2026-12-11T10:31:56.365Z",
+  "node": "v24.21.0",
+  "tool": "c8 9.1.0 / V8, TypeScript source maps",
+  "rule": "Every Service/Repository file: lines, statements, functions and branches strictly >85%",
+  "scope": "All src files reported; gate includes service/repository classes, OCR adapters/helpers and SM-2. Native transport fault tests use subprocess doubles; real OCR accuracy has separate evidence.",
+  "overall": {
+    "lines": {
+      "total": 1715,
+      "covered": 1682,
+      "skipped": 0,
+      "pct": 98.07
+    },
+    "statements": {
+      "total": 1715,
+      "covered": 1682,
+      "skipped": 0,
+      "pct": 98.07
+    },
+    "functions": {
+      "total": 190,
+      "covered": 185,
+      "skipped": 0,
+      "pct": 97.36
+    },
+    "branches": {
+      "total": 1088,
+      "covered": 1010,
+      "skipped": 0,
+      "pct": 92.83
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "layers": {
+    "Service": {
+      "lines": {
+        "total": 843,
+        "covered": 841,
+        "pct": 99.76
+      },
+      "statements": {
+        "total": 843,
+        "covered": 841,
+        "pct": 99.76
+      },
+      "functions": {
+        "total": 78,
+        "covered": 77,
+        "pct": 98.72
+      },
+      "branches": {
+        "total": 482,
+        "covered": 441,
+        "pct": 91.49
+      }
+    },
+    "Repository": {
+      "lines": {
+        "total": 166,
+        "covered": 166,
+        "pct": 100
+      },
+      "statements": {
+        "total": 166,
+        "covered": 166,
+        "pct": 100
+      },
+      "functions": {
+        "total": 20,
+        "covered": 20,
+        "pct": 100
+      },
+      "branches": {
+        "total": 101,
+        "covered": 95,
+        "pct": 94.06
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "src/auth/auth-session.service.ts",
+      "layer": "Service",
+      "sha256": "fabb6e6f12f0bf0742154de5b43d39b8afa9f995dd77d744984b840c491b3c49",
+      "metrics": {
+        "lines": {
+          "total": 90,
+          "covered": 88,
+          "skipped": 0,
+          "pct": 97.77
+        },
+        "functions": {
+          "total": 9,
+          "covered": 9,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 90,
+          "covered": 88,
+          "skipped": 0,
+          "pct": 97.77
+        },
+        "branches": {
+          "total": 92,
+          "covered": 82,
+          "skipped": 0,
+          "pct": 89.13
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/auth/supabase-auth.service.ts",
+      "layer": "Service",
+      "sha256": "64da615a3dceeb4668b846ce356fac62375105d594fd7710404f7b1c98b35714",
+      "metrics": {
+        "lines": {
+          "total": 36,
+          "covered": 36,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 2,
+          "covered": 2,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 36,
+          "covered": 36,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 19,
+          "covered": 19,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/database/database.service.ts",
+      "layer": "Service",
+      "sha256": "511c4cccdadfafdf863987132ac19d6c965ba9522fb04a2c767c7ea86c737e74",
+      "metrics": {
+        "lines": {
+          "total": 61,
+          "covered": 61,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 5,
+          "covered": 5,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 61,
+          "covered": 61,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 25,
+          "covered": 24,
+          "skipped": 0,
+          "pct": 96
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/health/health.service.ts",
+      "layer": "Service",
+      "sha256": "8b76a734bd042561f3e4576b58353aa5e1d746fc69fad044b8f35e8eef743a0d",
+      "metrics": {
+        "lines": {
+          "total": 16,
+          "covered": 16,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 3,
+          "covered": 3,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 16,
+          "covered": 16,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 5,
+          "covered": 5,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/learning/learning.repository.ts",
+      "layer": "Repository",
+      "sha256": "383af377737ba915e64781577bbef4211f1534479dd19843b1f70b5000dec28f",
+      "metrics": {
+        "lines": {
+          "total": 122,
+          "covered": 122,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 16,
+          "covered": 16,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 122,
+          "covered": 122,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 82,
+          "covered": 77,
+          "skipped": 0,
+          "pct": 93.9
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/learning/learning.service.ts",
+      "layer": "Service",
+      "sha256": "568b3af562d24706cdac6fe4226aabdec8e08686f0ec9c7f05d4b815e3b1a32b",
+      "metrics": {
+        "lines": {
+          "total": 36,
+          "covered": 36,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 10,
+          "covered": 10,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 36,
+          "covered": 36,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 20,
+          "covered": 20,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/ocr/ocr-budget.ts",
+      "layer": "Service",
+      "sha256": "efbf464543736df01c0ef32676c5dcd031039b89bddd2ce0ed4f8f29059c2c46",
+      "metrics": {
+        "lines": {
+          "total": 66,
+          "covered": 66,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 8,
+          "covered": 8,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 66,
+          "covered": 66,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 34,
+          "covered": 33,
+          "skipped": 0,
+          "pct": 97.05
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/ocr/ocr-engine.ts",
+      "layer": "Service",
+      "sha256": "d0e92c93046c4242036cae314d23e0c373ee4e55221e2dcdfd7eb05bab9de202",
+      "metrics": {
+        "lines": {
+          "total": 82,
+          "covered": 82,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 10,
+          "covered": 9,
+          "skipped": 0,
+          "pct": 90
+        },
+        "statements": {
+          "total": 82,
+          "covered": 82,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 39,
+          "covered": 34,
+          "skipped": 0,
+          "pct": 87.17
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/ocr/ocr-image.ts",
+      "layer": "Service",
+      "sha256": "cab3e868faa0f8f5bc90c07775cbe402c2eefba4d4334337a833bf382b582361",
+      "metrics": {
+        "lines": {
+          "total": 35,
+          "covered": 35,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 1,
+          "covered": 1,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 35,
+          "covered": 35,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 30,
+          "covered": 28,
+          "skipped": 0,
+          "pct": 93.33
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/ocr/ocr-native.ts",
+      "layer": "Service",
+      "sha256": "c0a9a330eac4018d9a38767cf2a7a6d7e4da9a48b7e594ae6416e903e25671f5",
+      "metrics": {
+        "lines": {
+          "total": 101,
+          "covered": 101,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 7,
+          "covered": 7,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 101,
+          "covered": 101,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 59,
+          "covered": 55,
+          "skipped": 0,
+          "pct": 93.22
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/ocr/ocr-result.ts",
+      "layer": "Service",
+      "sha256": "e74bd65baab19d0978bff584773769df456f75adc8ba9b0c10d9049e28049547",
+      "metrics": {
+        "lines": {
+          "total": 52,
+          "covered": 52,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 2,
+          "covered": 2,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 52,
+          "covered": 52,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 36,
+          "covered": 31,
+          "skipped": 0,
+          "pct": 86.11
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/ocr/ocr.service.ts",
+      "layer": "Service",
+      "sha256": "5bf74df3d585a7c06cacc3d4955a98e84d9d14d7258540b07cfb5860c56c6ed7",
+      "metrics": {
+        "lines": {
+          "total": 20,
+          "covered": 20,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 3,
+          "covered": 3,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 20,
+          "covered": 20,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 5,
+          "covered": 5,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/profiles/profiles.repository.ts",
+      "layer": "Repository",
+      "sha256": "2eb6df642ec03d2e05858859f88ad810ce2139a541c59f014202008141e1ff96",
+      "metrics": {
+        "lines": {
+          "total": 44,
+          "covered": 44,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 4,
+          "covered": 4,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 44,
+          "covered": 44,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 19,
+          "covered": 18,
+          "skipped": 0,
+          "pct": 94.73
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/progress/progress.service.ts",
+      "layer": "Service",
+      "sha256": "790ef8eb3d2d870a884229fcacce17f9a21ddc12331956bb0111d6acb7b326ea",
+      "metrics": {
+        "lines": {
+          "total": 120,
+          "covered": 120,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 7,
+          "covered": 7,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 120,
+          "covered": 120,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 47,
+          "covered": 40,
+          "skipped": 0,
+          "pct": 85.1
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/progress/sm2.ts",
+      "layer": "Service",
+      "sha256": "1d8588cea76b81e8216bb0ddb296cefe0f475a4722e3504ae09d63187b59a10d",
+      "metrics": {
+        "lines": {
+          "total": 43,
+          "covered": 43,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 5,
+          "covered": 5,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 43,
+          "covered": 43,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 23,
+          "covered": 22,
+          "skipped": 0,
+          "pct": 95.65
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "src/sync/sync.service.ts",
+      "layer": "Service",
+      "sha256": "10ccbc53ad727e94a92123b1c7f954634c1c0bd53021f77e3e779e950cd329af",
+      "metrics": {
+        "lines": {
+          "total": 85,
+          "covered": 85,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 6,
+          "covered": 6,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 85,
+          "covered": 85,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 48,
+          "covered": 43,
+          "skipped": 0,
+          "pct": 89.58
+        }
+      },
+      "passed": true
+    }
+  ],
+  "passed": true
+}

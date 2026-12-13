@@ -1,3 +1,19 @@
+try {
+    val processEnvClass = Class.forName("java.lang.ProcessEnvironment")
+    val theEnvironmentField = processEnvClass.getDeclaredField("theEnvironment")
+    theEnvironmentField.isAccessible = true
+    @Suppress("UNCHECKED_CAST")
+    val env = theEnvironmentField.get(null) as MutableMap<String, String>
+    env.remove("ANDROID_PREFS_ROOT")
+
+    val theCaseInsensitiveEnvironmentField = processEnvClass.getDeclaredField("theCaseInsensitiveEnvironment")
+    theCaseInsensitiveEnvironmentField.isAccessible = true
+    @Suppress("UNCHECKED_CAST")
+    val caseInsensitiveEnv = theCaseInsensitiveEnvironmentField.get(null) as MutableMap<String, String>
+    caseInsensitiveEnv.remove("ANDROID_PREFS_ROOT")
+} catch (_: Throwable) {
+}
+
 pluginManagement {
     val flutterSdkPath =
         run {
@@ -19,8 +35,8 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "9.1.0" apply false
-    id("org.jetbrains.kotlin.android") version "2.4.0" apply false
+    id("com.android.application") version "8.11.1" apply false
+    id("org.jetbrains.kotlin.android") version "2.2.20" apply false
 }
 
 include(":app")

@@ -5,7 +5,7 @@ import { DatabaseService } from '../../database/database.service';
 import { MAX_TARGET_WORDS } from './roleplay.input';
 import { Message, Report, Session, TargetWord } from './roleplay.types';
 
-const COLUMNS = `id,persona,level,target_words,messages,report,status,version,created_at,updated_at,expires_at,
+const COLUMNS = `id,persona,scenario_details,level,target_words,messages,report,status,version,created_at,updated_at,expires_at,
   (status='active' AND expires_at<=clock_timestamp()) AS expired`;
 const DEFAULT_TARGET_WORDS = 5;
 
@@ -39,11 +39,11 @@ export class RoleplayRepository {
     });
   }
 
-  create(userId: string, persona: string, level: string | null, targets: TargetWord[], messages: Message[], idleMinutes: number): Promise<Session> {
+  create(userId: string, persona: string, scenarioDetails: object | null, level: string | null, targets: TargetWord[], messages: Message[], idleMinutes: number): Promise<Session> {
     return this.database.withUser(userId, async client => {
-      const { rows } = await client.query(`INSERT INTO app.roleplay_sessions(user_id,persona,level,target_words,messages,expires_at)
-        VALUES($1,$2,$3,$4::jsonb,$5::jsonb,clock_timestamp()+make_interval(mins => $6::int)) RETURNING ${COLUMNS}`,
-        [userId, persona, level, JSON.stringify(targets), JSON.stringify(messages), idleMinutes]);
+      const { rows } = await client.query(`INSERT INTO app.roleplay_sessions(user_id,persona,scenario_details,level,target_words,messages,expires_at)
+        VALUES($1,$2,$3::jsonb,$4,$5::jsonb,$6::jsonb,clock_timestamp()+make_interval(mins => $7::int)) RETURNING ${COLUMNS}`,
+        [userId, persona, scenarioDetails && JSON.stringify(scenarioDetails), level, JSON.stringify(targets), JSON.stringify(messages), idleMinutes]);
       return rows[0] as Session;
     });
   }
@@ -53,6 +53,16 @@ export class RoleplayRepository {
       const { rows } = await client.query(`SELECT ${COLUMNS} FROM app.roleplay_sessions WHERE user_id=$1 AND id=$2`, [userId, id]);
       if (!rows[0]) throw notFound();
       return rows[0] as Session;
+    });
+  }
+
+  delete(userId: string, id: string): Promise<void> {
+    return this.database.withUser(userId, async client => {
+      const { rows } = await client.query(
+        'DELETE FROM app.roleplay_sessions WHERE user_id=$1 AND id=$2 RETURNING id',
+        [userId, id],
+      );
+      if (!rows.length) throw notFound();
     });
   }
 

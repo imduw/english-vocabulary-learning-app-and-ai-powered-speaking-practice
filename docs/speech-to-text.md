@@ -83,7 +83,7 @@ Phát hiện giọng nói dựa trên năng lượng với nền nhiễu thích 
 - Giữ confidence từng từ và mức câu (trung bình theo số từ của các đoạn final).
 - Từ có confidence dưới 0,6 được liệt kê là "máy nghe chưa chắc".
 - Confidence **không** đo chất lượng phát âm; từ có confidence thấp không có nghĩa là phát âm sai. #35 nhắc "từ phát âm kém hoặc bị nuốt": phần đó cần một chức năng đánh giá phát âm riêng, chưa làm.
-- Điểm ở màn 14 là tỉ lệ từ trong câu mẫu xuất hiện trong transcript (không xét thứ tự), không phải điểm phát âm.
+- Điểm ở màn 14 là tỉ lệ từ trong câu mẫu được nhận diện đúng thứ tự trong transcript, không phải điểm phát âm.
 - `smart_format` có thể viết số bằng chữ số, làm lệch phép so khớp với câu mẫu viết bằng chữ.
 
 ## 5. Hợp đồng API

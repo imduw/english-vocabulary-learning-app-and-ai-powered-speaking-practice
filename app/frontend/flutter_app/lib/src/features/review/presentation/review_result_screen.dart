@@ -31,7 +31,13 @@ class ReviewResultScreen extends ConsumerWidget {
               LexiAppBar(
                 title: 'Kết quả ôn tập',
                 showBack: true,
-                onBack: () => context.go(AppRoutes.home),
+                onBack: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go(AppRoutes.home);
+                  }
+                },
               ),
               const SizedBox(height: 8),
               const Text(

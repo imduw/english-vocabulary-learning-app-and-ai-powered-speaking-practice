@@ -8,6 +8,7 @@ import 'package:flutter_app/src/core/network/token_storage.dart';
 import 'package:flutter_app/src/data/local/app_database.dart';
 import 'package:flutter_app/src/features/auth/application/auth_controller.dart';
 import 'package:flutter_app/src/features/speech/application/speech_providers.dart';
+import 'package:flutter_app/src/features/speech/application/speech_session.dart';
 import 'package:flutter_app/src/features/vocabulary/application/vocabulary_controller.dart';
 
 import 'speech/speech_fakes.dart';
@@ -30,16 +31,20 @@ void main() {
         await tester.runAsync(() => db.close());
       });
       final capture = FakeCapture();
+      final transcriber = FakeTranscriber();
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             learningDatabaseProvider.overrideWith((ref) async => db),
             tokenStorageProvider.overrideWithValue(InMemoryTokenStorage()),
-            microphonePermissionProvider.overrideWithValue(FakePermission()),
-            audioCaptureProvider.overrideWithValue(capture),
-            transcriberConnectorProvider
-                .overrideWithValue(connectTo(FakeTranscriber())),
+            speechSessionFactoryProvider.overrideWithValue(
+              () => SpeechSession(
+                permission: FakePermission(),
+                capture: capture,
+                connect: connectTo(transcriber),
+              ),
+            ),
           ],
           child: const LexiApp(),
         ),
@@ -55,10 +60,8 @@ void main() {
       await tester.ensureVisible(find.text('Luyện hội thoại với AI'));
       await tester.tap(find.text('Luyện hội thoại với AI'));
       await tester.pumpAndSettle();
-      expect(find.text('Tại quán cà phê'), findsOneWidget);
-      await tester.tap(find.text('Iced, please'));
-      await tester.pumpAndSettle();
-      expect(find.text('I would like it iced.'), findsOneWidget);
+      expect(find.text('Cần đăng nhập để luyện với AI'), findsOneWidget);
+      expect(find.text('Đăng nhập'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
 

@@ -96,7 +96,10 @@ class HomeScreen extends ConsumerWidget {
                 icon: Icons.forum_rounded,
                 title: 'Luyện hội thoại với AI',
                 subtitle: 'Thực hành giao tiếp theo tình huống',
-                onTap: () => context.push(AppRoutes.aiRoleplay),
+                onTap: () => context.push(
+                  AppRoutes.aiRoleplay,
+                  extra: GoRouterState.of(context).uri.toString(),
+                ),
               ),
               LexiSectionTitle(
                 title: 'Từ mới thêm gần đây',

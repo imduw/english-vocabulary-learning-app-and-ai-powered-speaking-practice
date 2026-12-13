@@ -5,7 +5,8 @@ export async function loadMigrations(directory) {
   const names = (await readdir(directory)).filter(name => /^\d+_[a-z0-9_]+\.sql$/.test(name)).sort();
   return Promise.all(names.map(async name => {
     const sql = await readFile(new URL(name, directory), 'utf8');
-    return { name, sql, checksum: createHash('sha256').update(sql).digest('hex') };
+    const canonicalSql = sql.replace(/\r\n?/g, '\n');
+    return { name, sql, checksum: createHash('sha256').update(canonicalSql).digest('hex') };
   }));
 }
 

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
@@ -14,6 +15,8 @@ import '../features/profile/presentation/settings_screen.dart';
 import '../features/review/presentation/review_result_screen.dart';
 import '../features/review/presentation/review_session_screen.dart';
 import '../features/roleplay/presentation/roleplay_screen.dart';
+import '../features/roleplay/presentation/roleplay_preview_screen.dart';
+import '../features/roleplay/presentation/roleplay_result_screen.dart';
 import '../features/speaking/presentation/speaking_feedback_screen.dart';
 import '../features/speaking/presentation/speaking_practice_screen.dart';
 import '../features/splash/presentation/splash_screen.dart';
@@ -27,18 +30,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.splash,
     routes: [
-      GoRoute(
-        path: AppRoutes.splash,
-        builder: (_, _) => const SplashScreen(),
-      ),
+      GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(
         path: AppRoutes.onboarding,
         builder: (_, _) => const OnboardingScreen(),
       ),
-      GoRoute(
-        path: AppRoutes.login,
-        builder: (_, _) => const LoginScreen(),
-      ),
+      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
       GoRoute(
         path: AppRoutes.register,
         builder: (_, _) => const RegisterScreen(),
@@ -123,7 +120,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.aiRoleplay,
-        builder: (_, _) => const AiRoleplayScreen(),
+        builder: (_, state) => AiRoleplayScreen(
+          fallbackLocation: state.extra is String
+              ? state.extra as String
+              : AppRoutes.home,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.aiRoleplayPreview,
+        builder: (_, _) => const AiRoleplayPreviewScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.aiRoleplayResult,
+        builder: (_, _) => const AiRoleplayResultScreen(),
       ),
       GoRoute(
         path: AppRoutes.editProfile,

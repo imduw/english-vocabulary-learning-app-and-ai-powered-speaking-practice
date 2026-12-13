@@ -22,7 +22,8 @@ abstract final class AppRoutes {
   static const String speaking = '/speaking';
   static const String speakingFeedback = '/speaking/feedback';
   static const String aiRoleplay = '/ai-roleplay';
+  static const String aiRoleplayPreview = '/ai-roleplay/preview';
+  static const String aiRoleplayResult = '/ai-roleplay/result';
   static const String editProfile = '/profile/edit';
   static const String settings = '/settings';
 }
-

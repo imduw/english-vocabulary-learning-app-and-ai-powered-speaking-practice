@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CAM Backend API — 0.9.0-draft",
-    "description": "36 implemented operations including public Supabase-backed Auth. Import a local environment and replace fictional credential/UUID examples before individual requests. Never export real tokens/passwords; do not run the full collection on shared data.",
+    "description": "37 implemented operations including public Supabase-backed Auth. Import a local environment and replace fictional credential/UUID examples before individual requests. Never export real tokens/passwords; do not run the full collection on shared data.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -737,6 +737,21 @@
       "response": []
     },
     {
+      "name": "[implemented] deleteRoleplaySession",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/ai/roleplay/sessions/{{session_id}}",
+        "description": "Permanently deletes the signed-in owner's session, transcript, scenario, and report. Missing or another owner's session returns 404."
+      },
+      "response": []
+    },
+    {
       "name": "[implemented] sendRoleplayMessage",
       "request": {
         "method": "POST",
@@ -767,6 +782,34 @@
         ],
         "url": "{{base_url}}/api/v1/ai/roleplay/sessions/{{session_id}}/end",
         "description": "Provisional NGU-05 contract. Set session_id from createRoleplaySession."
+      },
+      "response": []
+    },
+    {
+      "name": "[implemented] generateRoleplayScenario",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/ai/roleplay/scenarios",
+        "description": "IMPLEMENTED: Generates a preview only; start a session with the returned scenario after learner confirmation.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"description\": \"Check into a hotel after a late flight\",\n  \"level\": \"A2\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
       },
       "response": []
     }

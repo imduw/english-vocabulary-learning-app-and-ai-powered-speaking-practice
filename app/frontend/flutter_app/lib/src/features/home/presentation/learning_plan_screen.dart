@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -23,8 +24,8 @@ class LearningPlanController extends Notifier<Set<int>> {
 
 final learningPlanControllerProvider =
     NotifierProvider<LearningPlanController, Set<int>>(
-  LearningPlanController.new,
-);
+      LearningPlanController.new,
+    );
 
 /// Full-screen Learning Plan (4 recommended steps, no charts or daily minute goals)
 class LearningPlanScreen extends ConsumerWidget {
@@ -64,7 +65,10 @@ class LearningPlanScreen extends ConsumerWidget {
         cta: 'Luyện nói',
         onCta: () => context.push(AppRoutes.speaking),
         cta2: 'Hội thoại AI',
-        onCta2: () => context.push(AppRoutes.aiRoleplay),
+        onCta2: () => context.push(
+          AppRoutes.aiRoleplay,
+          extra: GoRouterState.of(context).uri.toString(),
+        ),
       ),
       (
         id: 4,
@@ -106,7 +110,10 @@ class LearningPlanScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(step.title, style: AppTypography.sectionTitle),
+                                Text(
+                                  step.title,
+                                  style: AppTypography.sectionTitle,
+                                ),
                                 const SizedBox(height: 4),
                                 Text(step.desc, style: AppTypography.kicker),
                               ],
@@ -157,4 +164,3 @@ class LearningPlanScreen extends ConsumerWidget {
     );
   }
 }
-

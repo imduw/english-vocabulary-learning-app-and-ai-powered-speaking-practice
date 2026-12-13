@@ -49,7 +49,7 @@ Tài liệu này mô tả chi tiết toàn bộ các màn hình, thành phần U
   - Tiêu đề: `"Sẵn sàng học hôm nay?"`
   - Mô tả: `"Khám phá từ mới, ôn tập và luyện nói cùng AI."`
   - CTA (`.btn.light`): `"Xem kế hoạch học"` → điều hướng đến màn hình **Learning Plan**.
-- **Stat Grid (3 cột):** `128` (*Từ đã lưu*), `18` (*Từ cần ôn*), `5 🔥` (*Ngày học liên tiếp*).
+- **Stat Grid (3 cột):** Tổng từ đã lưu, số từ cần ôn và chuỗi ngày học liên tiếp lấy từ dữ liệu tiến độ; các số trong mockup chỉ là minh họa.
 - **Mục `"Bắt đầu học"` + link `"Kế hoạch học"` (mở màn hình Learning Plan):**
   - Action Card 1: Icon `photo_camera` — **Quét văn bản thực tế** (*Học từ hình ảnh hoặc sách*) → `05`.
   - Action Card 2: Icon `psychology` — **Ôn tập từ vựng** (*18 từ đang chờ bạn*) → `11`.
@@ -135,7 +135,7 @@ Tài liệu này mô tả chi tiết toàn bộ các màn hình, thành phần U
 
 #### `16` · Cá nhân (Hồ sơ)
 - **AppBar / Header:** `"Hồ sơ của bạn"` / `"Hành trình học tập của bạn"`.
-- **Thành phần UI:** Card hồ sơ (Avatar, tên `Alex Morgan`, ngày tham gia, nút `"Chỉnh sửa hồ sơ"` → mở trang `Edit Profile`), Stat Grid 3 cột (`Từ vựng`, `Thời gian học`, `Streak`), Card tài khoản (`Cài đặt` → `17`).
+- **Thành phần UI:** Card hồ sơ (Avatar, tên `Alex Morgan`, ngày tham gia, nút `"Chỉnh sửa hồ sơ"` → mở trang `Edit Profile`), Stat Grid 3 cột (`Từ vựng`, `Thời gian học`, `Streak` từ dữ liệu tiến độ), Card tài khoản (`Cài đặt` → `17`).
 - **Bottom Nav:** Hiển thị (`Cá nhân` active).
 - **Lưu ý:** Không hiển thị biểu đồ hoạt động học tập, hoạt động trong tuần hay mục tiêu phút/ngày.
 

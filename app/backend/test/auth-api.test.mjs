@@ -119,9 +119,19 @@ test('Auth routes delegate to a fixed upstream and real JWKS verification withou
       for(const response of [{raw:'not json'},{body:[]},{body:null},{body:{}},{raw:' '.repeat(262145)},{status:302,redirect:'http://127.0.0.1:1/never',body:{}}]){
         reply=response;assert.equal((await call('register',credentials)).status,503);
       }
-      for(const patch of [{token_type:1},{token_type:'other'},{expires_in:0},{expires_in:86401},{refresh_token:''},{access_token:'not.a.valid.jwt'},{user:{id:other}},{user:{id:'invalid'}},{user:{id:user,email:42}}]){
+      for(const patch of [{token_type:1},{token_type:'other'},{expires_in:0},{expires_in:86401},{refresh_token:''},{user:{id:other}},{user:{id:'invalid'}},{user:{id:user,email:42}}]){
         reply={body:{...valid,...patch}};assert.equal((await call('login',credentials)).status,503);
       }
+      reply={body:{...valid,access_token:'not.a.valid.jwt'}};
+      assert.equal((await call('login',credentials)).status,401);
+      const slightlyFutureIssuedAt=await new SignJWT({role:'authenticated'}).setSubject(user).setIssuer(issuer).setAudience('authenticated')
+        .setIssuedAt(Math.floor(Date.now()/1000)+30).setExpirationTime('5m').setProtectedHeader({alg:'ES256',kid:jwk.kid}).sign(pair.privateKey);
+      reply={body:{...valid,access_token:slightlyFutureIssuedAt}};
+      assert.equal((await call('login',credentials)).status,200);
+      const farFutureIssuedAt=await new SignJWT({role:'authenticated'}).setSubject(user).setIssuer(issuer).setAudience('authenticated')
+        .setIssuedAt(Math.floor(Date.now()/1000)+61).setExpirationTime('5m').setProtectedHeader({alg:'ES256',kid:jwk.kid}).sign(pair.privateKey);
+      reply={body:{...valid,access_token:farFutureIssuedAt}};
+      assert.equal((await call('login',credentials)).status,401);
       reply={body:{...valid,user:{id:user}}};assert.equal((await call('login',credentials)).status,200);
     });
     await t.test('times out upstream and returns 503 when proxy configuration is absent',async t=>{

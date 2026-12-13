@@ -17,10 +17,11 @@ Sản phẩm hướng tới hỗ trợ người học tiếp thu từ vựng ti�
 
 **Stack đã xác minh trong source**
 
-- **Frontend:** Flutter/Dart; `README.md` nêu Android và Web là nền tảng mục tiêu. `app/frontend/flutter_app/pubspec.yaml` có Flutter, Riverpod, GoRouter, SQLite (`sqflite*`), HTTP, secure storage, connectivity, camera/image picker và Google ML Kit text recognition. Không tìm thấy recording/STT/TTS/Gemini client dependency.
+- **Frontend:** Flutter/Dart; `README.md` nêu Android và Web là nền tảng mục tiêu. `app/frontend/flutter_app/pubspec.yaml` có Flutter, Riverpod, GoRouter, SQLite (`sqflite*`), HTTP, secure storage, connectivity, camera/image picker, Google ML Kit text recognition và `flutter_tts`. STT dùng audio capture Android và Deepgram streaming qua token tạm thời từ Backend; AI client không chứa Gemini key.
 - **Backend:** NestJS/TypeScript, PostgreSQL (`pg`), Supabase Auth/JWT verification, OpenAPI 3.0.3. Dependency/script ở `app/backend/package.json`; kiểm tra cấu hình môi trường ở `app/backend/src/config.ts`.
+- **Speech:** Backend cấp Deepgram token tạm thời cho user đã xác thực; Flutter Android gửi PCM trực tiếp tới Deepgram qua WebSocket. Web/iOS chưa được hỗ trợ theo tài liệu hiện tại.
 - **OCR:** Backend Tesseract (native hoặc Tesseract.js/WASM, có cấu hình lựa chọn); xử lý ảnh chạy phía server.
-- **AI:** `docs/ai-specification.md` mô tả các tính năng dự kiến dùng Gemini và ví dụ JSON. Tài liệu đang ở trạng thái phân tích/đang thực hiện; backend trong snapshot không có AI module hay AI endpoint.
+- **AI:** Backend có Gemini provider cho giải thích/tạo ví dụ từ vựng và hội thoại roleplay; Flutter có client cho vocabulary AI và roleplay. Không có backend AI Speaking hoặc đánh giá phát âm; chất lượng hội thoại nhiều lượt/SLA chưa được xác minh đầy đủ.
 
 **Bản đồ repository**
 
@@ -45,14 +46,16 @@ Sản phẩm hướng tới hỗ trợ người học tiếp thu từ vựng ti�
 
 ### Luồng dữ liệu dự kiến/đã triển khai
 
-1. Backend Auth proxy gọi Supabase Auth; Flutter có `AuthApiClient`/`AuthController` và `SecureTokenStorage` để đăng nhập, đăng ký và lưu session. Tuy nhiên client hiện không khớp route/response contract và khởi động chưa gọi `restoreSession()`.
-2. Flutter UI vocabulary lưu deck/card cục bộ qua SQLite `LearningRepository`. Database provider hiện mở DB bằng một owner UUID hardcoded, không phải owner của session đăng nhập.
-3. `SyncController` dựng `SyncApiClient` với owner từ DB và access session lấy từ token storage; client từ chối request nếu owner không khớp. Do owner DB hiện là UUID mặc định, sync cloud không hoạt động với tài khoản bình thường.
+1. Backend Auth proxy gọi Supabase Auth; Flutter `AuthApiClient`/`AuthController` xử lý envelope, khôi phục/refresh session và lưu credential qua secure storage. Email/provider behavior chưa được xác minh bằng Supabase thật.
+2. Flutter UI vocabulary lưu deck/card cục bộ qua SQLite `LearningRepository`; Guest giữ file legacy, mỗi Auth owner dùng DB riêng theo UUID.
+3. `SyncController` dựng `SyncApiClient` với owner từ DB và access session lấy từ Auth; cả client và session đều kiểm tra owner trước request. Local Docker/PostgreSQL sync end-to-end đã đạt; production chưa được xác minh.
 4. NestJS xác minh chữ ký/issuer/audience/claims của JWT thông qua Supabase JWKS. User ID được lấy từ token; business API không tin `user_id` do client gửi.
 5. Backend repository dùng PostgreSQL transaction, owner context, truy vấn giới hạn theo owner và database RLS. Sync receipts/change feeds và progress events được lưu phía server.
 6. Backend OCR nhận ảnh upload, xử lý trong bộ nhớ và trả dữ liệu nhận dạng. Không tạo source document/card và không lưu ảnh upload.
 
-Các thành phần UI và data layer hiện được khởi tạo từ app/controllers theo feature. Vocabulary thao tác trên SQLite; Sync có nút/controller nối tới client, nhưng owner mismatch ngăn đồng bộ cho người dùng thực. Profile và progress UI vẫn chủ yếu local/demo; OCR trên thiết bị không gọi Backend.
+Các thành phần UI/data layer khởi tạo theo feature. Vocabulary vẫn dùng SQLite/outbox; Profile đã nối API cho Auth owner; Progress Phase 5 ghi review event SQLite bền vững và nối API/summary/history. Flutter `ProgressApiClient`/worker đã được kiểm chứng bằng HTTP thật qua NestJS tới PostgreSQL local Docker; Supabase Production chưa được dùng hoặc xác minh. OCR trên thiết bị chưa gọi Backend.
+
+Speaking dùng Backend để lấy token ngắn hạn rồi truyền audio từ Android tới Deepgram; Backend không nhận hoặc lưu audio. Flutter TTS phát câu mẫu bằng nền tảng. Transcript được so với câu mẫu cục bộ; không có đánh giá phát âm.
 
 ### API origin và giao tiếp
 
@@ -77,7 +80,7 @@ Các thành phần UI và data layer hiện được khởi tạo từ app/contr
 
 ### Các bất biến Offline Sync — phải giữ nguyên
 
-- SQLite schema v1→v2: records theo owner, FIFO outbox bền vững, sync state/cursor, conflict audit, prepared batches và fenced worker lease.
+- SQLite schema v1→v3: records theo owner, FIFO outbox bền vững, conflict audit, worker lease và review queue/cache/cursor độc lập.
 - Mỗi mutation có UUID `operation_id` ổn định, entity identity, action, `base_version` khi cần và payload. Prepared batch được lưu trước khi gửi và phát lại nguyên trạng nếu không chắc request đã tới server hay chưa.
 - Server lưu idempotent receipt theo owner/operation ID. Dùng lại operation ID với nội dung khác sẽ conflict.
 - Version phía server là chuỗi bigint thập phân, **không phải JSON floating-point number**. Delta feed và review feed có cursor riêng theo owner.
@@ -111,6 +114,9 @@ Mọi business route bên dưới cần header `Authorization` mang Supabase Bea
 | Progress `GET` | `/api/v1/progress/history` | Query `card_id?`, `limit?`, `offset?`; lịch sử có phân trang. |
 | Progress `GET` | `/api/v1/progress/changes` | Cursor review-event riêng; trả `{events,has_more,next_cursor}`. |
 | OCR `POST` | `/api/v1/ocr/process` | Multipart có auth, field `image`; một ảnh JPEG/PNG/WebP ≤10 MiB. `200` trả OCR text, words, sentences, language và image geometry. Không lưu trữ. |
+| Speech `POST` | `/api/v1/speech/token` | Cần Auth; cấp token Deepgram tạm thời và giới hạn phiên/ngôn ngữ. Audio đi từ Flutter trực tiếp tới Deepgram, không qua Backend. |
+| AI vocabulary `POST` | `/api/v1/ai/vocabulary/explanations`, `/api/v1/ai/vocabulary/examples` | Cần Auth; gọi Gemini qua backend để tạo giải thích và ví dụ có cấu trúc. Thiếu `GEMINI_API_KEY` thì dịch vụ AI không khả dụng. |
+| AI roleplay | `/api/v1/ai/roleplay/scenarios`, `/sessions`, `/sessions/{id}`, `/sessions/{id}/messages`, `/sessions/{id}/end` và `/sessions/{id}` `DELETE` | Cần Auth; preview kịch bản, tạo/đọc/xóa phiên, trao đổi lượt và tạo báo cáo. Session/transcript lưu trong PostgreSQL; retry message hỗ trợ `client_message_id`. |
 
 Runtime API có lỗi validation/authorization/not-found/conflict, rate-limit và service-unavailable. Ví dụ: `401` auth thiếu/sai; `404` resource không có/ngoài owner scope; `409` version cũ/sync conflict; `422` input sai; `429` rate limit; `503` service unavailable. OCR có thêm lỗi upload-specific `400`, `413`, `422`. Tham khảo `app/backend/src/common/http.ts`, `app/backend/src/common/api-error.ts` và `app/backend/src/ocr/ocr.controller.ts`. Cần kiểm tra sai khác status/schema giữa contract và runtime trước khi tin dùng client được sinh tự động.
 
@@ -118,7 +124,7 @@ Response nghiệp vụ dùng envelope chung. Auth `data` có `user`, `session` v
 
 ### Database và migrations
 
-Bảy migration hiện có trong `app/backend/database/migrations/`:
+Mười migration hiện có trong `app/backend/database/migrations/`:
 
 1. `001_learning_core.sql` — app schema, profiles, decks, cards, bảng nền media/source document, triggers và indexes.
 2. `002_profile_access.sql` — runtime role giới hạn quyền/profile RLS và owner context.
@@ -127,12 +133,15 @@ Bảy migration hiện có trong `app/backend/database/migrations/`:
 5. `005_review_progress.sql` — review events bất biến và state SM-2 dẫn xuất.
 6. `006_review_feed.sql` — review sequence/head/cursor theo commit order.
 7. `007_card_tags.sql` — tag registry/membership chuẩn hóa và thêm `tags` cho card; giữ nguyên snapshot/hash receipt cũ, đồng thời bổ sung `tags:[]` cho card lịch sử.
+8. `008_roleplay_sessions.sql` — lưu phiên roleplay theo owner, gồm persona, target words, messages và report.
+9. `009_roleplay_scenarios.sql` — thêm scenario AI đã duyệt vào phiên roleplay.
+10. `010_roleplay_session_deletion.sql` — cấp quyền xóa phiên theo owner.
 
-Backend README mô tả 13 bảng ứng dụng đang hoạt động tại snapshot này: `profiles`, `decks`, `media_assets`, `source_documents`, `cards`, `sync_heads`, `sync_changes`, `sync_receipts`, `review_events`, `review_states`, `review_heads`, `tags`, `card_tags`. RLS giới hạn theo owner; runtime không có quyền xóa vật lý learning records. Review events bất biến với runtime. Trước khi chỉnh schema hãy kiểm tra ERD/migrations để biết chính xác inventory hiện tại.
+Backend README mô tả 13 bảng learning/progress; migration 008 bổ sung `roleplay_sessions`, tổng cộng 14 bảng ứng dụng. RLS giới hạn dữ liệu theo owner; roleplay session có API xóa riêng, còn runtime không có quyền xóa vật lý learning records. Review events bất biến với runtime. Trước khi chỉnh schema hãy kiểm tra ERD/migrations để biết chính xác inventory hiện tại.
 
 ### Module Backend chưa tìm thấy
 
-Không tìm thấy Gemini provider/AI module, vocabulary explanation/example endpoint, speaking/audio/STT/evaluation/TTS endpoint hoặc roleplay/session endpoint trong `app/backend/src/` hay OpenAPI. OCR, profile, CRUD, sync, Auth proxy và progress đã có. Không được coi ví dụ trong spec là endpoint đã triển khai.
+Không có Backend AI Speaking, endpoint nhận/lưu audio, TTS hoặc đánh giá phát âm. Backend chỉ cấp token STT Deepgram; audio được gửi trực tiếp từ Flutter Android tới provider. Điểm so khớp transcript được tính cục bộ, không phải đánh giá ngữ âm. Gemini vocabulary và roleplay đã có endpoint backend.
 
 ### Điểm vào source Backend
 
@@ -144,6 +153,8 @@ Không tìm thấy Gemini provider/AI module, vocabulary explanation/example end
 | Deck/vocabulary | `app/backend/src/learning/learning.controller.ts`, `app/backend/src/learning/learning.service.ts`, `app/backend/src/learning/learning.repository.ts`, `app/backend/src/learning/learning-input.ts` |
 | Offline Sync server | `app/backend/src/sync/sync.controller.ts`, `app/backend/src/sync/sync.service.ts`, `app/backend/src/sync/sync-input.ts` |
 | Progress/SM-2 | `app/backend/src/progress/progress.controller.ts`, `app/backend/src/progress/progress.service.ts`, `app/backend/src/progress/progress-input.ts`, `app/backend/src/progress/sm2.ts` |
+| AI vocabulary/roleplay | `app/backend/src/ai/ai.controller.ts`, `app/backend/src/ai/ai.service.ts`, `app/backend/src/ai/gemini.client.ts`, `app/backend/src/ai/roleplay/roleplay.controller.ts`, `app/backend/src/ai/roleplay/roleplay.service.ts`, `app/backend/src/ai/roleplay/roleplay.repository.ts` |
+| Speech token | `app/backend/src/speech/speech.controller.ts`, `app/backend/src/speech/speech-token.service.ts` |
 | OCR | `app/backend/src/ocr/ocr.controller.ts`, `app/backend/src/ocr/ocr.service.ts`, `app/backend/src/ocr/ocr-engine.ts`, `app/backend/src/ocr/ocr-image.ts`, `app/backend/src/ocr/ocr-result.ts` |
 
 ## D. Trạng thái Frontend
@@ -151,24 +162,24 @@ Không tìm thấy Gemini provider/AI module, vocabulary explanation/example end
 ### Đã triển khai trên `develop`
 
 - `app/frontend/flutter_app/lib/main.dart`, `lib/src/app/app.dart`, `lib/src/app/router.dart`: Lexi app shell, Riverpod và GoRouter đã chạy; feature routes/UI tồn tại.
-- `lib/src/features/auth/`: Auth UI/controller/client; secure storage ở `lib/src/core/network/token_storage.dart`. Client có mismatch đáng kể với Backend (xem mục F).
+- `lib/src/features/auth/`: Auth UI/controller/client và secure storage ở `lib/src/core/network/token_storage.dart`; session lifecycle đã nối, provider thật chưa được xác minh.
 - `lib/src/features/vocabulary/`: CRUD UI/controller trên SQLite `LearningRepository`; không gọi CRUD REST APIs của Backend.
-- `lib/src/features/profile/`: profile/settings UI, nhưng controller hiện giữ state mặc định trong memory, không gọi `/api/v1/user/profile`.
-- `lib/src/features/review/`: review UI cập nhật tag local (`Mới`/`Đến hạn`/`Đã học`); không tạo review event hay gọi SM-2 Progress API.
+- `lib/src/features/profile/`: profile/settings UI gọi `GET/PATCH /api/v1/user/profile` cho Auth owner; Guest giữ tên local.
+- `lib/src/features/review/`: review UI ghi event bền vững vào SQLite v3 cùng transaction cập nhật card/outbox; Progress client đẩy event theo Auth owner, tải summary/history và review changes bằng cursor riêng. Guest lưu local, không gọi API hoặc chuyển event sang account.
 - `lib/src/features/ocr/`: camera/image picker/Google ML Kit OCR trên mobile. Có sample text fallback cho desktop/test, hardcoded dictionary candidates và chưa gọi Backend Tesseract OCR.
-- `lib/src/features/speaking/`, `lib/src/features/roleplay/`: UI demo; không có audio recording/STT/TTS hoặc AI/backend call. Speaking transcript và roleplay replies là literal demo data.
+- `lib/src/features/speech/` + `lib/src/features/speaking/`: Android audio capture, streaming STT qua Deepgram, TTS câu mẫu bằng `flutter_tts`, đối chiếu từ cục bộ theo thứ tự; không đánh giá phát âm. Web/iOS chưa hỗ trợ STT theo tài liệu hiện tại. `lib/src/features/roleplay/` và `lib/src/features/ai/`: client/controller/UI gọi Backend AI cho giải thích từ, ví dụ và roleplay nhiều lượt; cần tài khoản Auth. Gemini key chỉ ở backend.
 - `lib/src/core/network/api_config.dart`: origin cấu hình qua `LEXI_API_BASE_URL`; default local Android emulator URL.
 - `app/frontend/flutter_app/lib/src/data/local/app_database.dart`: SQLite gắn owner, JSON records, metadata, kiểm tra version dạng bigint string.
-- `app/frontend/flutter_app/lib/src/data/local/migrations.dart`: schema v1→v2, gồm records/outbox/sync_state/conflicts/prepared_batches/sync_leases.
+- `app/frontend/flutter_app/lib/src/data/local/migrations.dart`: schema v1→v3, gồm learning outbox/conflict recovery và review queue/cache/cursor riêng.
 - `app/frontend/flutter_app/lib/src/data/local/platform_database_native.dart`, `app/frontend/flutter_app/lib/src/data/local/platform_database_web.dart`: SQLite native và Web SharedWorker/IndexedDB adapter. Web chủ động từ chối khi thiếu SharedWorker thay vì fallback sang chế độ đa tab không an toàn.
 - `app/frontend/flutter_app/lib/src/data/repositories/learning_repository.dart`: CRUD deck/card cục bộ, validation, tags, outbox, tombstone behavior và khôi phục conflict thành bản sao.
 - `app/frontend/flutter_app/lib/src/data/sync/sync_api_client.dart`: HTTP client sync dùng origin và `AccessSession` callback; xác thực token mỗi request và yêu cầu session owner khớp owner DB.
 - `app/frontend/flutter_app/lib/src/data/sync/sync_queue.dart`, `app/frontend/flutter_app/lib/src/data/sync/sync_worker.dart`, `app/frontend/flutter_app/lib/src/data/sync/conflict_resolver.dart`, `app/frontend/flutter_app/lib/src/data/sync/retry_policy.dart`: batching, lease fencing, ACK/pull/cursor, retry và conflict handling.
-- `app/frontend/flutter_app/lib/src/data/offline_learning_session.dart`: sync session lấy owner database và access session từ Auth; backend end-to-end chưa được kiểm chứng.
+- `app/frontend/flutter_app/lib/src/data/offline_learning_session.dart`: sync session lấy owner database và access session từ Auth; local Docker/PostgreSQL end-to-end đã đạt, nhưng chưa xác minh production.
 - `lib/src/features/auth/application/auth_controller.dart`: Auth identity được tạo từ session đã xác thực; không dùng owner Guest làm authenticated identity.
 - `lib/src/features/vocabulary/application/vocabulary_controller.dart`: Guest dùng `kDefaultLocalOwnerId`; mỗi account mở SQLite theo UUID owner riêng.
-- Profile đã lấy display name từ Backend cho Auth user; Guest có tên mặc định cục bộ. Joined/last-sync labels, Home streak `5`, OCR sample text/known-word dictionary, Speaking transcript và Roleplay messages vẫn là demo/hardcoded data.
-- Flutter tests có API/client/controller mocks theo envelope Backend, nhưng không phải full-stack integration tests và không xác nhận Supabase provider behavior thật.
+- Profile đã lấy display name từ Backend cho Auth user; Guest có tên mặc định cục bộ. Joined/last-sync labels, Home streak `5`, OCR sample text/known-word dictionary và câu luyện nói mặc định vẫn là dữ liệu demo. Roleplay dùng API AI, không còn canned replies.
+- Flutter API/client/controller unit tests dùng mocks; riêng Progress đã có local backend acceptance bằng HTTP thật qua NestJS/PostgreSQL Docker (`node scripts/verify-local.mjs --progress-flutter-client-only`). Supabase/provider Production behavior vẫn chưa được xác minh.
 
 ## E. Kiểm toán tích hợp
 
@@ -177,24 +188,24 @@ Không tìm thấy Gemini provider/AI module, vocabulary explanation/example end
 | Authentication | UI/controller, secure storage, session restore/refresh/logout và HTTP client đã nối | Supabase Auth register/login/refresh/recovery/logout proxy và JWT guard đã triển khai | Integrated (mock-tested) | Chưa xác minh email delivery/provider behavior với Supabase thật. |
 | Profile | Flutter GET/PATCH client, auth-owner lifecycle, versioned save và lỗi/conflict UI đã nối | GET/PATCH xác định owner từ token, version check, tự tạo profile | Integrated (mock-tested) | Chưa xác minh với Supabase thật; avatar chỉ lưu trong state hiện tại, backend chưa có avatar field. |
 | Vocabulary | CRUD UI dùng local SQLite/outbox theo owner | CRUD có auth, batch, tag/search/pagination, soft deletion | Local-first + Sync validated | Cloud propagation đi qua outbox/ACK; local HTTP/PostgreSQL integration đã đạt. Không gọi REST CRUD trực tiếp để tránh bypass outbox/idempotency. |
-| Progress / SM-2 | Review UI đổi tag local; không lưu review event | Immutable review API, SM-2, summary/history/review feed | Partially Implemented | Không gọi API/không chạy SM-2; accuracy/session result tính demo. |
+| Progress / SM-2 | SQLite v3 review queue, client/worker có retry và owner fencing; UI hiển thị summary/history và pending count | Immutable review API, SM-2, summary/history/review feed | Integrated (local NestJS/PostgreSQL acceptance passed) | HTTP thật và PostgreSQL local được kiểm tra bằng `node scripts/verify-local.mjs --progress-flutter-client-only`; Supabase/production chưa xác minh. Guest chỉ lưu local và không tự chuyển data. |
 | Offline Database | SQLite v1→v2, repository và owner-scoped tables/outbox đã có | Không áp dụng | Integrated | Guest giữ dữ liệu legacy; account có DB riêng. Không tự chuyển dữ liệu Guest sang account. |
 | Offline Sync | Outbox/worker nối Settings; trạng thái success/retry/block/auth rõ, prepared replay và badge đếm toàn queue; owner-fenced | Batch receipts, delta feed, tombstone, server version đã triển khai | Integrated (local end-to-end) | `verify-local.mjs --offline-client` PASS; 5/5 Flutter/Dart HTTP↔SQLite↔PostgreSQL sync checks đạt. Chưa xác minh với Supabase thật/production. Giữ nguyên idempotency/version/cursor/tombstones. |
 | OCR | Camera/image picker và Google ML Kit chạy trên thiết bị mobile; desktop/test có sample fallback | Authenticated Tesseract OCR endpoint đã triển khai | Partially Implemented | Chưa có Backend OCR client; candidates/dictionary hardcoded; xác định rõ offline vs server strategy và response mapping. |
-| AI vocabulary explanation | OCR result có hardcoded dictionary/placeholder definition; không có AI client | Chưa có API/module | Mocked | Candidate/meaning không do AI tạo; `ai_example` chỉ là field lưu text. |
-| AI Speaking | Speaking UI, fake transcript và word-match score tính cục bộ; không ghi âm | Chưa có API/module | Mocked | Chưa có audio/STT/evaluation/TTS hoặc API. |
-| Roleplay | Chat UI với canned replies | Chưa có API/module | Mocked | Không có session/turn API hoặc AI generation; hội thoại chỉ demo. |
+| AI vocabulary explanation/examples | Flutter client gọi Backend từ vocabulary UI | Gemini provider, schema validation, quota/cache và fallback dictionary | Integrated | Cần Auth; Gemini key chỉ ở backend. OCR candidates vẫn có dữ liệu demo. |
+| AI Speaking | Android capture/Deepgram streaming STT, platform TTS và word-match score cục bộ | Cấp Deepgram token tạm thời; không nhận audio hay đánh giá phát âm | Partially Implemented | Cần Auth/Internet; Web/iOS chưa hỗ trợ theo tài liệu. Điểm dựa transcript, không đánh giá phát âm; luồng Deepgram chưa được xác minh thực tế sau khi nhập thay đổi từ `develop`. |
+| Roleplay | Flutter hỗ trợ preview, tạo/tiếp tục session, gửi/retry lượt, xem report và xóa session | Gemini, session PostgreSQL theo owner, scenario, giới hạn lượt, retry ID, report và owner-scoped delete | Integrated | Người dùng báo đã thử luồng Luyện nói và Hội thoại thành công; nền tảng kiểm thử chưa được xác minh độc lập. Chất lượng hội thoại nhiều lượt và mục tiêu latency chưa được đo đầy đủ. |
 
 ## F. Vấn đề và rủi ro đã biết
 
 ### Rủi ro contract và tích hợp
 
 - OpenAPI là `0.10.0-draft`, chưa phải integration contract đầy đủ được phê duyệt. Relative server URL cần origin được cấu hình.
-- Một số OpenAPI schema progress/sync dùng `object` chung; cần đối chiếu JSON thực tế trong controller/service trước khi sinh typed client.
+- Một số OpenAPI schema progress/sync dùng `object` chung; Progress client hiện validate schema theo controller/service và tests, không sinh từ OpenAPI.
 - `PUT /api/v1/vocabulary/{id}` có semantics cập nhật một phần trong implementation/docs. Coi nó là full replacement có thể làm mất hoặc xóa nhầm field.
 - Bigint `version`/`base_version` và sequence là decimal string. Không chuyển sang số floating-point Dart/JS.
 - Auth client hiện dùng `/api/v1/auth/...`, envelope Backend, xử lý pending confirmation và recovery; tests dùng `MockClient` chứ chưa xác minh provider thật.
-- `SyncApiClient` xử lý sync; chưa có Flutter client cho progress hoặc backend OCR. Vocabulary cloud CRUD vẫn phải đi qua outbox/sync, không thêm direct CRUD REST.
+- `SyncApiClient` xử lý learning sync; `ProgressApiClient` đẩy review events độc lập và dùng cursor review riêng. Vocabulary cloud CRUD vẫn phải đi qua outbox/sync, không thêm direct CRUD REST. Flutter backend OCR client chưa có.
 - Hành vi list/query local không giống hoàn toàn server: local repository có limit/search ordering riêng; không giả định server pagination/filter contract đã có ở local.
 - CRUD offset pagination không phải sync cursor. Vocabulary/deck changes và review-event changes dùng feed/cursor riêng.
 - Tài liệu mô tả giới hạn/status code; hãy kiểm tra lại với runtime và OpenAPI. Global error handler có thể trả HTTP error code tổng quát; không suy ra mọi mã lỗi trong tài liệu đều được phát ra ở mọi luồng.
@@ -212,16 +223,16 @@ Không tìm thấy Gemini provider/AI module, vocabulary explanation/example end
 
 - Flutter có secure token storage, nhưng session restore/refresh/expiry/logout lifecycle chưa hoàn chỉnh. Không lưu bearer/refresh token trong learning SQLite.
 - Owner scoping của SQLite không đồng nghĩa với mã hóa dữ liệu lưu trữ hoặc authorization phía server.
-- Backend dùng Supabase publishable key phía server cho Auth proxy, không dùng service-role key. Tuyệt đối không đưa Gemini key, Supabase service-role/secret key, password hoặc credential vào Flutter, docs, logs hay commits.
+- Backend dùng Supabase publishable key phía server cho Auth proxy, không dùng service-role key. Gemini và Deepgram key chỉ cấu hình ở backend; Deepgram token cấp cho phiên có thời hạn ngắn. Tuyệt đối không đưa Gemini key, Deepgram key, Supabase service-role/secret key, password hoặc credential vào Flutter, docs, logs hay commits.
 - Theo CAM, Auth/OCR rate limit hiện theo từng process; khi chạy nhiều replica cần edge/shared policy.
-- AI/audio chưa tồn tại. Xác định consent, retention, payload limit và bảo vệ log trước khi gửi nội dung/audio người học tới provider.
+- Roleplay gửi nội dung hội thoại tới Gemini từ backend và lưu transcript tới khi người dùng xóa session. Speaking gửi audio từ Android trực tiếp tới Deepgram; xác nhận consent, quyền microphone, chi phí provider và giới hạn nền tảng trước khi phát hành rộng.
 
 ### OCR và AI
 
 - Backend OCR dùng Tesseract; Flutter hiện có Google ML Kit local OCR trên Android/iOS. Đây là hai engine chưa được thống nhất thành một contract/UX; xác định offline requirement, fallback, normalization và sai khác kết quả trước khi mở rộng.
 - OCR trên desktop/test có thể hiện sample text thay vì xử lý ảnh thật; known dictionary/meaning/phonetic và fallback definitions là static demo data.
 - `docs/ai-specification.md` đang ở trạng thái phân tích. Model/pricing, prompt, CEFR source và response example đề xuất là **Unverified** như quyết định triển khai; cần kiểm tra lại trước khi sử dụng.
-- AI Speaking phải quyết định riêng recording, STT, evaluation và TTS. Roleplay cần contract session/turn và chính sách lưu trữ; JSON mẫu trong spec không thay thế các phần này.
+- Roleplay contract/session, retention tới khi người dùng xóa, endpoint xóa theo owner và client Flutter đã triển khai; kiểm thử live nhiều lượt/chất lượng/latency vẫn cần thực hiện. AI Speaking backend/evaluation chưa có; STT token và Android streaming cần kiểm thử end-to-end thực tế sau merge.
 
 ## G. Lộ trình tích hợp
 
@@ -234,9 +245,9 @@ Không redesign UI/UX. Sau khi xác nhận UI được duyệt và trách nhiệ
 | 3 | Thay owner UUID mặc định bằng owner lấy từ authenticated identity và thiết kế chuyển đổi an toàn cho dữ liệu SQLite hiện có. Nối sync session với DB owner. | `lib/src/features/vocabulary/application/vocabulary_controller.dart`, `lib/src/features/profile/application/sync_controller.dart`, `lib/src/data/local/`, `lib/src/data/offline_learning_session.dart`; migration chỉ khi thật sự cần | Mỗi account có scope riêng; queue cũ không bị gán nhầm user; SyncApiClient owner validation vẫn giữ; test account switch, mismatch, retry và persistence. |
 | 4 | Nối Profile và vocabulary feature vào API/session hiện có; xác định rõ online CRUD vs offline outbox source of truth. | `lib/src/features/profile/`, `lib/src/features/vocabulary/`, API/data clients mới hoặc hiện có; tests | Profile fields/nullability/version khớp API. Create/edit/delete hoạt động online/offline; chỉ ACKed record được đánh dấu synced; không fallback profile/owner. |
 | 6 | Kiểm chứng Offline Sync end-to-end, giữ nguyên bất biến. | `app/frontend/flutter_app/lib/src/data/offline_learning_session.dart` và `lib/src/data/sync/`; integration tests | Chạy với PostgreSQL/backend; lost ACK replay idempotent; cursor ổn định; version dạng string; tombstone/conflict được giữ; queue tồn tại sau restart. |
-| 7 | Tích hợp Progress API; xác định offline review có trong scope hay không trước khi thêm DB migration. | Progress feature files mới; nếu được duyệt, thêm schema migration/version mới trong `app/frontend/flutter_app/lib/src/data/local/migrations.dart`; tests | Test `sm2-v1` fixtures, duplicate event retry, late event, history/summary, timezone/DST và review cursor. Không sửa SQLite migration cũ. |
+| 7 | Tích hợp Progress API và offline review queue. Phạm vi offline đã chốt; migration SQLite phải bổ sung, không sửa migration cũ. | `app/frontend/flutter_app/lib/src/data/progress/`, `features/review/`, `data/local/migrations.dart`; tests | Client gửi/replay cùng event ID, validate owner/envelope, lưu queue/cursor riêng, hiển thị summary/history; kiểm tra migration/restart/rollback. Backend giữ thẩm quyền tính SM-2; chạy integration với backend/PostgreSQL trước khi gọi là full-stack verified. |
 | 8 | Thống nhất Google ML Kit local và Tesseract Backend (hoặc chọn một chiến lược); nối Backend OCR client nếu cần. | `lib/src/features/ocr/`, `lib/src/data/` hoặc client mới, `pubspec.yaml` chỉ khi được duyệt; tests | Camera/gallery, permission, offline behavior, upload size/error, text mapping và candidate generation rõ; không hiển thị sample như kết quả thật. |
-| 9 | Duyệt AI contract và triển khai Backend provider boundary trước Flutter AI client. Sau đó xây explanation/examples, speaking pipeline và roleplay thành từng phần riêng. | Backend modules/controllers/services/tests mới; OpenAPI; Flutter feature modules có thể thêm; config schema; chỉ thêm migration nếu persistence được duyệt | Provider secret chỉ ở Backend; schema được validate; input/output và quota có giới hạn; error/retry được định nghĩa; có audio consent/retention; roleplay session/idempotency và test ≥10 lượt; không đóng gói key vào client. |
+| 9 | AI vocabulary và roleplay đã có backend Gemini, contract/schema, Flutter client; tiếp tục kiểm thử live nhiều lượt, latency và trải nghiệm. AI Speaking backend/đánh giá phát âm chưa triển khai; STT Deepgram cần nghiệm thu thực tế. | `app/backend/src/ai/`, `app/backend/src/speech/`, OpenAPI; Flutter `features/ai/`, `features/roleplay/`, `features/speech/`, `features/speaking/`; migration roleplay 008–010 | Giữ Gemini/Deepgram secret ở backend; kiểm tra role consistency, retry/idempotency, owner/delete, timeout/quota, consent và giới hạn nền tảng; không tuyên bố đánh giá phát âm từ transcript score. |
 
 ### Kế hoạch kiểm thử / cổng tích hợp
 
@@ -244,7 +255,7 @@ Không redesign UI/UX. Sau khi xác nhận UI được duyệt và trách nhiệ
 - **Auth/Profile:** backend và Flutter tests cho login hợp lệ/không hợp lệ/pending, expiry/refresh, account switch, secure storage, profile GET/PATCH, field nullable, timezone và stale `base_version`.
 - **Vocabulary/Sync:** chạy Flutter HTTP client thật với NestJS/PostgreSQL bên cạnh `MockClient`; CRUD/filter/pagination, lost ACK, replay, batch rollback, version conflict, tombstone, remote delete, merge/audit/recovery và tenant isolation.
 - **SQLite:** test fresh install và upgrade từ mọi schema version cũ còn hỗ trợ; xác minh local records, queue, prepared batches, conflict records và cursors không mất. Test native và Web SharedWorker/multiple tabs.
-- **Progress:** fixtures `sm2-v1` chính xác, quality bounds, same-ID replay/reuse conflict, late events, server timezone summary/DST và review cursor riêng. Nếu offline review chưa được xác nhận trong scope thì không tự đặt persistence model.
+- **Progress:** unit tests bao phủ envelope/owner, same-ID replay request, retry, ACK/cursor riêng, summary/history cache và migration. Local acceptance thật đã xác nhận HTTP Flutter/Dart → NestJS → PostgreSQL cho lost-response replay, cách ly owner, 503/Retry-After, sync learning trước review, restart pending và ACK/cursor. Backend fixtures xác nhận `sm2-v1`, quality bounds, late events, timezone/DST; Supabase/production chưa xác minh.
 - **OCR:** authenticated upload end-to-end, MIME/size/invalid image errors, EXIF orientation/bboxes, timeout/quota, OCR text mapping; chỉ so sánh engine nếu cả hai được duyệt.
 - **AI/Speaking/Roleplay:** contract/schema validation, provider timeout/rate limit, AI JSON sai định dạng, prompt injection, quotas, không lộ dữ liệu trong logs; audio permission/recording/STT/evaluation/TTS; roleplay turn replay, context restore, completion và ≥10 lượt trao đổi.
 - **Release gate:** analyzer/build, migration upgrade tests, các suite liên quan và review thủ công rõ ràng cho sync invariants. Không kết luận tích hợp chỉ từ widget hoặc HTTP test dùng mock.

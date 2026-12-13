@@ -3004,7 +3004,11 @@
                         },
                         "source": {
                           "type": "string",
-                          "enum": ["ai", "cache", "dictionary"]
+                          "enum": [
+                            "ai",
+                            "cache",
+                            "dictionary"
+                          ]
                         },
                         "entries": {
                           "type": "array",
@@ -3040,7 +3044,15 @@
                               },
                               "cefr_level": {
                                 "type": "string",
-                                "enum": ["A1", "A2", "B1", "B2", "C1", "C2", null],
+                                "enum": [
+                                  "A1",
+                                  "A2",
+                                  "B1",
+                                  "B2",
+                                  "C1",
+                                  "C2",
+                                  null
+                                ],
                                 "nullable": true
                               },
                               "etymology": {
@@ -3744,6 +3756,167 @@
         }
       }
     },
+    "/api/v1/ai/roleplay/scenarios": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Generate a role-play scenario",
+        "operationId": "generateRoleplayScenario",
+        "x-implementation-status": "implemented",
+        "x-contract-status": "provisional",
+        "description": "Creates a practical role-play plan from a free-form description and optional CEFR level. The result is a preview; it is not saved until a session is started.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2",
+                      null
+                    ],
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "description"
+                ]
+              },
+              "example": {
+                "description": "Check into a hotel after a late flight",
+                "level": "A2"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Generated scenario preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "maxLength": 50
+                        },
+                        "context": {
+                          "type": "string",
+                          "maxLength": 700
+                        },
+                        "ai_role": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "learner_role": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "goal": {
+                          "type": "string",
+                          "maxLength": 400
+                        },
+                        "talking_points": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 6,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 120
+                          }
+                        },
+                        "opening_approach": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "context",
+                        "ai_role",
+                        "learner_role",
+                        "goal",
+                        "talking_points",
+                        "opening_approach"
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data",
+                    "error",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "status": "ok",
+                  "data": {
+                    "title": "Checking into a hotel",
+                    "context": "You arrive at a hotel after a late flight.",
+                    "ai_role": "a hotel receptionist",
+                    "learner_role": "a guest",
+                    "goal": "Complete check-in and ask about breakfast.",
+                    "talking_points": [
+                      "Reservation name",
+                      "Breakfast time"
+                    ],
+                    "opening_approach": "Ask for the reservation name."
+                  },
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      }
+    },
     "/api/v1/ai/roleplay/sessions": {
       "post": {
         "tags": [
@@ -3753,7 +3926,7 @@
         "operationId": "createRoleplaySession",
         "x-implementation-status": "implemented",
         "x-contract-status": "provisional",
-        "description": "PROVISIONAL (NGU-05). Generates the opening line. card_ids (max 10) or deck_id choose target words; if both are omitted up to 5 cards are picked, due first; card_ids [] disables tracking.",
+        "description": "PROVISIONAL (NGU-05). Start with a generated scenario preview (description, scenario, level) or a legacy persona. Generates the opening line. card_ids (max 10) or deck_id choose target words; if both omitted up to 5 cards are picked, due first; card_ids [] disables tracking.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3795,10 +3968,73 @@
                   "deck_id": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600
+                  },
+                  "scenario": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      "context": {
+                        "type": "string",
+                        "maxLength": 700
+                      },
+                      "ai_role": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "learner_role": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "goal": {
+                        "type": "string",
+                        "maxLength": 400
+                      },
+                      "talking_points": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 6,
+                        "items": {
+                          "type": "string",
+                          "maxLength": 120
+                        }
+                      },
+                      "opening_approach": {
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "context",
+                      "ai_role",
+                      "learner_role",
+                      "goal",
+                      "talking_points",
+                      "opening_approach"
+                    ]
                   }
                 },
-                "required": [
-                  "persona"
+                "oneOf": [
+                  {
+                    "required": [
+                      "persona"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "description",
+                      "scenario"
+                    ]
+                  }
                 ]
               },
               "example": {
@@ -3832,13 +4068,7 @@
                           "format": "uuid"
                         },
                         "persona": {
-                          "type": "string",
-                          "enum": [
-                            "barista",
-                            "airport_staff",
-                            "job_interviewer",
-                            "friend"
-                          ]
+                          "type": "string"
                         },
                         "level": {
                           "type": "string",
@@ -4196,6 +4426,55 @@
                             "pronunciation"
                           ],
                           "nullable": true
+                        },
+                        "scenario": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "context": {
+                              "type": "string",
+                              "maxLength": 700
+                            },
+                            "ai_role": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "learner_role": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "goal": {
+                              "type": "string",
+                              "maxLength": 400
+                            },
+                            "talking_points": {
+                              "type": "array",
+                              "minItems": 2,
+                              "maxItems": 6,
+                              "items": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "opening_approach": {
+                              "type": "string",
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "context",
+                            "ai_role",
+                            "learner_role",
+                            "goal",
+                            "talking_points",
+                            "opening_approach"
+                          ],
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -4210,7 +4489,8 @@
                         "updated_at",
                         "expires_at",
                         "messages",
-                        "report"
+                        "report",
+                        "scenario"
                       ]
                     },
                     "error": {
@@ -4257,7 +4537,8 @@
                         "suggest_end": false
                       }
                     ],
-                    "report": null
+                    "report": null,
+                    "scenario": null
                   },
                   "error": null,
                   "metadata": {}
@@ -4342,13 +4623,7 @@
                                 "format": "uuid"
                               },
                               "persona": {
-                                "type": "string",
-                                "enum": [
-                                  "barista",
-                                  "airport_staff",
-                                  "job_interviewer",
-                                  "friend"
-                                ]
+                                "type": "string"
                               },
                               "level": {
                                 "type": "string",
@@ -4420,6 +4695,55 @@
                               "expires_at": {
                                 "type": "string",
                                 "format": "date-time"
+                              },
+                              "scenario": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "title": {
+                                    "type": "string",
+                                    "maxLength": 50
+                                  },
+                                  "context": {
+                                    "type": "string",
+                                    "maxLength": 700
+                                  },
+                                  "ai_role": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  },
+                                  "learner_role": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  },
+                                  "goal": {
+                                    "type": "string",
+                                    "maxLength": 400
+                                  },
+                                  "talking_points": {
+                                    "type": "array",
+                                    "minItems": 2,
+                                    "maxItems": 6,
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 120
+                                    }
+                                  },
+                                  "opening_approach": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "context",
+                                  "ai_role",
+                                  "learner_role",
+                                  "goal",
+                                  "talking_points",
+                                  "opening_approach"
+                                ],
+                                "nullable": true
                               }
                             },
                             "required": [
@@ -4432,7 +4756,8 @@
                               "vocabulary",
                               "created_at",
                               "updated_at",
-                              "expires_at"
+                              "expires_at",
+                              "scenario"
                             ]
                           }
                         },
@@ -4500,7 +4825,8 @@
                         ],
                         "created_at": "2026-12-12T03:00:00.000Z",
                         "updated_at": "2026-12-12T03:00:00.000Z",
-                        "expires_at": "2026-12-12T03:30:00.000Z"
+                        "expires_at": "2026-12-12T03:30:00.000Z",
+                        "scenario": null
                       }
                     ],
                     "pagination": {
@@ -4575,13 +4901,7 @@
                           "format": "uuid"
                         },
                         "persona": {
-                          "type": "string",
-                          "enum": [
-                            "barista",
-                            "airport_staff",
-                            "job_interviewer",
-                            "friend"
-                          ]
+                          "type": "string"
                         },
                         "level": {
                           "type": "string",
@@ -4939,6 +5259,55 @@
                             "pronunciation"
                           ],
                           "nullable": true
+                        },
+                        "scenario": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "context": {
+                              "type": "string",
+                              "maxLength": 700
+                            },
+                            "ai_role": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "learner_role": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "goal": {
+                              "type": "string",
+                              "maxLength": 400
+                            },
+                            "talking_points": {
+                              "type": "array",
+                              "minItems": 2,
+                              "maxItems": 6,
+                              "items": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "opening_approach": {
+                              "type": "string",
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "context",
+                            "ai_role",
+                            "learner_role",
+                            "goal",
+                            "talking_points",
+                            "opening_approach"
+                          ],
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -4953,7 +5322,8 @@
                         "updated_at",
                         "expires_at",
                         "messages",
-                        "report"
+                        "report",
+                        "scenario"
                       ]
                     },
                     "error": {
@@ -5047,7 +5417,101 @@
                         "assessed": false,
                         "reason": "Text-only session: no audio was analysed."
                       }
+                    },
+                    "scenario": null
+                  },
+                  "error": null,
+                  "metadata": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Permanently delete a role-play session",
+        "operationId": "deleteRoleplaySession",
+        "x-implementation-status": "implemented",
+        "x-contract-status": "provisional",
+        "description": "Permanently removes the authenticated owner's session, transcript, scenario and report. Another owner's or missing session returns 404.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session and transcript deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "deleted": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "deleted"
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "metadata": {
+                      "type": "object"
                     }
+                  },
+                  "required": [
+                    "status",
+                    "data",
+                    "error",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "status": "ok",
+                  "data": {
+                    "deleted": true
                   },
                   "error": null,
                   "metadata": {}
@@ -5146,13 +5610,7 @@
                           "format": "uuid"
                         },
                         "persona": {
-                          "type": "string",
-                          "enum": [
-                            "barista",
-                            "airport_staff",
-                            "job_interviewer",
-                            "friend"
-                          ]
+                          "type": "string"
                         },
                         "level": {
                           "type": "string",
@@ -5510,6 +5968,55 @@
                             "pronunciation"
                           ],
                           "nullable": true
+                        },
+                        "scenario": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "context": {
+                              "type": "string",
+                              "maxLength": 700
+                            },
+                            "ai_role": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "learner_role": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "goal": {
+                              "type": "string",
+                              "maxLength": 400
+                            },
+                            "talking_points": {
+                              "type": "array",
+                              "minItems": 2,
+                              "maxItems": 6,
+                              "items": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "opening_approach": {
+                              "type": "string",
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "context",
+                            "ai_role",
+                            "learner_role",
+                            "goal",
+                            "talking_points",
+                            "opening_approach"
+                          ],
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -5524,7 +6031,8 @@
                         "updated_at",
                         "expires_at",
                         "messages",
-                        "report"
+                        "report",
+                        "scenario"
                       ]
                     },
                     "error": {
@@ -5601,7 +6109,8 @@
                         "suggest_end": false
                       }
                     ],
-                    "report": null
+                    "report": null,
+                    "scenario": null
                   },
                   "error": null,
                   "metadata": {}
@@ -5685,13 +6194,7 @@
                           "format": "uuid"
                         },
                         "persona": {
-                          "type": "string",
-                          "enum": [
-                            "barista",
-                            "airport_staff",
-                            "job_interviewer",
-                            "friend"
-                          ]
+                          "type": "string"
                         },
                         "level": {
                           "type": "string",
@@ -6049,6 +6552,55 @@
                             "pronunciation"
                           ],
                           "nullable": true
+                        },
+                        "scenario": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "context": {
+                              "type": "string",
+                              "maxLength": 700
+                            },
+                            "ai_role": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "learner_role": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "goal": {
+                              "type": "string",
+                              "maxLength": 400
+                            },
+                            "talking_points": {
+                              "type": "array",
+                              "minItems": 2,
+                              "maxItems": 6,
+                              "items": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "opening_approach": {
+                              "type": "string",
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "context",
+                            "ai_role",
+                            "learner_role",
+                            "goal",
+                            "talking_points",
+                            "opening_approach"
+                          ],
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -6063,7 +6615,8 @@
                         "updated_at",
                         "expires_at",
                         "messages",
-                        "report"
+                        "report",
+                        "scenario"
                       ]
                     },
                     "error": {
@@ -6157,7 +6710,8 @@
                         "assessed": false,
                         "reason": "Text-only session: no audio was analysed."
                       }
-                    }
+                    },
+                    "scenario": null
                   },
                   "error": null,
                   "metadata": {}
@@ -8739,6 +9293,54 @@
           "data",
           "error",
           "metadata"
+        ]
+      },
+      "RoleplayScenario": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "context": {
+            "type": "string",
+            "maxLength": 700
+          },
+          "ai_role": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "learner_role": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "talking_points": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "opening_approach": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "title",
+          "context",
+          "ai_role",
+          "learner_role",
+          "goal",
+          "talking_points",
+          "opening_approach"
         ]
       }
     },

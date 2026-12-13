@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/route_paths.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -42,202 +43,233 @@ class _SpeakingPracticeScreenState
   @override
   void dispose() {
     _lifecycle.dispose();
-    // Providers must not change while the widget tree is being torn down.
     Future.microtask(_controller.releaseMicrophone);
     super.dispose();
   }
 
   String _status(SpeechSnapshot speech) => switch (speech.phase) {
-        SpeechPhase.requestingPermission => 'Đang xin quyền micro…',
-        SpeechPhase.connecting => 'Đang chuẩn bị, chưa nói vội…',
-        SpeechPhase.listening =>
-          'Đang nghe. Ứng dụng tự dừng khi bạn ngừng nói.',
-        SpeechPhase.paused => 'Đã tạm dừng.',
-        SpeechPhase.finalizing => 'Đang hoàn tất nhận diện…',
-        SpeechPhase.completed => speech.endReason ==
-                SpeechEndReason.maxDuration
-            ? 'Đã dừng vì đạt thời lượng tối đa.'
-            : 'Đã nhận diện xong.',
-        SpeechPhase.idle || SpeechPhase.failed =>
-          'Cho phép microphone khi được yêu cầu. Âm thanh được gửi tới dịch vụ Deepgram để nhận diện.',
-      };
+    SpeechPhase.requestingPermission => 'Đang xin quyền micro…',
+    SpeechPhase.connecting => 'Đang chuẩn bị, chưa nói vội…',
+    SpeechPhase.listening => 'Đang nghe. Ứng dụng tự dừng khi bạn ngừng nói.',
+    SpeechPhase.paused => 'Đã tạm dừng.',
+    SpeechPhase.finalizing => 'Đang hoàn tất nhận diện…',
+    SpeechPhase.completed =>
+      speech.endReason == SpeechEndReason.maxDuration
+          ? 'Đã dừng vì đạt thời lượng tối đa.'
+          : 'Đã nhận diện xong.',
+    SpeechPhase.idle || SpeechPhase.failed =>
+      'Cho phép microphone khi được yêu cầu. Âm thanh được gửi tới dịch vụ Deepgram để nhận diện.',
+  };
 
   @override
   Widget build(BuildContext context) {
     final speaking = ref.watch(speakingControllerProvider);
     final controller = _controller;
     final speech = speaking.speech;
+    final isPreparing =
+        speech.phase == SpeechPhase.requestingPermission ||
+        speech.phase == SpeechPhase.connecting ||
+        speech.phase == SpeechPhase.finalizing;
 
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: AppSpacing.screenPadding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LexiAppBar(
-                title: 'Luyện nói',
-                subtitle: 'Nghe mẫu, sau đó đọc thành tiếng',
-                showBack: true,
-                onBack: () => context.pop(),
-              ),
-              LexiCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LexiTag(label: speaking.levelTag, tone: LexiTagTone.info),
-                    const SizedBox(height: 14),
-                    Text(
-                      '“${speaking.promptSentence}”',
-                      style: AppTypography.heroTitle.copyWith(
-                        color: AppColors.ink,
-                        fontSize: 18,
+    return PopScope(
+      canPop: !speech.isBusy && !speaking.isSpeaking,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        controller.stopForNavigation().then((_) {
+          if (context.mounted) context.pop();
+        });
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: AppSpacing.screenPadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LexiAppBar(
+                  title: 'Luyện nói',
+                  subtitle: 'Nghe mẫu, sau đó đọc thành tiếng',
+                  showBack: true,
+                  onBack: () => context.pop(),
+                ),
+                LexiCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      LexiTag(label: speaking.levelTag, tone: LexiTagTone.info),
+                      const SizedBox(height: 14),
+                      Text(
+                        '“${speaking.promptSentence}”',
+                        style: AppTypography.heroTitle.copyWith(
+                          color: AppColors.ink,
+                          fontSize: 18,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    LexiButton(
-                      label: 'Nghe câu mẫu',
-                      icon: Icons.volume_up_rounded,
-                      variant: LexiButtonVariant.soft,
-                      small: true,
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Đang phát câu mẫu (TTS demo).'),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const LexiSectionTitle(title: 'Đến lượt bạn'),
-              Container(
-                height: 90,
-                decoration: BoxDecoration(
-                  color: speaking.hasTranscript
-                      ? AppColors.waveSuccess
-                      : AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(12, (i) {
-                    final shape = i % 3 == 0
-                        ? 60.0
-                        : (i % 2 == 0 ? 42.0 : 20.0);
-                    // Follows the input level while recording.
-                    final height = speech.isRecording
-                        ? 6 + shape * speech.level
-                        : shape;
-                    return Container(
-                      width: 4,
-                      height: height,
-                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF687CF0),
-                        borderRadius: BorderRadius.circular(4),
+                      const SizedBox(height: 14),
+                      LexiButton(
+                        icon: Icons.volume_up_rounded,
+                        variant: LexiButtonVariant.soft,
+                        small: true,
+                        isLoading: speaking.isSpeaking,
+                        label: speaking.isSpeaking
+                            ? 'Đang phát câu mẫu'
+                            : 'Nghe câu mẫu',
+                        onPressed: controller.playSample,
                       ),
-                    );
-                  }),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              LexiButton(
-                label: speaking.isRecording ? 'Dừng ghi âm' : 'Bắt đầu nói',
-                icon: speaking.isRecording
-                    ? Icons.stop_rounded
-                    : Icons.mic_rounded,
-                variant: speaking.isRecording
-                    ? LexiButtonVariant.danger
-                    : LexiButtonVariant.primary,
-                fullWidth: true,
-                onPressed: controller.toggleRecording,
-              ),
-              if (speech.isRecording) ...[
-                const SizedBox(height: 8),
+                if (speaking.errorMessage != null) ...[
+                  const SizedBox(height: 12),
+                  _MessageCard(
+                    message: speaking.errorMessage!,
+                    color: AppColors.red,
+                    icon: Icons.error_outline,
+                  ),
+                ],
+                const LexiSectionTitle(title: 'Đến lượt bạn'),
+                Container(
+                  height: 90,
+                  decoration: BoxDecoration(
+                    color: speaking.hasTranscript
+                        ? AppColors.waveSuccess
+                        : AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(12, (index) {
+                      final shape = index % 3 == 0
+                          ? 60.0
+                          : (index % 2 == 0 ? 42.0 : 20.0);
+                      final height = speech.isRecording
+                          ? 6 + shape * speech.level
+                          : shape;
+                      return Container(
+                        width: 4,
+                        height: height,
+                        margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF687CF0),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 LexiButton(
-                  label: speech.phase == SpeechPhase.paused
-                      ? 'Tiếp tục'
-                      : 'Tạm dừng',
-                  icon: speech.phase == SpeechPhase.paused
-                      ? Icons.play_arrow_rounded
-                      : Icons.pause_rounded,
-                  variant: LexiButtonVariant.soft,
+                  label: isPreparing
+                      ? 'Đang xử lý'
+                      : speaking.isRecording
+                      ? 'Dừng ghi âm'
+                      : 'Bắt đầu nói',
+                  icon: speaking.isRecording
+                      ? Icons.stop_rounded
+                      : Icons.mic_rounded,
+                  variant: speaking.isRecording
+                      ? LexiButtonVariant.danger
+                      : LexiButtonVariant.primary,
                   fullWidth: true,
-                  onPressed: controller.togglePause,
+                  isLoading: isPreparing,
+                  onPressed: speaking.isSpeaking || isPreparing
+                      ? null
+                      : controller.toggleRecording,
                 ),
-              ],
-              const SizedBox(height: 10),
-              Text(
-                _status(speech),
-                style: AppTypography.note,
-                textAlign: TextAlign.center,
-              ),
-              if (speech.failure != null) ...[
-                const SizedBox(height: 8),
+                if (speech.isRecording || speech.phase == SpeechPhase.paused) ...[
+                  const SizedBox(height: 8),
+                  LexiButton(
+                    label: speech.phase == SpeechPhase.paused
+                        ? 'Tiếp tục'
+                        : 'Tạm dừng',
+                    icon: speech.phase == SpeechPhase.paused
+                        ? Icons.play_arrow_rounded
+                        : Icons.pause_rounded,
+                    variant: LexiButtonVariant.soft,
+                    fullWidth: true,
+                    onPressed: controller.togglePause,
+                  ),
+                ],
+                const SizedBox(height: 10),
                 Text(
-                  speechFailureMessage(speech.failure!),
-                  style: AppTypography.note.copyWith(color: AppColors.red),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-              if (speech.failure ==
-                  SpeechFailureCode.permissionPermanentlyDenied)
-                TextButton(
-                  onPressed: controller.openPermissionSettings,
-                  child: const Text('Mở Cài đặt'),
-                ),
-              for (final issue in speech.issues) ...[
-                const SizedBox(height: 8),
-                Text(
-                  audioIssueMessage(issue),
+                  _status(speech),
                   style: AppTypography.note,
                   textAlign: TextAlign.center,
                 ),
-              ],
-              Center(
-                child: DropdownButton<String>(
-                  value: speaking.language,
-                  items: [
-                    for (final accent in _accents.entries)
-                      DropdownMenuItem(
-                        value: accent.key,
-                        child: Text(accent.value, style: AppTypography.note),
+                if (speech.failure != null) ...[
+                  const SizedBox(height: 8),
+                  _MessageCard(
+                    message: speechFailureMessage(speech.failure!),
+                    color: AppColors.red,
+                    icon: Icons.error_outline,
+                  ),
+                ],
+                if (speech.failure ==
+                    SpeechFailureCode.permissionPermanentlyDenied)
+                  TextButton(
+                    onPressed: controller.openPermissionSettings,
+                    child: const Text('Mở Cài đặt'),
+                  ),
+                for (final issue in speech.issues) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    audioIssueMessage(issue),
+                    style: AppTypography.note,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+                Center(
+                  child: DropdownButton<String>(
+                    value: speaking.language,
+                    items: [
+                      for (final accent in _accents.entries)
+                        DropdownMenuItem(
+                          value: accent.key,
+                          child: Text(accent.value, style: AppTypography.note),
+                        ),
+                    ],
+                    onChanged: speech.isBusy
+                        ? null
+                        : (value) => controller.setLanguage(value!),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                LexiCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bản nhận dạng',
+                        style: AppTypography.sectionTitle,
                       ),
-                  ],
-                  onChanged: speech.isBusy
-                      ? null
-                      : (value) => controller.setLanguage(value!),
+                      const SizedBox(height: 6),
+                      Text(
+                        speaking.transcript.isNotEmpty
+                            ? speaking.transcript
+                            : 'Nội dung nhận diện giọng nói sẽ hiển thị tại đây…',
+                        style: AppTypography.meaning,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              LexiCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Recognized speech',
-                      style: AppTypography.sectionTitle,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      speaking.transcript.isNotEmpty
-                          ? speaking.transcript
-                          : 'Nội dung nhận diện giọng nói sẽ hiển thị tại đây…',
-                      style: AppTypography.meaning,
-                    ),
-                  ],
+                const SizedBox(height: 8),
+                Text(
+                  'Âm thanh được truyền tới Deepgram để nhận diện; ứng dụng không lưu bản ghi. Cần đăng nhập và có kết nối Internet.',
+                  style: AppTypography.note,
+                  textAlign: TextAlign.center,
                 ),
-              ),
-              if (speaking.hasTranscript)
-                LexiButton(
-                  label: 'Xem đánh giá',
-                  icon: Icons.arrow_forward_rounded,
-                  fullWidth: true,
-                  onPressed: () => context.push(AppRoutes.speakingFeedback),
-                ),
-            ],
+                if (speaking.hasTranscript) ...[
+                  const SizedBox(height: 10),
+                  LexiButton(
+                    label: 'Xem đánh giá',
+                    icon: Icons.arrow_forward_rounded,
+                    fullWidth: true,
+                    onPressed: () =>
+                        context.push(AppRoutes.speakingFeedback),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -245,3 +277,32 @@ class _SpeakingPracticeScreenState
   }
 }
 
+class _MessageCard extends StatelessWidget {
+  const _MessageCard({
+    required this.message,
+    required this.color,
+    required this.icon,
+  });
+
+  final String message;
+  final Color color;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return LexiCard(
+      child: Row(
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTypography.meaning.copyWith(color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

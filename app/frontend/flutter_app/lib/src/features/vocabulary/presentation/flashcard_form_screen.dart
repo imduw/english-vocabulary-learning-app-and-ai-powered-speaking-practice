@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../ai/application/ai_providers.dart';
+import '../../ai/data/ai_api_client.dart';
 import '../application/vocabulary_controller.dart';
 
 /// 08 · Create / Edit Flashcard Screen
@@ -37,6 +40,7 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
 
   bool _isDirty = false;
   bool _isSaving = false;
+  bool _isGeneratingExample = false;
   String? _wordError;
   String? _meaningError;
 
@@ -82,9 +86,14 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
   }
 
   Future<void> _save() async {
-    final wordErr = AppValidators.requiredField(_wordController.text, 'Từ vựng');
-    final meaningErr =
-        AppValidators.requiredField(_meaningController.text, 'Nghĩa');
+    final wordErr = AppValidators.requiredField(
+      _wordController.text,
+      'Từ vựng',
+    );
+    final meaningErr = AppValidators.requiredField(
+      _meaningController.text,
+      'Nghĩa',
+    );
     setState(() {
       _wordError = wordErr;
       _meaningError = meaningErr;
@@ -114,20 +123,78 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
       _isDirty = false;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            _isEdit ? 'Đã cập nhật thẻ từ!' : 'Đã lưu thẻ từ mới!',
-          ),
+          content: Text(_isEdit ? 'Đã cập nhật thẻ từ!' : 'Đã lưu thẻ từ mới!'),
         ),
       );
       context.pop();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể lưu thẻ từ: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Không thể lưu thẻ từ: $e')));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _generateExample() async {
+    final word = _wordController.text.trim();
+    if (word.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nhập từ vựng trước khi tạo ví dụ.')),
+      );
+      return;
+    }
+    setState(() => _isGeneratingExample = true);
+    try {
+      final examples = await ref
+          .read(aiApiClientProvider)
+          .examples(word: word, meaning: _meaningController.text);
+      if (!mounted) return;
+      final selected = await showModalBottomSheet<AiExample>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (context) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text('Chọn câu ví dụ', style: AppTypography.sectionTitle),
+              const SizedBox(height: 8),
+              for (final example in examples)
+                Card(
+                  child: ListTile(
+                    title: Text(example.sentence),
+                    subtitle: Text(example.translation),
+                    trailing: const Icon(Icons.add_circle_outline_rounded),
+                    onTap: () => Navigator.pop(context, example),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (selected != null && mounted) {
+        _exampleController.text = selected.sentence;
+        _isDirty = true;
+        setState(() {});
+      }
+    } on AiApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } on FormatException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Máy chủ trả về ví dụ không hợp lệ. Hãy thử lại.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isGeneratingExample = false);
     }
   }
 
@@ -186,6 +253,24 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
                   maxLines: 3,
                   onChanged: (_) => _isDirty = true,
                 ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _isGeneratingExample ? null : _generateExample,
+                    icon: _isGeneratingExample
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.auto_awesome_rounded),
+                    label: Text(
+                      _isGeneratingExample
+                          ? 'Đang tạo ví dụ...'
+                          : 'Tạo ví dụ bằng AI',
+                    ),
+                  ),
+                ),
                 Padding(
                   padding: const EdgeInsets.only(top: 13, bottom: 6),
                   child: Text('NGUỒN', style: AppTypography.fieldLabel),
@@ -235,4 +320,3 @@ class _FlashcardFormScreenState extends ConsumerState<FlashcardFormScreen> {
     );
   }
 }
-
